@@ -49,7 +49,7 @@ It returns the wanted share of the capital for each symbol (minus is short), dec
 
 ## On paper
 
-`node paper.mjs start <strategy>`, then after each bar: `q data get ...` again, `q target idea.py --data majors`, `node paper.mjs rebalance <strategy>`. `node paper.mjs report` compares live with what the backtest promised and says when the edge is fading. The dashboard marks open positions by itself. Limits of the whole book: `q limits --max-drawdown 0.15`.
+`node paper.mjs start <strategy>`, then after each bar: `q data get ...` again, `q target idea.py --data majors`, `node paper.mjs rebalance <strategy>`. `node paper.mjs report` compares live with what the backtest promised and says when the edge is fading. The dashboard looks up prices and marks open positions by itself, every 5 minutes. Limits of the whole book: `q limits --max-drawdown 0.15`.
 
 ## Playbooks: read the one you need
 
@@ -63,4 +63,4 @@ It returns the wanted share of the capital for each symbol (minus is short), dec
 
 - Report the verdict in its own words. "Unproven" is not "promising".
 - Give the number of tries with every Sharpe ratio. Tries made elsewhere: `--also-tried N`. Never delete the ledger.
-- Show the user the dashboard (MnM, Mods, Quant Desk). To see it filled first: the button "Load the demo".
+- Show the user the dashboard (MnM, Mods, Quant Desk): Blotter has the paper money and a line for each strategy, Positions the risk limits, Graveyard what died. Problems with data stand in the notice on top.

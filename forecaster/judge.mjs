@@ -20,8 +20,8 @@ function fresh(b, d) {
     return { id: d.id, title: d.title, unit: d.decision.unit ?? "", pick: r.pick, was: d.pick === r.pick ? null : d.pick, verdict: r.verdict, options: r.options.map((o) => ({ name: o.name, value: Number(o.worth.toPrecision(5)), worst: o.worst })), flip: r.flip && { name: r.flip.name, at: r.flip.at, p: r.flip.p, to: r.flip.to }, info: info ? { name: info.name, worth: Number(info.worth.toPrecision(4)), cost: info.cost, limit: info.limit } : null };
   } catch { return { id: d.id, title: d.title, unit: "", pick: d.pick, was: null, verdict: "its chances no longer add up to 100%: work it out again", options: [], flip: null, info: null }; }
 }
-/** `entries`: the real book. `demo`: the example book or null. `memory`: what the last look gave back. */
-export function judge({ entries, demo = null, series = [], demoSeries = [], memory = {}, now }) {
+/** `entries`: the book. `memory`: what the last look gave back. */
+export function judge({ entries, series = [], memory = {}, now }) {
   const check = verify(entries, memory.head), b = state(entries), mine = view(b, now, series), notes = [];
   let level = "ok";
   const add = (l, text) => { if (l === "bad" || level === "ok") level = l; notes.push([l === "bad" ? 0 : 1, text]); };
@@ -33,9 +33,7 @@ export function judge({ entries, demo = null, series = [], demoSeries = [], memo
   if (stale.length) add("warn", `${many(stale.length, "forecast")} not looked at for long (${stale.slice(0, 3).map((q) => q.id).join(", ")})`);
   const quiet = mine.asked ? `${many(mine.open.length, "open question")}, ${mine.resolved} resolved${mine.people[0] && mine.people[0].verdict === "better" ? `, best: ${mine.people[0].by}` : ""}` : "No forecasts yet";
   const text = notes.length ? notes.sort((a, z) => a[0] - z[0]).map((n) => n[1]).join(". ") : quiet;
-  let shown = mine;
-  if (demo) { const d = state(demo); shown = view(d, now, demoSeries); shown.decisions = shown.decisions.map((x) => fresh(d, x)); }
-  const data = fitSize({ demo: Boolean(demo), own: mine.asked, altered: check.ok ? null : check.problems.slice(0, 3), head: check.head === START ? null : check.head.slice(0, 16), notes: notes.map((n) => n[1].slice(0, 200)), now, ...shown });
+  const data = fitSize({ altered: check.ok ? null : check.problems.slice(0, 3), now, ...mine });
   // A cut book has to stay a warning, so the old head is kept until the book fits again.
-  return { status: { level, text: (demo ? `Demo on the dashboard. ${text}` : text).slice(0, 200), data }, memory: { head: check.ok ? (check.head === START ? "" : check.head) : memory.head ?? "" } };
+  return { status: { level, text: text.slice(0, 200), data }, memory: { head: check.ok ? (check.head === START ? "" : check.head) : memory.head ?? "" } };
 }

@@ -7,6 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { judge, percent, picture, together } from "./judge.mjs";
+import { example, records as EXAMPLE, SETS } from "./tests/example.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), NOW = 1e6;
 const rec = (o = {}) => ({ id: "r", name: "Round", kind: "routes", state: "done", status: "optimal", value: 100, bound: 100, gap: 0, started: NOW - 100, ended: NOW - 50, history: [[0, null, 80], [1, 110, 90], [2, 100, 100]], check: { verdict: "pass", independent: true, tiny: { cases: 6, agreed: 6 } }, ...o });
@@ -35,14 +36,13 @@ test("a running solve: fine, stuck, or gone", () => {
   says(run({ started: NOW - 1200, limit: 14400, gap: 0.03 }), "ok", "running");
   says(run({ started: NOW - 700, limit: 600, step: "checking" }), "ok", "running", /checking/);
 });
-test("the worst comes first, demo and old troubles stay quiet", () => {
+test("the worst comes first, and old troubles stay quiet", () => {
   const bad = rec({ name: "Bad", check: { verdict: "fail", problems: ["x"] } });
   assert.match(together([rec(), bad, rec({ status: "infeasible", value: null })], NOW).text, /^Bad: .* 1 more need a look\.$/);
   assert.equal(together([bad], NOW).level, "bad");
   assert.equal(together([{ ...bad, ended: NOW - 200000 }], NOW).level, "ok");
-  assert.deepEqual([together([{ ...bad, demo: true }], NOW).level, together([{ ...bad, demo: true }], NOW).text], ["ok", "Only the demo is here."]);
-  assert.equal(together([{ ...rec({ name: "D" }), demo: true }, rec({ name: "Mine" })], NOW).data.problems[0].name, "Mine");
-  assert.equal(together([], NOW).text, "No problems yet.");
+  assert.deepEqual(together([rec({ name: "New" }), run({ name: "Runs", started: NOW - 200 }), bad], NOW).data.problems.map((p) => p.name), ["Bad", "Runs", "New"]);
+  assert.equal(together([], NOW).text, "No plans at the moment.");
 });
 test("it stays under 50 KB, and strange records do no harm", () => {
   const big = { type: "routes", depot: [0, 0], routes: Array(40).fill({ name: "Van", stops: Array(90).fill(["A long name of a stop, much too long", 12.345678, 98.76543]) }) };
@@ -53,28 +53,36 @@ test("it stays under 50 KB, and strange records do no harm", () => {
   assert.equal(picture({ type: "<script>" }), null);
   assert.deepEqual([percent(0), percent(0.0001), percent(0.0456), percent(0.31)], ["0%", "less than 0.1%", "4.6%", "31%"]);
 });
-test("the demo goes in marked and comes out whole, and real ones stay", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opt-demo-")), env = { ...process.env, MNM_MOD_DATA: dir };
-  const go = (...a) => JSON.parse(spawnSync(process.execPath, a.map((x, i) => (i ? x : path.join(here, x))), { encoding: "utf8", env }).stdout.trim().split("\n").at(-1));
-  try {
-    assert.equal(go("watch.mjs").text, "No problems yet.");
-    fs.mkdirSync(path.join(dir, "problems", "mine"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "problems", "mine", "record.json"), JSON.stringify(rec({ started: Date.now() / 1000 - 60, ended: Date.now() / 1000 })));
-    assert.match(go("skill/demo.mjs", "load").text, /^Loaded 8/);
-    const s = go("watch.mjs");
-    assert.equal(s.level, "ok"); assert.equal(s.data.problems.filter((p) => p.demo).length, 8); assert.match(s.text, /^Round/);
-    assert.ok(s.data.problems.filter((p) => p.demo).every((p) => p.picture || p.state === "impossible"));
-    assert.match(go("actions.mjs", "clear").text, /Removed 1/);
-    assert.match(go("skill/demo.mjs", "remove").text, /Removed 8/);
-    assert.deepEqual(fs.readdirSync(path.join(dir, "problems")), []);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+/** A folder of saved problems, and the pack's programs run on it. */
+function saved(list, work) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opt-saved-")), at = (id, f = "record.json") => path.join(dir, "problems", id, f);
+  for (const r of list) { fs.mkdirSync(path.dirname(at(r.id)), { recursive: true }); fs.writeFileSync(at(r.id), JSON.stringify(r)); }
+  const go = (file, ...a) => JSON.parse(spawnSync(process.execPath, [path.join(here, file), ...a], { encoding: "utf8", env: { ...process.env, MNM_MOD_DATA: dir } }).stdout.trim());
+  try { return work(go, at); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+test("finished ones leave the screen after a week, and their records stay", () => {
+  const now = Date.now() / 1000, old = rec({ id: "old", started: now - 9e5, ended: now - 8e5 }), gone = run({ id: "gone", started: now - 9e5, beat: now - 9e5 }), fresh = rec({ id: "fresh", started: now - 6e5, ended: now - 5e5 });
+  saved([old, gone, fresh], (go, at) => { const { data } = go("watch.mjs"); assert.deepEqual([data.problems.map((p) => p.id), data.old], [["fresh"], 2]); assert.ok(fs.existsSync(at("old")) && fs.existsSync(at("gone"))); });
 });
-test("a problem of the user's own that has a demo's name is left alone", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opt-demo-")), mine = path.join(dir, "problems", "demo-workshop"), files = { "record.json": '{"mine":1}', "plan.json": "{}" };
-  const go = (what) => JSON.parse(spawnSync(process.execPath, [path.join(here, "skill/demo.mjs"), what], { encoding: "utf8", env: { ...process.env, MNM_MOD_DATA: dir } }).stdout.trim().split("\n").at(-1));
-  try {
-    fs.mkdirSync(mine, { recursive: true }); for (const [f, t] of Object.entries(files)) fs.writeFileSync(path.join(mine, f), t);
-    assert.match(go("load").text, /^Loaded 7 .*1 left out/); assert.match(go("remove").text, /Removed 7/);
-    for (const [f, t] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(mine, f), "utf8"), t);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+test("made-up problems that an older version loaded are gone from the screen", () => {
+  const now = Date.now() / 1000;
+  saved([rec({ id: "demo-pallets", demo: true, started: now, ended: now }), run({ id: "demo-parcel-round", demo: true, started: now, beat: now })], (go, at) => { const s = go("watch.mjs"); assert.deepEqual([s.text, s.data.problems, s.data.old], ["No plans at the moment.", [], 0]); assert.match(go("actions.mjs", "stop").text, /Nothing is running/); assert.ok(!fs.existsSync(at("demo-parcel-round", "stop"))); });
+});
+test("Stop reaches what runs, and nothing else", () => {
+  const now = Date.now() / 1000;
+  saved([run({ id: "on", started: now - 9, beat: now }), run({ id: "dead", started: now - 900, beat: now - 800 }), rec({ id: "done", started: now - 9, ended: now })], (go, at) => {
+    assert.match(go("actions.mjs", "stop").text, /Asked 1 to stop/); assert.deepEqual(["on", "dead", "done"].map((id) => fs.existsSync(at(id, "stop"))), [true, false, false]); assert.equal(go("actions.mjs", "clear").level, "bad"); assert.ok(fs.existsSync(at("done")));
+  });
+});
+/** Names and kinds of everything in a value; a list counts as all its members together. */
+const shape = (v) => (v === null ? "null" : Array.isArray(v) ? [[...new Set(v.map((x) => JSON.stringify(shape(x))))].sort()] : typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, shape(v[k])])) : typeof v);
+test("the example has the shape of what the watch prints, and what the screen reads", () => {
+  const now = Date.now() / 1000, mine = JSON.parse(spawnSync(process.execPath, [path.join(here, "tests/example.mjs")], { encoding: "utf8" }).stdout);
+  saved(EXAMPLE(now), (go) => assert.deepEqual(shape(go("watch.mjs")), shape(mine)));
+  assert.deepEqual(Object.keys(mine.data).sort(), ["more", "old", "problems", "running"]);
+  const KEYS = "ago bound check conflict costly gap goals id kind level levers limit name noGoal noise notes pareto picture ran repair size solver state stopped text took up value";
+  for (const p of mine.data.problems) assert.equal(Object.keys(p).sort().join(" "), KEYS);
+  assert.deepEqual([...new Set(mine.data.problems.map((p) => p.picture?.type ?? "none"))].sort(), ["bars", "boxes", "gantt", "list", "none", "roster", "routes"]);
+  const screen = fs.readFileSync(path.join(here, "panel.html"), "utf8"); for (const type of ["routes", "gantt", "roster", "boxes", "bins", "bars", "links", "list"]) assert.match(screen, new RegExp(`\\n  ${type}\\(d\\)|type === "${type}"`));
+  for (const set of Object.keys(SETS)) assert.ok(Buffer.byteLength(JSON.stringify(example(set).data)) <= 46000, set);
 });

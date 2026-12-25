@@ -7,7 +7,7 @@ import { writeEvidence } from "./evidence.mjs";
 import { scanLayers } from "./layers.mjs";
 import { line } from "./mask.mjs";
 import { extraLabels, freshName } from "./own.mjs";
-import { load, note, save } from "./store.mjs";
+import { load, save } from "./store.mjs";
 
 const read = (f) => { try { return fs.readFileSync(f, "utf8"); } catch { return null; } };
 export function findDockerfile(target, file) {
@@ -54,7 +54,6 @@ export async function build(target, { file, tag, evidence, keep, args = [], say 
   if (r.ok && !tag && !keep) await docker(["rmi", name]);
   const now = { bytes: look?.total ?? 0, ms, cached, steps, at: Date.now(), ok: r.ok };
   if (r.ok) { const all = load("builds.json", {}); all[key] = now; save("builds.json", Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 100))); }
-  note({ what: "build", name: line(`${path.basename(d.dir)}/${path.basename(d.file)}`, 80), code: r.ok ? 0 : 1, ms, bytes: now.bytes, before: old?.bytes ?? null });
   const proof = evidence ? writeEvidence(path.resolve(evidence), "build", { verdict: r.ok ? "pass" : "fail", command: `docker build -f ${path.basename(d.file)} .`, size: now.bytes, seconds: Math.round(ms / 100) / 10 }, inputs) : null;
   return { ok: r.ok, name: tag || keep ? name : null, ...now, old, look, proof, late: r.late, log: log.split("\n").filter((l) => /error|failed|not found|^#\d+ [\d.]+ .*(cannot|denied)/i.test(l)).slice(-8).map((l) => line(l)) };
 }

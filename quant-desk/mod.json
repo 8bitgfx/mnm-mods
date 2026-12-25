@@ -2,15 +2,12 @@
   "id": "quant-desk",
   "name": "Quant Desk",
   "about": "Honest backtests that can't see the future, a judge that tells a real edge from luck, options, arbitrage, sizing, risk and a paper book. Research and paper only: it can't place a real order.",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "app": true,
+  "icon": "icon.svg",
   "watch": { "run": "node watch.mjs", "every": 300 },
   "panel": "panel.html",
   "skill": "skill",
-  "actions": [
-    { "id": "mark", "label": "Update prices", "run": "node watch.mjs" },
-    { "id": "demo-load", "label": "Load the demo", "run": "node skill/demo.mjs load" },
-    { "id": "demo-remove", "label": "Remove the demo", "run": "node skill/demo.mjs remove" }
-  ],
   "needs": [
     { "cli": "uv", "why": "Runs the research tools, with their own Python packages", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "npm install -g uv" },
     { "key": "FRED_API_KEY", "why": "Optional: economic data straight from FRED. Without it the public vintages are read", "url": "https://fred.stlouisfed.org/docs/api/api_key.html", "optional": true }

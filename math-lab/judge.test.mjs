@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
-import { circle, fallen, layers, next, outdated, RANK, settle, STATES, under, unstated } from "./skill/lib/graph.mjs";
+import { circle, fallen, next, outdated, RANK, settle, STATES, under, unstated } from "./skill/lib/graph.mjs";
 import { chart, judge } from "./judge.mjs";
+import { example, records } from "./tests/example.mjs";
 
 const L = (state, needs = [], more = {}) => ({ state, needs, statement: "x", ...more });
 const NOW = Date.parse("2026-12-20T12:00:00Z"), at = "2026-12-20T11:00:00Z";
@@ -17,12 +22,12 @@ test("a lemma is never stronger than the weakest one it needs, in 400 random map
       // The same by the plain definition: the least of its own state and of all that is below it, where broken below counts as open.
       const below = [...under(m, id)].map((k) => Math.max(1, RANK[m[k].state])), want = m[id].state === "broken" ? 0 : Math.min(RANK[m[id].state], ...below);
       assert.equal(RANK[s[id].real], want);
-      assert.deepEqual([...s[id].assumes].sort(), m[id].state === "broken" ? [] : [id, ...under(m, id)].filter((k) => m[k].state === "assumed" && path(m, id, k)).sort());
+      assert.deepEqual([...s[id].assumes].sort(), m[id].state === "broken" ? [] : [id, ...under(m, id)].filter((k) => m[k].state === "assumed" && reaches(m, id, k)).sort());
     }
   }
 });
 /** Reaches k without going through something broken, whose own needs no longer matter. */
-function path(m, from, to) { return from === to || m[from].needs.some((n) => n === to || (m[n].state !== "broken" && path(m, n, to))); }
+function reaches(m, from, to) { return from === to || m[from].needs.some((n) => n === to || (m[n].state !== "broken" && reaches(m, n, to))); }
 
 test("circles are found before they close, and one in a file doesn't hang or prove anything", () => {
   const m = { a: L("argued", ["b"]), b: L("argued", ["c"]), c: L("argued") };
@@ -32,7 +37,6 @@ test("circles are found before they close, and one in a file doesn't hang or pro
   m.c.needs = ["a"];
   const s = settle(m);
   assert.deepEqual([s.a.real, s.b.real, s.c.real], ["open", "open", "open"]);
-  assert.ok(layers(m).length);
 });
 
 test("breaking a lemma takes down what rests on it, and nothing else", () => {
@@ -68,14 +72,6 @@ test("assumptions nobody stated are named, stated ones are not", () => {
   assert.deepEqual(unstated({ A1: L("argued", [], { why: "see A12 and A1x and xA" }), A: L("proved") }), []);
 });
 
-test("rows: every need is below, nothing is lost, long lines get their own way", () => {
-  for (let t = 0; t < 60; t++) {
-    const m = some(10), rows = layers(m), y = Object.fromEntries(rows.flatMap((r, i) => r.filter((k) => m[k]).map((k) => [k, i])));
-    assert.equal(Object.keys(y).length, 10);
-    for (const id of Object.keys(m)) for (const n of m[id].needs) { assert.ok(y[n] < y[id]); for (let i = y[n] + 1; i < y[id]; i++) assert.ok(rows[i].includes(`${id}>${n}`)); }
-  }
-});
-
 test("the status: worst first, quiet when fine, silent about old maps", () => {
   assert.deepEqual([judge({}, NOW).level, judge({}, NOW).text], ["ok", "No maths yet."]);
   const broke = map({ Goal: L("argued", ["A"]), A: L("broken") }), fine = map({ Goal: L("proved") }), un = map({ Goal: L("argued", ["A"]), A: L("assumed") });
@@ -89,18 +85,34 @@ test("the status: worst first, quiet when fine, silent about old maps", () => {
   assert.equal(judge({ maps: [broke], bounds: [b("lower", 19), b("upper", 18)] }, NOW).level, "bad");
 });
 
-test("an example never warns, but real trouble still does", () => {
-  const broke = map({ Goal: L("argued", ["A"]), A: L("broken") });
-  assert.equal(judge({ maps: [broke], demo: true, real: { level: "ok", text: "" } }, NOW).level, "ok");
-  assert.equal(judge({ maps: [], demo: true, real: judge({ maps: [broke] }, NOW) }, NOW).level, "warn");
-});
-
 test("a lot of work still fits in the room there is", () => {
   const long = "word ".repeat(400), lemmas = { Goal: L("argued", Array.from({ length: 200 }, (_, i) => `L${i}`), { statement: long }) };
   for (let i = 0; i < 200; i++) lemmas[`L${i}`] = L("open", [], { statement: long, why: long, by: long });
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-  const s = judge({ maps: many(6, (i) => map(lemmas, { name: `m${i}`, claim: long })), found: many(300, () => ({ claim: long, case: long, where: long, at })), sequences: many(300, () => ({ terms: long, name: long, rule: long, at })), bounds: many(200, (i) => ({ problem: `p${i % 40}`, side: i % 2 ? "lower" : "upper", value: i % 2 ? i : 1000 - i, how: "cited", source: long, at })), activity: many(300, () => ({ text: long, at })) }, NOW);
+  const s = judge({ maps: many(6, (i) => map(lemmas, { name: `m${i}`, claim: long })), found: many(300, () => ({ claim: long, case: long, where: long, at })), sequences: many(300, () => ({ terms: long, name: long, rule: long, at })), bounds: many(200, (i) => ({ problem: `p${i % 40}`, side: i % 2 ? "lower" : "upper", value: i % 2 ? i : 1000 - i, how: "cited", source: long, at })) }, NOW);
   assert.ok(JSON.stringify(s).length < 50000, `${JSON.stringify(s).length}`);
   assert.ok(s.text.length <= 200);
   assert.equal(chart(map(lemmas)).hidden, 141);
+});
+
+/** The names in a value, with one element for a list: what the screen can rely on. */
+const shape = (v) => (Array.isArray(v) ? (v.length ? [shape(v.find((x) => x && typeof x === "object") ?? v[0])] : []) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, shape(v[k])])) : typeof v);
+test("the example has the very shape the watch prints, and the one the screen reads", () => {
+  const place = fs.mkdtempSync(path.join(os.tmpdir(), "math-lab-shape-"));
+  try {
+    const { maps, ...rest } = records(), put = (file, v) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(v)); };
+    for (const { lemmas, ...head } of maps) { put(path.join(place, "maps", head.name, "map", "map.json"), head); for (const [id, l] of Object.entries(lemmas)) put(path.join(place, "maps", head.name, `${id}.json`), { id, ...l }); }
+    for (const [kind, list] of Object.entries(rest)) list.forEach((v, i) => put(path.join(place, kind, `${i}.json`), v));
+    const run = (file) => JSON.parse(execFileSync(process.execPath, [path.join(import.meta.dirname, file)], { encoding: "utf8", env: { ...process.env, MNM_MOD_DATA: place } }));
+    const real = run("watch.mjs"), { at: _, ...said } = run("tests/example.mjs");
+    assert.deepEqual(shape(said), shape(real));
+    const d = example(NOW).data, m = d.maps[0], keys = (o) => Object.keys(o).sort().join(" ");
+    assert.equal(keys(d), "bounds counts found maps moreMaps sequences");
+    assert.equal(keys(m), "assumes at because broke claim count goal hidden name next nodes own state steps unstated unstatedAll");
+    assert.equal(keys(m.nodes.Few), "at because by evidence needs own read real stated text why");
+    assert.equal(keys(m.next[0]), "above alone id state text why");
+    assert.equal(keys(d.found[0]), "at by case claim evidence exact how smallest where");
+    assert.equal(keys(d.sequences[0]), "at held id name rule terms via");
+    assert.deepEqual([m.next[0].id, m.steps], ["Few", { all: 6, stand: 3 }]);
+  } finally { fs.rmSync(place, { recursive: true, force: true }); }
 });

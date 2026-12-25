@@ -18,9 +18,9 @@ A pack turns MnM into a specialist: a dashboard for you, tools and playbooks for
 | `ml-lab` | Trainings, GPU reservations, experiments, sweeps, RunPod and Colab in one place, and whether a gain is real or noise |
 | `docker-deck` | Why a container is broken, locked-down sandboxes for agents, throwaway databases, smaller and safer images |
 
-Each has a button that fills it with an example. How often each referee is right and wrong, on planted cases, is in its `skill/playbooks/limits.md`.
+They look like the rest of MnM, and each has the drawing its craft needs. How often each referee is right and wrong, on planted cases, is in its `skill/playbooks/limits.md`.
 
-<img alt="Quant Desk with its example: strategies marked real edge, unproven, luck or broken" src=".github/quant-desk.png" width="620">
+<img alt="The seven packs, each with its own screen, and the list of mods with their icons" src=".github/packs.png" width="820">
 
 ## Small mods
 
@@ -45,7 +45,8 @@ A mod is code that runs on your computer with your rights. Approved means that s
 
 1. `mnm swarm mods new <folder>` writes a starter, `mnm swarm mods check <folder>` tries it. One folder for each mod, with a `mod.json` and a test.
 2. It needs a key, a command or an MCP server? Say so under `needs` in `mod.json`: MnM checks it, asks the user for the key and gives it to the mod's commands. `mnm swarm mods help` explains it.
-3. Open a pull request. No keys, no personal data, and no code fetched from the internet, with one exception: Python packages through `uv`, with exact versions and a committed lock file with their hashes, and `uv` named under `needs`.
+3. A pack with tabs? Take MnM's own look, parts (`title`, `group`, `row`, `chart`) and engine in `kit/`, and bring only your layout, no theme: `node kit/build.mjs <folder>` puts it in your `panel.html`, and `node kit/look.mjs <panel.html> <status.json> --steady` fails when something jumps.
+4. Open a pull request. No keys, no personal data, and no code fetched from the internet, with one exception: Python packages through `uv`, with exact versions and a committed lock file with their hashes, and `uv` named under `needs`.
 
 For whoever merges: what is on `main` can be installed by an agent without asking the user. Read every command and every line first.
 

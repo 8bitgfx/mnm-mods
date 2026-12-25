@@ -2,15 +2,14 @@
   "id": "optimizer",
   "name": "Optimizer",
   "about": "Plans routes, shifts, schedules, budgets and packing with an answer that is proven best, or a proven limit on how much better it could be. Checks each plan apart from the model.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "watch": { "run": "node watch.mjs", "every": 15 },
   "panel": "panel.html",
+  "app": true,
+  "icon": "icon.svg",
   "skill": "skill",
   "actions": [
-    { "id": "stop", "label": "Stop what is running", "run": "node actions.mjs stop", "confirm": "Stop every solve that is running? The best plan found so far is kept." },
-    { "id": "clear", "label": "Clear the finished ones", "run": "node actions.mjs clear", "confirm": "Remove all finished problems from this list, with the plans kept here? The files in your projects stay." },
-    { "id": "demo", "label": "Load the demo", "run": "node skill/demo.mjs load" },
-    { "id": "undemo", "label": "Remove the demo", "run": "node skill/demo.mjs remove" }
+    { "id": "stop", "label": "Stop", "run": "node actions.mjs stop", "confirm": "Stop every solve that is running? The best plan found so far is kept." }
   ],
   "needs": [{ "cli": "uv", "why": "Runs the solvers, which are Python programs, with exactly the versions they were tested with", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "pip install uv" }],
   "team": {

@@ -2,15 +2,12 @@
   "id": "forecaster",
   "name": "Forecaster",
   "about": "A track record for every AI and you: forecasts that can't be edited, scored, calibrated, pooled blind, and decisions and time series built on them.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "watch": { "run": "node watch.mjs", "every": 300 },
   "panel": "panel.html",
+  "app": true,
+  "icon": "icon.svg",
   "skill": "skill",
-  "actions": [
-    { "id": "demo-load", "label": "Load the demo", "run": "node actions.mjs demo" },
-    { "id": "demo-remove", "label": "Remove the demo", "run": "node actions.mjs clear" },
-    { "id": "check", "label": "Check the book", "run": "node actions.mjs check" }
-  ],
   "needs": [
     { "cli": "uv", "why": "Runs the time series tool. All the rest works without it", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "pip install uv", "optional": true }
   ],

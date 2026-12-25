@@ -37,11 +37,13 @@ How far each verdict can be trusted, with measured error rates: [limits](playboo
 
 ## The user's dashboard
 
-`look` puts a dataset on it, `finding add` a finding. It checks registered files every few minutes and warns when one changes, gets too old (`look --fresh-hours 24`), breaks its contract, or when the data behind a finding changed. `D status` prints it, `D forget <id>` takes something off (no file is touched). `D rederive` works every number out again.
+`look` puts a dataset on it, `finding add` a finding. It checks registered files every few minutes and warns when one changes, gets too old (`look --fresh-hours 24`), breaks its contract, or when the data behind a finding changed. `D status` prints it, `D forget <id>` takes something off (no file is touched).
+
+**When the data behind a finding changed** the dashboard stamps it "Data changed since"; the user has no button for that, so it is your job. `D rederive <id>` says what the old command gives on the new data. Then `look` at the file again, run the same `finding add` again (it takes the old one's place) and tell the user what became of the number.
+
+On the dashboard each file is an x-ray: one strip for each column, dark where values are empty, red where they can't be right, lined where rows are there twice. `look` makes it.
 
 To hear of a change without looking: `node ~/.mnm/app/swarm/cli.mjs mods wait data-detective "level!=ok" --for 720` in the background.
-
-Show the user what it can do with `D demo load`; `D demo remove` takes it away. Offer it, don't do it unasked.
 
 ## When it doesn't run
 

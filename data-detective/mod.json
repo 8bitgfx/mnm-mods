@@ -1,16 +1,13 @@
 {
   "id": "data-detective",
   "name": "Data Detective",
-  "about": "Finds what is wrong in messy data, tests ideas honestly, tells cause from coincidence, and keeps each number with its proof. Shows data health, findings, breaches and tests that held up.",
-  "version": "1.0.0",
+  "about": "Finds what is wrong in messy data, tests ideas honestly, tells cause from coincidence, and keeps each number with its proof. Shows what holds up, what fell apart, and an x-ray of each file.",
+  "version": "1.1.0",
   "watch": { "run": "node watch.mjs", "every": 300 },
   "panel": "panel.html",
+  "app": true,
+  "icon": "icon.svg",
   "skill": "skill",
-  "actions": [
-    { "id": "rederive", "label": "Work every number out again", "run": "node actions.mjs rederive" },
-    { "id": "demo", "label": "Load the demo", "run": "node actions.mjs demo" },
-    { "id": "undemo", "label": "Remove the demo", "run": "node actions.mjs undemo" }
-  ],
   "needs": [{ "cli": "uv", "why": "Runs the tools with their exact versions of DuckDB, NumPy and SciPy", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "winget install astral-sh.uv" }],
   "team": {
     "signs": ["a/b test", "ab test", "split test", "causal effect", "causal inference", "correlation or causation", "confounder", "confounding", "simpson's paradox", "statistical significance", "statistically significant", "p-value", "effect size", "difference in differences", "data quality", "data cleaning", "messy data", "dirty data", "data drift", "schema drift", "data contract", "data leakage", "target leakage", "train test split", "dataset", "csv file", "parquet", "exploratory data analysis", "hypothesis test"],

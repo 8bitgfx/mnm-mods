@@ -1,6 +1,6 @@
 // Reads the problems the optimizer saved and says how they stand. It only looks.
 import { together } from "./judge.mjs";
-import { records } from "./skill/demo.mjs";
+import { records } from "./records.mjs";
 
 let status;
 try { status = together(records().map((r) => r.record), Date.now() / 1000); }

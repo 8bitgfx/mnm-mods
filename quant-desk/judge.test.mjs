@@ -7,9 +7,10 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { choose, judge } from "./judge.mjs";
+import { judge } from "./judge.mjs";
 import { days, decay, limits, positions, trades, value } from "./skill/book.mjs";
 import { check } from "./team/check.mjs";
+import { example, records } from "./tests/example.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), DAY = 86400000, NOW = Date.parse("2026-06-01T12:00:00Z"), near = (a, b, t = 1e-9) => assert.ok(Math.abs(a - b) <= t, `${a} instead of ${b}`);
 const fill = (symbol, qty, price, more) => ({ symbol, source: "binance", qty, price, fee: 0, ...more });
@@ -72,19 +73,6 @@ test("small whatever is in the records, and strange text stays text", () => {
   const s = look({ verdicts: Array.from({ length: 200 }, (_, i) => v(i)), papers: Array.from({ length: 30 }, (_, i) => paper({ id: `s${i}`, marks: marks(900, () => 0.001) })), graves: Array.from({ length: 300 }, () => ({ at: "2026-01-01", name: long, why: long })), datasets: Array.from({ length: 300 }, () => ({ name: long, problems: [{ level: "bad", text: long }] })), prices: fresh });
   assert.ok(Buffer.byteLength(JSON.stringify(s)) < 50000, `${JSON.stringify(s).length}`); assert.ok(s.text.length <= 200 && !/[\u0007\n]/.test(s.data.strategies[0].name));
 });
-test("the demo never hides real trouble and never makes any", () => {
-  const demo = look({ papers: [paper({ marks: marks(700, () => -0.0012) })], prices: fresh }, { demo: true }), none = look({}), sick = look({ papers: [paper()], prices: { "binance:BTC": { price: 20000, at: NOW } } });
-  assert.deepEqual([choose(none, demo).level, choose(none, demo).data.demo, choose(sick, demo).level, choose(sick, null)], ["ok", true, "bad", sick]);
-});
-test("demo: goes in, shows, and comes out without a trace", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qd-")), run = (...a) => JSON.parse(spawnSync(process.execPath, a, { cwd: here, env: { ...process.env, MNM_MOD_DATA: dir }, encoding: "utf8" }).stdout.trim().split("\n").at(-1));
-  try {
-    fs.writeFileSync(path.join(dir, "mine.txt"), "x");
-    assert.equal(run("skill/demo.mjs", "load").level, "ok"); const s = run("watch.mjs");
-    assert.ok(s.level === "ok" && s.data.demo && s.data.strategies.length >= 5 && s.data.book && s.data.graves.length && s.data.problems.length); assert.ok(s.data.notes.some((n) => /faded/.test(n.text)));
-    run("skill/demo.mjs", "remove"); assert.equal(run("watch.mjs").data.empty, true); assert.ok(!fs.existsSync(path.join(dir, "demo")) && fs.existsSync(path.join(dir, "mine.txt")));
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-});
 
 test("honest-backtest: planted projects, those it must stop and those it must not", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qd-")), sha = (x) => createHash("sha256").update(x).digest("hex"), code = "PARAMS = {}\ndef signal(d):\n    return d.close * 0\n", put = (f, t) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); };
@@ -105,11 +93,38 @@ test("nothing in the mod can send an order", () => {
   const files = fs.readdirSync(here, { recursive: true }).filter((f) => /\.(mjs|py)$/.test(f) && !/test\.mjs$/.test(f)).map((f) => fs.readFileSync(path.join(here, f), "utf8")).join("\n");
   assert.ok(!/api\/v3\/order|\/v5\/order|createOrder|create_order|place_order|X-MBX-APIKEY|CB-ACCESS|hmac/i.test(files)); assert.ok(!/method:\s*["'](POST|PUT|DELETE)/i.test(files));
 });
-test("demo: no setting makes it take somebody's folder", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qd-")), mine = path.join(dir, "demo", "app.js"), run = (what, env) => spawnSync(process.execPath, [path.join(here, "skill/demo.mjs"), what], { cwd: dir, encoding: "utf8", env: { ...process.env, ...env } }).status;
-  try {
-    fs.mkdirSync(path.dirname(mine)); fs.writeFileSync(mine, "x");
-    assert.equal(run("remove", { MNM_MOD_DATA: "", MNM_HOME: path.join(dir, "mnm") }), 0); assert.ok(fs.existsSync(mine));
-    for (const what of ["load", "remove"]) { assert.equal(run(what, { MNM_MOD_DATA: dir }), 1); assert.ok(fs.existsSync(mine)); }
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+
+/** The names of all fields and what kind of thing is in them; lists count with their first item. */
+const shape = (x) => (Array.isArray(x) ? (x.length ? [shape(x[0])] : []) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, shape(x[k])])) : typeof x);
+const onDisk = (dir, r) => {
+  const put = (f, x) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), typeof x === "string" ? x : JSON.stringify(x)); }, rows = (all) => all.map((x) => `${JSON.stringify(x)}\n`).join("");
+  for (const v of r.verdicts) put(`verdicts/${v.id}.json`, v);
+  for (const { fills, marks, ...s } of r.papers) { put(`paper/${s.id}/strategy.json`, s); put(`paper/${s.id}/fills.jsonl`, rows(fills)); put(`paper/${s.id}/marks.jsonl`, rows(marks)); }
+  for (const t of Object.values(r.targets)) put(`targets/${t.strategy}.json`, t);
+  for (const g of r.graves) put(`graveyard/${g.id}.json`, g);
+  for (const d of r.datasets) put(`data/${d.name}.json`, d);
+  put("prices.json", r.prices); put("limits.json", r.limits); put("ledger/a.json", { trials: Array.from({ length: r.tries }, (_, i) => ({ key: `k${String(i).padStart(9, "0")}` })) });
+};
+const watch = (dir) => JSON.parse(spawnSync(process.execPath, ["watch.mjs"], { cwd: here, env: { ...process.env, MNM_MOD_DATA: dir }, encoding: "utf8" }).stdout.trim().split("\n").at(-1));
+test("the example is what the real watch says about the same records on disk", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qd-")), now = Date.now();
+  try { onDisk(dir, records("usual", now)); const real = watch(dir), made = example("usual", now); assert.deepEqual(shape(real), shape(made)); assert.deepEqual([real.level, real.text, real.data.strategies.map((s) => s.name)], [made.level, made.text, made.data.strategies.map((s) => s.name)]); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test("the fields the panel reads are there: change panel.html together with this list", () => {
+  const d = example().data, keys = (x) => Object.keys(x).sort().join(" ");
+  assert.equal(keys(d), "book buried count datasets empty graves latest more notes problems problemsMore strategies tries");
+  assert.equal(keys(d.book), "biggest capital curve day days drawdown equity gross limits more net positions since");
+  assert.equal(keys(d.strategies[0]), "at bench capacity cagr cause change chance data dd double down equity from good high hurdle id idea killed kind late low name paper sharpe before to trials why".split(" ").sort().join(" "));
+  assert.equal(keys(d.strategies[0].paper), "alarm began capital costBp costPlan curve days equity fills last live look need profit promised score since state stopped");
+  assert.equal(keys(d.book.positions[0]), "at price profit qty share symbol who worth"); assert.equal(d.book.curve.length, d.book.days.length);
+});
+test("each thing to look at says what to do, and the trouble on paper stands first", () => {
+  const d = example("trouble").data; assert.ok(d.notes.length > 1 && d.notes.every((n) => n.ask.length > 10)); assert.equal(d.notes[0].level, "bad"); assert.equal(d.strategies[0].paper.look, true); assert.equal(d.latest, "slow-flows");
+});
+test("forty strategies: the last ones lose their details before their place", () => {
+  const s = example("many"); assert.ok(Buffer.byteLength(JSON.stringify(s)) < 50000); assert.deepEqual([s.data.strategies.length, s.data.more, s.data.strategies[0].brief, s.data.strategies.at(-1).brief], [40, 0, undefined, true]);
+});
+test("a demo loaded by version 1.0.0 is not read any more", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qd-"));
+  try { onDisk(path.join(dir, "demo"), records()); fs.writeFileSync(path.join(dir, "demo", "demo.json"), "{\"demo\":true}"); assert.equal(watch(dir).data.empty, true); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

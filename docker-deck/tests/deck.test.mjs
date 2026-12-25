@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 import { asleep, fit, judge } from "../judge.mjs";
 import { check, order } from "../skill/lib/compose.mjs";
 import { isCompose, isDockerfile, readCompose } from "../skill/lib/composetext.mjs";
-import { demoLook } from "../skill/lib/demo.mjs";
 import { diagnose } from "../skill/lib/diagnose.mjs";
 import { bytes, pull, size } from "../skill/lib/docker.mjs";
 import { lint, parse, secretsIn } from "../skill/lib/dockerfile.mjs";
@@ -21,6 +20,7 @@ import { listeners, published } from "../skill/lib/ports.mjs";
 import { versions } from "../skill/lib/repro.mjs";
 import { judgeRoom, TIDY } from "../skill/lib/room.mjs";
 import { verdict } from "../team/check.mjs";
+import { example, seenExample } from "./example.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "deck-")), NOW = Date.UTC(2026, 11, 25, 12), H = 36e5;
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -131,11 +131,34 @@ test("150 containers with an hour of history fit in 50 KB", () => {
   const list = Array.from({ length: 150 }, (_, i) => ({ name: `container-with-a-long-name-${i}`, mem: 100 + i })), hist = Object.fromEntries(list.map((c) => [c.name, Array.from({ length: 60 }, (_, k) => [NOW - k * 6e4, 123, 4567]).reverse()])), s = judge({ seen: seen(list), memory: { hist }, now: NOW }).status;
   assert.ok(Buffer.byteLength(JSON.stringify(s)) < 50000); assert.ok(s.data.projects[0].items.length > 100); assert.ok(fit({ projects: [] }));
 });
-test("the demo is marked, shows trouble and alarms nobody", () => {
-  const d = demoLook(NOW), s = judge({ ...d, now: NOW }).status; assert.equal(s.data.problems.length, 3); assert.equal(s.data.temporary.length, 2);
-  const data = path.join(tmp, "demo"), env = { ...process.env, MNM_MOD_DATA: data, MNM_DECK_DOCKER: "nothing-like-docker" }, run = (...a) => JSON.parse(execFileSync(process.execPath, a, { cwd: here, env, encoding: "utf8" }).trim().split("\n").at(-1));
-  assert.equal(run("act.mjs", "demo").level, "ok"); let w = run("watch.mjs"); assert.ok(w.data.demo && w.level === "ok" && /Example/.test(w.text)); assert.ok(!fs.existsSync(path.join(data, "watch.json")));
-  run("act.mjs", "undemo"); w = run("watch.mjs"); assert.equal(w.level, "ok"); assert.match(w.text, /isn't on this computer/);
+/** The names and kinds of all that is in a value; a list counts as all its items together. */
+const shape = (x, at = "", into = new Set()) => { if (Array.isArray(x)) x.forEach((y) => shape(y, `${at}[]`, into)); else if (x && typeof x === "object") for (const [k, y] of Object.entries(x)) shape(y, `${at}.${k}`, into); else if (x !== null) into.add(`${at} ${typeof x}`); return into; };
+test("the watch: names trouble and its cause, removes only MnM's own that are past their time, and the example has its very shape", async () => {
+  const log = path.join(tmp, "watched"), fake = path.join(tmp, "whole.mjs"), data = path.join(tmp, "watch"), now = Date.now(), date = (ms) => new Date(now - ms).toISOString(); // a stand-in for all of Docker, fed with what the example says it sees
+  const { seen: ex, memory } = seenExample("trouble", now), s = structuredClone(ex), late = { ...s.ps[0], project: "", ports: "", health: "", state: "exited", expires: "1" };
+  s.ps.push({ ...late, name: "mnm-lab-old", deck: "mnm-lab-old", kind: "lab" }, { ...late, name: "users-copy", deck: "mnm-lab-old", kind: "lab" }); // the second carries the marks of another: an image made from a sandbox
+  for (const p of s.ps) { p.mnmProject = ""; p.status = p.health ? `Up (${p.health})` : ""; }
+  s.facts = { name: "/webshop-worker-1", state: { Status: "restarting", ExitCode: 1, StartedAt: date(2e4), Error: "" }, restarts: 14, path: "node", args: ["x.js"], host: { RestartPolicy: { Name: "always" } }, mounts: [], net: {}, image: "sha256:1", exposed: null, check: null, ref: "webshop-api:1.8" };
+  fs.writeFileSync(path.join(tmp, "whole.json"), JSON.stringify(s));
+  fs.writeFileSync(fake, `import fs from "node:fs"; const a = process.argv.slice(2), s = JSON.parse(fs.readFileSync(new URL("whole.json", import.meta.url))), out = (l) => l.forEach((x) => console.log(JSON.stringify(x))); fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(a) + "\\n");
+if (a[0] === "ps" && a.includes("label=mnm.deck=1")) out(s.ps.filter((p) => p.deck).map((p) => ({ id: "id-" + p.name, name: p.name, state: p.state, image: "i", ports: "", l: [p.deck, p.kind, p.expires, "", ""] })));
+else if (a[0] === "ps") out(s.ps); else if (a[0] === "stats") out(s.stats); else if (a[0] === "info") out([{ total: s.total, cpus: 8 }]);
+else if (a[0] === "container" && a[2] === "--format") out(s.look); else if (a[0] === "container") out([s.facts]);
+else if (a[0] === "logs") console.log("2026-12-25T10:00:00Z Error: Cannot find module 'stripe' DB_PASSWORD=hunter22");
+else if (a[0] === "system") out([{ Images: [{ ID: "a", Repository: "<none>", Containers: "0", UniqueSize: "2GB" }] }]); else if (a[0] === "images" && a.includes("dangling=true")) console.log("a");`);
+  fs.mkdirSync(data, { recursive: true }); fs.writeFileSync(path.join(data, "demo.json"), JSON.stringify({ at: now })); fs.writeFileSync(path.join(data, "watch.json"), JSON.stringify(memory));
+  const look = () => { const r = spawnSync(process.execPath, ["watch.mjs"], { cwd: here, env: { ...process.env, MNM_MOD_DATA: data, MNM_DECK_DOCKER: fake, MNM_DECK_PREFIX: "mnm-" }, encoding: "utf8" }); return JSON.parse(r.stdout || r.stderr); }, w = look(), calls = fs.readFileSync(log, "utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(w.level, "bad"); assert.deepEqual(w.data.problems.map((p) => p.name), ["webshop-worker-1", "webshop-search-1", "photos-web-1"]); assert.match(w.data.problems[0].cause, /lacks something.*stripe/); assert.equal(w.data.problems[0].sure, true); assert.doesNotMatch(JSON.stringify(w), /hunter22/);
+  assert.deepEqual(calls.filter((c) => !["ps", "stats", "info", "container", "logs", "images", "image", "version", "system", "network"].includes(c[0])), [["rm", "-f", "-v", "id-mnm-lab-old"]], "nothing else is touched, and nothing runs inside a container");
+  assert.ok(!w.data.temporary.some((t) => t.name === "mnm-lab-old") && w.data.projects.some((p) => p.items.some((c) => c.name === "users-copy"))); assert.equal(w.data.disk.safe, 2e9);
+  assert.ok(!fs.existsSync(path.join(data, "demo.json")) && !w.data.demo, "the example of 1.0 is gone");
+  assert.deepEqual([...shape(await example("trouble", now))].sort(), [...shape(w)].sort());
+  fs.rmSync(log); look(); assert.ok(!fs.readFileSync(log, "utf8").includes('"logs"'), "a cause holds for a while");
+});
+test("the example: each scene is a status, and the screen is built with the engine of now", async () => {
+  for (const s of ["trouble", "well", "one", "many", "dirty", "empty", "off"]) { const x = JSON.parse(execFileSync(process.execPath, ["tests/example.mjs", s], { cwd: here, encoding: "utf8" })); assert.ok(["ok", "warn", "bad"].includes(x.level) && x.text.length <= 200 && x.data.engine, s); }
+  assert.equal((await example("many")).data.projects.flatMap((p) => p.items).length, 60);
+  const html = fs.readFileSync(path.join(here, "panel.html"), "utf8"), mod = JSON.parse(fs.readFileSync(path.join(here, "mod.json"), "utf8")); assert.deepEqual([...html.matchAll(/app\.act\("(\w+)"/g)].map((m) => m[1]).sort(), mod.actions.map((a) => a.id).sort()); assert.doesNotMatch(html.slice(html.indexOf("// end kit:js")), /innerHTML|https?:\/\/(?!www\.w3)/);
 });
 test("the buttons run only what they say", () => {
   const log = path.join(tmp, "calls"), fake = path.join(tmp, "docker.mjs");
@@ -145,9 +168,9 @@ if (a[0] === "ps") { const c = (id, name, label, exp) => console.log(JSON.string
 if (a[1] === "prune") console.log("Total reclaimed space: 1.5GB");`);
   const act = (id, more = {}) => { fs.rmSync(log, { force: true }); const r = JSON.parse(spawnSync(process.execPath, ["act.mjs", id], { cwd: here, env: { ...process.env, MNM_MOD_DATA: path.join(tmp, "act"), MNM_DECK_DOCKER: fake, MNM_DECK_PREFIX: "mnm-", ...more }, encoding: "utf8" }).stdout); return { ...r, calls: fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map(JSON.parse) : [] }; };
   const removed = (r) => r.calls.filter((c) => c[0] === "rm").map((c) => c.at(-1));
-  assert.deepEqual(removed(act("clean")), ["1"]); assert.deepEqual(removed(act("stop")), ["1", "2"]);
+  assert.deepEqual(removed(act("stop")), ["1", "2"]);
   const t = act("tidy"); assert.deepEqual(t.calls, [["image", "prune", "-f"], ["builder", "prune", "-f", "--filter", "until=168h"]]); assert.match(t.text, /3\.0 GB/);
-  assert.equal(act("nonsense").level, "bad"); assert.match(act("clean", { OFF: "1" }).text, /isn't running/);
+  for (const gone of ["nonsense", "clean", "demo"]) assert.equal(act(gone).level, "bad"); assert.match(act("stop", { OFF: "1" }).text, /isn't running/);
   const w = JSON.parse(spawnSync(process.execPath, ["watch.mjs"], { cwd: here, env: { ...process.env, MNM_MOD_DATA: path.join(tmp, "off"), MNM_DECK_DOCKER: fake, OFF: "1" }, encoding: "utf8" }).stdout); assert.equal(w.level, "ok"); assert.match(w.text, /isn't running/);
 });
 test("the team's check: catches what it must, and proof that is old, changed or failed", () => {

@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 from scipy import stats as st
 from . import plant, stats
-from .common import Trouble, answer, read_json, write_json
+from .common import Trouble, answer, data_dir, read_json, write_json
+from .records import dataset_id
 
 
 def close(a, b, tol=1e-6):
@@ -13,10 +14,9 @@ def close(a, b, tol=1e-6):
 
 def main(args):
     start, fails, count, took = time.monotonic(), [], 0, []
-    keep = {k: os.environ.get(k) for k in ("MNM_MOD_DATA", "DD_DEMO")}
+    keep = {k: os.environ.get(k) for k in ("MNM_MOD_DATA",)}
     with tempfile.TemporaryDirectory(prefix="detective-test-", ignore_cleanup_errors=True) as tmp:
         os.environ["MNM_MOD_DATA"] = tmp + "/data"
-        os.environ.pop("DD_DEMO", None)
         try:
             if args.rates:
                 return rates(Path(tmp), 20 if args.quick else 100, *map(int, args.part.split("/")))
@@ -203,9 +203,14 @@ def looking(tmp):
         p, planted = plant.shop(tmp, seed, dirty=True)
         got = codes(run("look", p), "bad", "warn")
         yield f"planted defects, missed {planted - got}", planted <= got
+        d = read_json(data_dir() / "datasets" / f"{dataset_id(p)}.json")
+        xray = {c["name"]: c for c in d["columns"]}
+        seen = {c["name"] for c in d["columns"] for k in ("empty", "wrong", "twice") if len(c.get(k, "")) == 16 and c[k].strip("0")}
+        yield f"the x-ray shows the sick columns, only {sorted(seen)}", len(xray) == d["tables"][0]["cols"] and {"price", "country", "parcel_cm", "shipped_date", "order_id", "amount"} <= seen and "twice" in xray["order_id"] and xray["price"]["level"] == "bad"
         p, _ = plant.shop(tmp, seed)
         got = codes(run("look", p), "bad")
         yield f"good data stays clean, but {got}", not got
+        yield "and its x-ray has no wrong values", not any(k in c for c in read_json(data_dir() / "datasets" / f"{dataset_id(p)}.json")["columns"] for k in ("wrong", "twice"))
     for kind, want in (("dmy", set()), ("unclear", {"date-order"}), ("mixed", {"date-order"})):
         yield f"dates {kind}", codes(run("look", plant.dates(tmp, 1, kind)), "bad") == want
     r = np.random.default_rng(1)

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { docker, must, pull, start, Trouble } from "./docker.mjs";
 import { line, mask } from "./mask.mjs";
 import { extraLabels, freshName, isOwn, labels, mine, remove } from "./own.mjs";
-import { at, note } from "./store.mjs";
+import { at } from "./store.mjs";
 
 /** Runs as the first program in the container. The clock is in here, so the sandbox ends on time also when the agent, this tool or Docker's client is gone.
  *  When this script ends, Linux ends everything else in the container. */
@@ -183,7 +183,6 @@ export async function lab(o, onText) {
   else if (r.code && /read-only file system/i.test(all) && o.project && !o.copy) next = "The project can only be read. Add --copy to work on a copy, and write results to /out";
   else if (r.code) next = "Read the output above";
   if (!r.out || !results(r.out) || o.out) forget(r.name);
-  note({ what: "lab", image: line(o.image, 80), command: line(o.command.join(" "), 120), code: r.code, ms: r.ms, late: r.late, oom: r.oom, project: o.project ? line(path.basename(o.project), 60) : null });
   return { ok: r.code === 0 && !r.oom, verdict, evidence, next, exit: r.oom && !r.code ? 137 : r.code < 0 || r.code > 255 || r.code === null ? 1 : r.code, data: { code: r.code, seconds: Number(secs), late: r.late, oom: r.oom, files, stdout: mask(r.stdout).slice(-20000), stderr: mask(r.stderr).slice(-20000), cut: r.cut } };
 }
 /** Stays open for several commands. */

@@ -3,6 +3,7 @@ import datetime, math
 from pathlib import Path
 from . import look
 from .common import Trouble, answer, data_dir, now, num, pct, plain, read_json, short_id, write_json
+from .film import film
 from .files import Workspace, q
 from .records import dataset_id
 from .stats import psi
@@ -180,6 +181,7 @@ def check(args):
                 age = (datetime.datetime.now(datetime.UTC).date() - last).days if last else None
                 if age is not None and age > book["fresh"]["days_at_most"]:
                     say("warn", "stale", f"The newest {col.name} is {last}, {age} days ago; at most {book['fresh']['days_at_most']} expected")
+        xray = film(ws, t, [], breaches)
     breaches.sort(key=lambda b: -{"bad": 2, "warn": 1, "note": 0}[b["level"]])
     level = next((l for l in ("bad", "warn") if any(b["level"] == l for b in breaches)), "ok")
     n = sum(b["level"] != "note" for b in breaches)
@@ -189,7 +191,7 @@ def check(args):
                     "drift": sorted(({"column": k, "size": round(v, 3)} for k, v in drift.items()), key=lambda d: -d["size"])[:8]})
         if not (data_dir() / "datasets" / f"{key}.json").exists():
             from .records import save_dataset
-            save_dataset(file, files[0], level, [{k: b[k] for k in ("level", "code", "text")} for b in breaches if b["level"] != "note"], [{"name": t.name, "rows": t.rows, "cols": len(t.cols)}])
+            save_dataset(file, files[0], level, [{k: b[k] for k in ("level", "code", "column", "text")} for b in breaches if b["level"] != "note"], [{"name": t.name, "rows": t.rows, "cols": len(t.cols)}], columns=xray)
     lines = [f"{b['level'].upper():<5}{b['text']}  [{b['code']}]" for b in breaches] or ["Schema, empty values, ranges, categories, volume and distributions are as learned"]
     return answer("contract", level, "Keeps the contract" if level == "ok" else f"{n} thing(s) changed" + (": don't use it before they are explained" if level == "bad" else ": worth a look"), lines,
                   None if level == "ok" else "Find out why at the source. If the change is right, learn the contract again", breaches=breaches, drift=drift, rows=t.rows, contract=str(path), id=short_id(str(path)))

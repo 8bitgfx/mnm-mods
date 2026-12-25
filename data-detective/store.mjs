@@ -5,7 +5,11 @@ import os from "node:os";
 import path from "node:path";
 
 export const root = process.env.MNM_MOD_DATA ?? path.join(process.env.MNM_HOME ?? path.join(os.homedir(), ".mnm"), "mods-data", "data-detective");
-export const demoRoot = path.join(root, "demo");
+/** Earlier versions could load example data into a folder of its own, with a mark in it. It goes; anything without the mark stays. */
+export function dropExample(from = root) {
+  const old = path.join(from, "demo");
+  try { if (fs.existsSync(path.join(old, "demo.json"))) fs.rmSync(old, { recursive: true, force: true }); } catch {} // it is read by nobody, so it can wait
+}
 const MOST = 500, BIG = 2e6;
 export const json = (file) => { try { return fs.statSync(file).size > BIG ? null : JSON.parse(fs.readFileSync(file, "utf8").replace(/^\ufeff/, "")); } catch { return null; } };
 export function save(file, value) {

@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import * as audit from "./lib/audit.mjs";
-import { demo, removeDemo } from "./lib/demo.mjs";
 import { next, RANK, settle, unstated, why } from "./lib/graph.mjs";
 import * as lean from "./lib/lean.mjs";
 import * as maps from "./lib/maps.mjs";
@@ -31,11 +30,10 @@ const HELP = `Proof maps: a claim split into lemmas that say honestly what they 
   lab.mjs export <map> --evidence <project>     the map and its evidence into <project>/mnm-evidence/math-lab/, every proof run again. Before you hand in work
   lab.mjs reject <evidence id> --evidence <project> --why "..."     a claim that failed and was given up
   lab.mjs check <project>                       what the team's check would say
-  lab.mjs demo      lab.mjs demo --remove       example data for the dashboard
 
 options: --json   --by <your name>. Exit codes: 0 fine, 1 it doesn't stand or was refused by Lean, 2 not settled, 3 bad input.`;
 
-const opts = { needs: { type: "string" }, under: { type: "string" }, evidence: { type: "string" }, why: { type: "string" }, "why-file": { type: "string" }, match: { type: "string" }, by: { type: "string", default: "" }, json: { type: "boolean" }, yes: { type: "boolean" }, theorem: { type: "string" }, claim: { type: "string" }, folder: { type: "string" }, seconds: { type: "string", default: "300" }, remove: { type: "boolean" }, trust: { type: "boolean" }, "no-record": { type: "boolean" }, help: { type: "boolean", short: "h" } };
+const opts = { needs: { type: "string" }, under: { type: "string" }, evidence: { type: "string" }, why: { type: "string" }, "why-file": { type: "string" }, match: { type: "string" }, by: { type: "string", default: "" }, json: { type: "boolean" }, yes: { type: "boolean" }, theorem: { type: "string" }, claim: { type: "string" }, folder: { type: "string" }, seconds: { type: "string", default: "300" }, trust: { type: "boolean" }, "no-record": { type: "boolean" }, help: { type: "boolean", short: "h" } };
 const list = (t) => (t ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const say = (l) => console.log(l);
 
@@ -166,7 +164,6 @@ function check([folder], v) {
 function main() {
   const { values: v, positionals: [cmd, ...rest] } = parseArgs({ allowPositionals: true, options: opts });
   if (v.help || !cmd) { say(HELP); return v.help ? 0 : 3; }
-  if (cmd === "demo") { if (v.remove) { removeDemo(); say("The example is gone. Your own records were not touched."); } else { demo(); say("The example is on the dashboard, marked as one. Take it away with  lab.mjs demo --remove"); } return 0; }
   const run = { map, lean: runLean, verify, export: exportMap, reject, check }[cmd];
   if (cmd === "board") { say(JSON.stringify(board(records(path.join(root(), "bounds"))))); return 0; }
   if (!run) throw new Problem(`unknown command ${cmd}. See --help.`);

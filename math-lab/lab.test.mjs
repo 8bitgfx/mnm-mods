@@ -167,11 +167,11 @@ test("Lean itself: planted holes are refused, true proofs pass", (t) => {
   for (const text of ["theorem t (a b : Nat) : a + b = b + a := Nat.add_comm a b", "theorem t (p : Prop) (h : ¬¬p) : p := Classical.byContradiction h", 'def s := "sorry" -- sorry\ntheorem t : s = s := rfl']) assert.equal(lean({ text, theorem: "t" }, tools).verdict, "pass", text);
 });
 
-test("the example is removed alone: no setting makes it take somebody's folder", () => {
-  const place = fs.mkdtempSync(path.join(home, "p-")), mine = path.join(place, "demo", "app.js"), run = (env) => spawnSync(process.execPath, [LAB, "demo", "--remove"], { cwd: place, encoding: "utf8", env: { ...process.env, ...env } });
-  fs.mkdirSync(path.dirname(mine)); fs.writeFileSync(mine, "x");
-  assert.equal(run({ MNM_MOD_DATA: "", MNM_HOME: path.join(place, "mnm") }).status, 0); assert.ok(fs.existsSync(mine));
-  assert.equal(run({ MNM_MOD_DATA: place }).status, 3); assert.ok(fs.existsSync(mine));
+test("an example that an older version put there is gone from the screen, and its files stay", () => {
+  const place = fs.mkdtempSync(path.join(home, "p-")), old = path.join(place, "demo", "found", "demo-0.json");
+  fs.mkdirSync(path.dirname(old), { recursive: true }); fs.writeFileSync(old, JSON.stringify({ claim: "x", case: "n = 1", at: "2026-12-20T10:00:00Z" }));
+  const r = JSON.parse(spawnSync(process.execPath, [path.join(HERE, "watch.mjs")], { encoding: "utf8", env: { ...process.env, MNM_MOD_DATA: place } }).stdout);
+  assert.deepEqual([r.text, r.data.counts.found], ["No maths yet.", 0]); assert.ok(fs.existsSync(old));
 });
 
 test("a program that came with a project isn't run unless it is trusted", () => {

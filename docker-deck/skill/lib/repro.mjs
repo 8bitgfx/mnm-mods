@@ -3,7 +3,6 @@ import path from "node:path";
 import { Trouble } from "./docker.mjs";
 import { line, lines } from "./mask.mjs";
 import { forget, runLab } from "./lab.mjs";
-import { note } from "./store.mjs";
 
 /** "python 3.10-3.14" to image names. Node: only the even ones, which live long. Pure. */
 export function versions(what, range, variant = "slim") {
@@ -29,6 +28,5 @@ export async function repro(images, o, say = () => {}) {
   await Promise.all([work(), ...(o.jobs === 1 ? [] : [work()])]);
   const good = table.filter((t) => t.result === "passed"), broken = table.filter((t) => t.result === "could not run"), bad = table.filter((t) => !good.includes(t) && !broken.includes(t)), tags = (l) => l.map((t) => t.image.split(":").at(-1)).join(", ");
   const verdict = good.length === table.length ? `It passes in all ${table.length} versions` : !good.length && !broken.length ? `It fails in all ${table.length} versions, so the version is not the cause` : `It passes in ${good.length} of ${table.length}${bad.length ? `. It fails in ${tags(bad)}` : ""}${broken.length ? `. No answer for ${tags(broken)}` : ""}`;
-  note({ what: "repro", command: line(o.command.join(" "), 120), project: o.project ? line(path.basename(o.project), 60) : null, code: good.length === table.length ? 0 : 1, ms: table.reduce((a, t) => a + t.seconds * 1000, 0), table: table.map((t) => ({ image: line(t.image, 60), result: t.result, seconds: t.seconds })) });
   return { ok: good.length === table.length, verdict, data: { table }, evidence: table.map((t) => `${t.image.padEnd(Math.max(...images.map((i) => i.length)))}  ${t.result.padEnd(13)} ${String(t.seconds).padStart(5)} s  ${t.last.at(-1) ?? ""}`), next: broken.length ? "A version that could not run says nothing about the command: see its message" : bad.length && good.length ? "Look at what changed between the last version that passes and the first that fails" : "", exit: broken.length ? 3 : bad.length ? 1 : 0 };
 }

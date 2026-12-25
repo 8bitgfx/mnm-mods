@@ -51,9 +51,8 @@ compare --a 0.81,0.80,0.82 --b 0.83,0.84,0.82 --goal max [--useful ..] [--varian
   evidence: `evidence reject <file> --note "<why it is set aside>"     Marks a failed doctor or leak report as known and not built on. The verdict stays in it`,
   cloud: "cloud [--fresh]    RunPod and Colab: what is on, what it costs, what does nothing. Run it through MnM's keys, see the skill",
   budget: "budget --usd <n> [--per month|total] | --kwh <price> | --off     What the user allows for the cloud, and their price for power. It only warns",
-  demo: "demo on|off       Example data on the screen, apart from real records",
 };
-const USE = `node lab.mjs <command>. --json for numbers, --help after a command.\n\nJOBS\n${["run", "add", "wait", "list", "log", "stop", "done"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n\nGPU\n${["gpu", "lease", "fit"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n\nRESEARCH\n${["exp", "board", "compare", "heldout", "evidence"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n\nCLOUD\n${["cloud", "budget"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n${HELP.demo}\n\nExit codes: 0 yes or done, 1 it didn't work, 2 no or not yet.`;
+const USE = `node lab.mjs <command>. --json for numbers, --help after a command.\n\nJOBS\n${["run", "add", "wait", "list", "log", "stop", "done"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n\nGPU\n${["gpu", "lease", "fit"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n\nRESEARCH\n${["exp", "board", "compare", "heldout", "evidence"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n\nCLOUD\n${["cloud", "budget"].map((k) => HELP[k].split("\n")[0]).join("\n")}\n\nExit codes: 0 yes or done, 1 it didn't work, 2 no or not yet.`;
 
 const TEXT = ["name", "log", "pid", "total", "quiet", "host", "ckpt", "ckpt-every", "pod", "usd-per-hour", "seed", "metric", "goal", "hypothesis", "change", "baseline", "exp", "take", "config", "data", "gb", "gpu", "wait", "for", "lines", "who", "minutes", "mode", "params", "dtype", "batch", "context", "optimizer", "rank", "targets", "layers", "hidden", "heads", "kv-heads", "vocab", "free", "peaks", "useful", "variants", "evidence", "a", "b", "value", "hours", "usd", "failed", "note", "project", "set", "n", "score", "why", "per", "kwh", "tags", "key"];
 const FLAGS = ["json", "help", "whole", "no-ledger", "amp", "checkpointing", "fresh", "off"];
@@ -249,12 +248,6 @@ const DO = {
     if (o.usd !== undefined) s.budget = { usd: num(o.usd, "--usd", above0), per: one(o.per, "--per", ["month", "total"]) ?? "month", from: o.per === "total" ? read(at("cloud.json"), {}).spend?.total ?? 0 : 0 };
     if (o.kwh !== undefined || o.off || o.usd !== undefined) write(file, s);
     say(`Cloud budget: ${s.budget ? `$${s.budget.usd} ${s.budget.per === "total" ? "from now on" : "a month"}, with a warning at 80%` : "none"}. Price for power: ${s.kwh ? `${s.kwh} for a kWh` : "not set"}. Nothing is ever stopped by itself.`, s);
-  },
-  async demo() {
-    const [what] = rest;
-    if (what === "on") { write(at("demo.json"), { on: Date.now() }); return say('The demo is on the lab\'s screen from its next look on. Remove it with: demo off'); }
-    if (what === "off") { fs.rmSync(at("demo.json"), { force: true }); return say("The demo is gone. Real records were never touched."); }
-    stop(HELP.demo);
   },
 };
 const tailOf = (file, n) => unkeyed(J.tail(file, 256 * 1024)?.text).replace(/\x1b\[[\d;?]*[A-Za-z]/g, "").split(/\r?\n|\r/).filter((l) => l.trim()).slice(-n).map((l) => l.slice(0, 400)).join("\n");

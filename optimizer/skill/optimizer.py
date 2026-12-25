@@ -286,11 +286,11 @@ def _own(problem, plan, value, out, seconds, workers):
 
 # ---------- records: what the panel shows, and what survives a crash ----------
 class Record:
-    def __init__(s, name, problem=None, limit=None, demo=False):
+    def __init__(s, name, problem=None, limit=None):
         s.id, s.dir = slug(name), DATA / slug(name)
         s.dir.mkdir(parents=True, exist_ok=True); (s.dir / "stop").unlink(missing_ok=True)
         s.lock, s.last, s.ended = threading.RLock(), 0, threading.Event()
-        s.d = {"id": s.id, "name": plain(name, 60), "kind": problem.kind if problem else "", "state": "running", "started": time.time(), "beat": time.time(), "limit": limit, "pid": os.getpid(), "history": [], **({"demo": True} if demo else {})}
+        s.d = {"id": s.id, "name": plain(name, 60), "kind": problem.kind if problem else "", "state": "running", "started": time.time(), "beat": time.time(), "limit": limit, "pid": os.getpid(), "history": []}
         if problem:
             s.d["source"] = {"input": problem.source and str(Path(problem.source).resolve()) if not problem.saved else problem.source, "model": problem.model_file, "checker": problem.checker and str(Path(problem.checker).resolve()), "kind": problem.kind, "files": problem.files}
             write(s.dir / "input.json", problem.data); s.d["size"] = size_of(problem)
@@ -689,8 +689,8 @@ def saved(name):
 
 
 def cmd_list(o):
-    all_ = sorted(filter(None, (read(f) for f in DATA.glob("*/record.json"))), key=lambda r: -r["started"])
-    say(o, [{k: r.get(k) for k in ("id", "name", "kind", "state", "status", "value", "bound", "gap", "demo")} for r in all_], [f"{r['id']}{' (demo)' if r.get('demo') else ''}: {state(r)}. {verdict(r) if r.get('status') else show(r.get('value')) + ' so far' if r.get('value') is not None else r.get('error', '')}" for r in all_] or ["No problems yet. Start with: example routes"]); return 0
+    all_ = sorted(filter(lambda r: r and not r.get("demo"), (read(f) for f in DATA.glob("*/record.json"))), key=lambda r: -r["started"])
+    say(o, [{k: r.get(k) for k in ("id", "name", "kind", "state", "status", "value", "bound", "gap")} for r in all_], [f"{r['id']}: {state(r)}. {verdict(r) if r.get('status') else show(r.get('value')) + ' so far' if r.get('value') is not None else r.get('error', '')}" for r in all_] or ["No problems yet. Start with: example routes"]); return 0
 
 
 def cmd_show(o):

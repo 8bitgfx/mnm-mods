@@ -9,7 +9,7 @@ import path from "node:path";
 
 export const START = "0".repeat(64);
 export const dataDir = () => process.env.MNM_MOD_DATA || path.join(process.env.MNM_HOME || path.join(os.homedir(), ".mnm"), "mods-data", "forecaster");
-export const bookFile = (demo = false) => path.join(dataDir(), demo ? "demo-book.jsonl" : "book.jsonl");
+export const bookFile = () => path.join(dataDir(), "book.jsonl");
 export const sha = (text) => crypto.createHash("sha256").update(text).digest("hex");
 /** The same text for the same content, whatever the order of the keys. */
 export const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}` : JSON.stringify(v));

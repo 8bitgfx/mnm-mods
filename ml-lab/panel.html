@@ -1,226 +1,443 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <style>
-  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --soft: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --mem: #2f6fde; --load: #c2571a; }
-  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --soft: rgb(255 255 255 / 0.07); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --mem: #72a7ff; --load: #ff9f66; }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
-  p, h2, h3, dl, dd, ul { margin: 0; padding: 0; overflow-wrap: anywhere; }
-  b, h2, h3 { font-weight: 600; }
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-  button:focus-visible { outline: 2px solid var(--mem); outline-offset: 2px; }
-  .top { display: flex; align-items: baseline; gap: 9px; font-size: 17px; font-weight: 600; }
-  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--dim)); }
-  .top .dot { position: relative; top: 0; }
-  .grow { flex: 1; min-width: 0; }
-  nav { display: flex; gap: 2px; margin: 12px 0 14px; padding: 3px; border-radius: 10px; background: var(--soft); overflow-x: auto; scrollbar-width: none; }
-  nav button { flex: 1 0 auto; min-height: 32px; padding: 4px 10px; border-radius: 8px; color: var(--dim); font-size: 14px; white-space: nowrap; }
-  nav button[aria-selected="true"] { background: var(--line); color: var(--ink); font-weight: 600; }
-  nav i { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--tone); vertical-align: 1px; }
-  .demo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 12px; border: 1px dashed var(--warn); border-radius: 10px; font-size: 14px; }
-  .act { flex: none; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; font-weight: 600; }
-  .act:hover { background: var(--soft); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 28px; }
-  section { padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
-  .grid > section { border-top: 1px solid var(--line); }
-  h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin-bottom: 8px; }
-  h2 { font-size: 16px; }
-  .dim, .small { color: var(--dim); } .small { font-size: 13px; }
-  .tone { color: var(--tone); }
-  .num { font-variant-numeric: tabular-nums; }
-  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
-  .row + .row, .gap { margin-top: 8px; }
-  .worry { padding-left: 10px; border-left: 2px solid var(--tone); } .worry + .worry { margin-top: 8px; }
-  .bar { display: flex; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--c); }
-  .bar i.held { background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px); }
-  .key { display: inline-block; width: 14px; height: 3px; margin-right: 5px; border-radius: 2px; background: var(--c); vertical-align: 4px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; }
-  svg { display: block; width: 100%; overflow: visible; }
-  .chart { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin-top: 10px; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .chart svg { border-bottom: 1px solid var(--line); }
-  .ends { display: flex; flex-direction: column; justify-content: space-between; line-height: 1; text-align: right; }
-  path { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-  .code { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--soft); font: 12px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
-  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 12px; }
-  dt { font-size: 13px; color: var(--dim); }
-  dd { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-  dl.little dd { font-size: 15px; letter-spacing: 0; }
-  .exp { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(90px, 1fr) minmax(64px, auto); gap: 2px 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
-  .exp:first-of-type { border-top: 0; }
-  .exp .why { grid-column: 1 / -1; }
-  .exp svg { height: 18px; }
-  .exp .v { text-align: right; font-variant-numeric: tabular-nums; }
-  .empty { padding: 6px 0 4px; }
-  .empty .code { font-size: 13px; }
-  @media (max-width: 460px) { nav { gap: 0; } nav button { padding: 4px 5px; font-size: 13px; } nav i { width: 6px; height: 6px; margin-left: 3px; } .exp { grid-template-columns: minmax(0, 1fr) auto; } .exp .plot { grid-column: 1 / -1; grid-row: 2; } }
+/* kit:css */
+/* MnM's own look: the colours, type, lists and controls of its panel (swarm/panel/src/mnm.css there). A pack brings its layout and its drawing, never a theme.
+   Each colour means one thing: accent is a link or what is picked or going on, done is proven, fail is broken, wait is waiting or not sure. Four sizes of text: 26, 17, 15 and 13. */
+:root {
+  color-scheme: light;
+  --m-bg: #f5f5f7; --m-text: #1d1d1f; --m-card: #fff; --m-on: #fff;
+  --m-accent: #0071e3; --m-on-accent: #fff; --m-done: #11804f; --m-fail: #c8321f; --m-wait: #a35f00;
+  --m-r: 12px; --m-r-in: 10px; --m-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --m-bg: #141416; --m-text: #f5f5f7; --m-card: color-mix(in srgb, var(--m-bg) 92%, #fff); --m-on: color-mix(in srgb, var(--m-bg) 80%, #fff);
+  --m-accent: #2997ff; --m-on-accent: #001226; --m-done: #46c98b; --m-fail: #ff7f6e; --m-wait: #f2b54a;
+}
+body {
+  --m-fill: color-mix(in srgb, var(--m-text) 7%, transparent); --m-line: color-mix(in srgb, var(--m-text) 12%, transparent); --m-dim: color-mix(in srgb, var(--m-text) 62%, var(--m-bg)); --m-quiet: color-mix(in srgb, var(--m-text) 28%, var(--m-card));
+  --tone: var(--m-dim); margin: 0; color: var(--m-text); font: 15px/1.4 -apple-system, "SF Pro Text", "Segoe UI Variable Text", system-ui, sans-serif; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+html { margin: 0; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; user-select: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+button:active:not(:disabled) { opacity: 0.7; }
+:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+[data-tone="ok"] { --tone: var(--m-done); } [data-tone="warn"] { --tone: var(--m-wait); } [data-tone="bad"] { --tone: var(--m-fail); } [data-tone="now"] { --tone: var(--m-accent); } [data-tone="off"] { --tone: var(--m-quiet); } [data-tone="text"] { --tone: var(--m-text); }
+.dim { color: var(--m-dim); } .toned { color: var(--tone); } .num { font-variant-numeric: tabular-nums; }
+code { font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+/* Where things are. In full view only the open tab scrolls. */
+body[data-view="full"] { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+body[data-view="full"] > .k-head, body[data-view="full"] > .k-tabs { flex: none; }
+body[data-view="full"] > .k-stage { flex: 1; min-height: 0; display: grid; }
+body[data-view="full"] .k-view, body[data-view="full"] > .k-alone { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--m-line) transparent; scrollbar-gutter: stable; }
+body[data-view="full"] > .k-alone { flex: 1; }
+body[data-alone] > .k-head, body[data-alone] > .k-tabs, body[data-alone] > .k-stage, body:not([data-alone]) > .k-alone { display: none !important; }
+.k-view { min-width: 0; outline: none; }
+.k-head { padding: 4px 16px 12px; }
+.k-view, body:not([data-view="small"]) > .k-alone { padding: 8px 16px 32px; box-sizing: border-box; }
+body[data-view="small"] > .k-alone { padding: 12px 16px; }
+
+/* The tabs: MnM's segmented control. */
+.k-tabs { display: flex; gap: 2px; margin: 4px 16px 8px; padding: 2px; border-radius: var(--m-r); background: var(--m-fill); overflow-x: auto; scrollbar-width: none; }
+.k-tabs > button { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--m-r-in); background: none; color: var(--m-dim); font-size: 14px; font-weight: 550; white-space: nowrap; transition: color 0.2s; }
+.k-tabs > [aria-selected="true"] { background: var(--m-on); color: var(--m-text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.k-tabs > button:focus-visible { outline-offset: -2px; }
+.k-badge { min-width: 8px; height: 8px; border-radius: 4px; background: var(--tone); }
+.k-badge:not(:empty) { height: auto; background: none; color: var(--tone); font-variant-numeric: tabular-nums; }
+
+/* title() */
+.m-top { padding: 8px 0 16px; }
+.m-top h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.m-top p { margin-top: 4px; color: var(--m-dim); text-wrap: pretty; }
+.m-top + .m-part { margin-top: 0; }
+/* group(): a name above a rounded list. row() goes in it. */
+.m-part { margin-top: 24px; }
+.m-part > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 16px 8px; color: var(--m-dim); font-size: 14px; }
+.m-part > header h2 { font: inherit; font-weight: 600; }
+.m-part > header > span { font-variant-numeric: tabular-nums; }
+.m-part > footer { margin: 8px 16px 0; color: var(--m-dim); font-size: 13px; }
+.m-list, .m-card { border-radius: var(--m-r); background: var(--m-card); overflow: hidden; }
+.m-card { padding: 16px; }
+.m-part + .m-card { margin-top: 12px; }
+.m-card + .m-card, .m-card + .m-list, .m-list + .m-card, .m-list + .m-list { margin-top: 12px; }
+.m-list > * { position: relative; }
+.m-list > * + *::before { content: ""; position: absolute; z-index: 1; top: 0; right: 0; left: 16px; height: 1px; background: var(--m-line); }
+.m-row { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; background: none; text-align: left; }
+.m-row:is(button):focus-visible { outline-offset: -2px; border-radius: var(--m-r); }
+.m-row > .grow { flex: 1; min-width: 0; }
+.m-row small { display: block; font-size: 14px; color: var(--m-dim); }
+.m-row > .end { flex: none; max-width: 50%; text-align: right; font-variant-numeric: tabular-nums; }
+.m-row > .chev { flex: none; width: 16px; height: 16px; color: var(--m-dim); transition: rotate 0.25s var(--m-ease); }
+[aria-expanded="true"] > .chev { rotate: 90deg; }
+.m-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.end > .m-dot { display: block; }
+.m-dot[data-tone="off"] { background: none; box-shadow: inset 0 0 0 1.5px var(--m-dim); }
+.m-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s var(--m-ease), visibility 0.35s; }
+.m-fold[data-open] { grid-template-rows: 1fr; visibility: visible; }
+.m-fold > div { min-height: 0; overflow: hidden; }
+.m-fold > div > .in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 16px 16px; }
+/* ask(): what to say to an agent */
+.m-ask { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--m-r-in); background: var(--m-fill); font-size: 14px; }
+.m-ask > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--m-dim); }
+.m-ask + .m-ask { margin-top: 6px; }
+/* facts(): name and value */
+.m-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 14px; }
+.m-facts dt { color: var(--m-dim); } .m-facts dd { text-align: right; font-variant-numeric: tabular-nums; }
+/* meter(): an amount, with a mark for its limit */
+.m-meter > p { display: flex; justify-content: space-between; gap: 12px; }
+.m-meter b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; } .m-meter b > span { font-weight: 400; color: var(--m-dim); }
+.m-meter > div { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--m-fill); overflow: hidden; }
+.m-meter > div > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--tone); transition: width 0.4s var(--m-ease); }
+.m-meter > div > u { position: absolute; inset: 0 auto 0; width: 2px; margin-left: -1px; background: var(--m-text); }
+.m-meter + .m-meter { margin-top: 16px; }
+/* act(): the only button a screen may need */
+.m-btn { display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--m-fill); font-weight: 550; }
+.m-btn.main { background: var(--m-accent); color: var(--m-on-accent); }
+.m-link { flex: none; min-height: 44px; margin: -8px 0; padding: 8px 0; border: 0; background: none; color: var(--m-accent); }
+/* chart(): straight lines, with what the ends mean below */
+.m-chart { position: relative; display: block; width: 100%; overflow: visible; }
+.m-chart path, .m-chart line { fill: none; stroke: var(--tone); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.m-chart .rule { stroke: var(--m-line); stroke-width: 1; } .m-chart .mark { stroke-width: 1.5; stroke-dasharray: 4 4; }
+.m-chart .area { fill: var(--tone); fill-opacity: 0.12; stroke: none; }
+.m-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--m-dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.m-spark { flex: none; width: 64px; height: 24px; }
+.m-spark path { stroke-width: 1.5; }
+/* The small view beside a job */
+.m-glance { display: flex; align-items: center; gap: 14px; }
+.m-glance > .grow { flex: 1; min-width: 0; } .m-glance > svg { flex: none; }
+.m-glance b { display: block; font-weight: 600; } .m-glance p + p { margin-top: 2px; }
+@media (min-width: 760px) { .m-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; } .m-top + .m-two { margin-top: -24px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* end kit:css */
+  /* The loss of one run, big, with its range on the left and the best moment marked. */
+  .loss { position: relative; }
+  .loss > .y { position: absolute; left: 0; color: var(--m-dim); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .loss > .best { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--m-wait); pointer-events: none; }
+  .loss > .best > span { position: absolute; top: 0; left: 8px; color: var(--m-wait); font-size: 13px; white-space: nowrap; }
+  .loss > .best.flip > span { left: auto; right: 8px; }
+  .read { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 10px; color: var(--m-dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .read > :last-child { margin-left: auto; }
+  .read b { color: var(--m-text); font-weight: 600; }
+  .read i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; border-radius: 2px; background: var(--tone); vertical-align: 4px; }
+  .m-card > * + .m-meter, .m-card > * + .m-facts { margin-top: 16px; } .m-top + .m-two { margin-top: -24px; } .m-part + .m-card { margin-top: 12px; } .m-card > .m-ask { margin-top: 14px; }
+  .none { display: grid; place-items: center; height: 120px; color: var(--m-dim); text-align: center; }
+  .run { display: flex; align-items: center; gap: 12px; }
+  .run > span { min-width: 58px; font-size: 14px; color: var(--m-dim); }
+  .gpu + .gpu { margin-top: 20px; }
+  .gpu > .m-facts { margin-top: 12px; }
+  .m-switch { position: relative; display: block; width: 46px; height: 28px; padding: 0; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--m-text) 18%, transparent); transition: background 0.25s; }
+  .m-switch::before { content: ""; position: absolute; inset: -10px -6px; }
+  .m-switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); transition: translate 0.25s var(--m-ease); }
+  .m-switch[aria-checked="true"] { background: var(--m-accent); }
+  .m-switch[aria-checked="true"]::after { translate: 18px 0; }
+  /* A dot for each training from another random start, over the band of the version to beat. */
+  .exp { display: flex; justify-content: space-between; gap: 12px; }
+  .exp > :last-child { flex: none; max-width: 60%; color: var(--tone); font-size: 14px; text-align: right; }
+  .strip { position: relative; display: block; height: 22px; margin: 6px 6px 2px; }
+  .strip::before { content: ""; position: absolute; inset: 10.5px -6px auto; height: 1px; background: var(--m-line); }
+  .strip > * { position: absolute; }
+  .strip > .band { top: 0; bottom: 0; min-width: 2px; border-radius: 4px; background: var(--m-fill); }
+  .strip > i { top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--tone); opacity: 0.8; }
+  .strip > i.far { background: none; box-shadow: inset 0 0 0 1.5px var(--tone); }
+  .strip > u { top: 1px; width: 2px; height: 20px; margin-left: -1px; border-radius: 1px; background: var(--m-text); }
+  .ends { padding: 10px 50px 10px 16px; } .ends > p { margin: 0; }
+  .lone { padding: 14px 16px; } .lone > p + p { margin-top: 4px; } .lone > .m-axis { margin-top: 10px; }
+  /* What each day cost */
+  .days { display: flex; align-items: flex-end; gap: 3px; height: 64px; margin-top: 18px; border-bottom: 1px solid var(--m-line); }
+  .days > span { display: flex; flex: 1; align-items: flex-end; height: 100%; }
+  .days > span > i { width: 100%; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--m-quiet); }
+  .days > .at > i { background: var(--m-accent); }
 </style>
-<main><p class="top"><i class="dot"></i><span>Looking. The first look takes a few seconds.</span></p></main>
+<body>
 <script>
-  // Names, log lines and server answers come from outside: they only ever go through textContent.
-  const say = (message) => parent.postMessage(message, "*"), main = document.querySelector("main");
-  const el = (tag, className = "", ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false && k !== "").map((k) => (k instanceof Node ? k : document.createTextNode(String(k).slice(0, 400))))); return e; };
-  const svg = (tag, set, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids); return e; };
-  const paint = (e, name, color) => { e.style.setProperty(name, color); return e; };
-  const tone = (e, level) => paint(e, "--tone", `var(--${["ok", "warn", "bad"].includes(level) ? level : "dim"})`);
-  const n3 = (x) => (typeof x !== "number" ? "–" : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString("en-US") : String(Number(x.toPrecision(3)))), n4 = (x) => (typeof x !== "number" ? "–" : String(Number(x.toPrecision(4))));
-  const usd = (x) => (typeof x !== "number" ? "–" : x.toLocaleString("en-US", { style: "currency", currency: "USD" }));
-  const time = (h) => (typeof h !== "number" ? "–" : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h * 10) / 10} h` : `${Math.round(h / 24)} days`);
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const act = (action, label) => { const b = el("button", "act", label); b.type = "button"; b.onclick = () => say({ type: "mnm-act", action }); return b; };
-  const fact = (name, value) => el("div", "", el("dt", "", name), el("dd", "", value));
-  const facts = (little, ...all) => el("dl", little ? "little" : "", all.filter(Boolean));
-  const part = (title, ...kids) => el("section", "", title && el("h3", "", title), ...kids);
-  const STATE = { running: "Running", waiting: "Waiting", finished: "Finished", done: "Done", stopped: "Stopped", stuck: "Stuck?", dead: "Gone", failed: "Failed" };
+// kit:js
+// The engine of a pack's screen (goes in a script inside <body>): tabs that stay where they are, updates in place, a small view beside a job. And MnM's own parts (their looks are in screen.css), so that a pack only brings its layout and its drawing.
+const say = (message) => parent.postMessage(message, "*");
+const add = (e, kids) => { for (const k of kids.flat(Infinity)) if (k !== null && k !== undefined && k !== false && k !== "") e.append(k instanceof Node ? k : String(k)); return e; };
+/** el("p", { class: "dim", onclick }, "text", node). Text stays text. `key` names a thing in a list, so it keeps its node when the order changes. */
+const put = (e, set) => { for (const [k, v] of Object.entries(set ?? {})) { if (v === null || v === undefined || v === false) continue; if (k.startsWith("on")) e[k] = v; else if (k === "style" && typeof v === "object") for (const [n, x] of Object.entries(v)) e.style.setProperty(n, x); else if (k === "key") e.dataset.key = v; else e.setAttribute(k, v === true ? "" : v); } return e; };
+const el = (tag, set, ...kids) => add(put(document.createElement(tag), set), kids);
+const svg = (tag, set, ...kids) => add(put(document.createElementNS("http://www.w3.org/2000/svg", tag), set), kids);
 
-  function bar(parts, label) {
-    const b = el("div", "bar"); b.setAttribute("role", "img"); b.setAttribute("aria-label", label);
-    for (const [percent, color, held] of parts) { const i = paint(el("i", held ? "held" : ""), "--c", color); i.style.width = `${Math.min(100, Math.max(0, percent || 0))}%`; b.append(i); }
-    return b;
-  }
-  const lineOf = (pts, X, Y) => pts.map(([x, y], i) => `${i ? "L" : "M"}${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join("");
-  /** Lines over the same axes. `lines`: [{ pts: [[x, y]], color, name, dots }]. */
-  function chart(lines, height, label, foot) {
-    const all = lines.flatMap((l) => l.pts), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]).sort((a, b) => a - b);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), low = ys[0], high = ys.at(-1), X = (x) => (x1 === x0 ? 50 : ((x - x0) / (x1 - x0)) * 100), Y = (y) => (high === low ? height / 2 : height - 2 - ((y - low) / (high - low)) * (height - 4));
-    const s = svg("svg", { viewBox: `0 0 100 ${height}`, preserveAspectRatio: "none", role: "img", "aria-label": label }); s.style.height = `${height}px`;
-    // A dot is a line without length: so it stays round in a drawing that is stretched.
-    for (const l of lines) if (l.pts.length) { const p = paint(svg("path", { d: l.dots ? l.pts.map(([x, y]) => `M${X(x).toFixed(2)} ${Y(y).toFixed(2)}h0`).join("") : lineOf(l.pts, X, Y) }), "--c", l.color); if (l.dots) p.style.strokeWidth = "5"; s.append(p); }
-    return el("div", "chart", s, el("div", "ends", el("span", "", n3(high)), el("span", "", n3(low))), el("div", "row", el("span", "", foot?.[0] ?? n3(x0)), el("span", "", foot?.[1] ?? n3(x1))));
-  }
-  const legend = (all) => el("p", "legend small", all.map(([color, name]) => el("span", "", paint(el("i", "key"), "--c", color), name)));
-  const spark = (pts) => { const s = chart([{ pts, color: "var(--mem)" }], 26, "Loss").firstChild; s.style.border = "0"; s.style.width = "84px"; s.style.flex = "none"; return s; };
-  const empty = (text, ask) => el("div", "empty", el("p", "dim", text), ask && el("p", "code", `Say to an agent: "${ask}"`));
+const EVENTS = ["onclick", "oninput", "onchange", "onkeydown", "onpointermove", "onpointerleave", "onpointerenter"];
+/** Makes `old` look like `now` and keeps every node that can stay, with its focus and scroll. */
+function morph(old, now) {
+  if (old.nodeType !== now.nodeType || old.nodeName !== now.nodeName || old.dataset?.key !== now.dataset?.key) { old.replaceWith(now); return; }
+  if (old.nodeType === 3) { if (old.data !== now.data) old.data = now.data; return; }
+  for (const { name } of [...old.attributes]) if (!now.hasAttribute(name) && !(name === "open" && old.nodeName === "DETAILS")) old.removeAttribute(name);
+  for (const { name, value } of now.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  for (const e of EVENTS) if (old[e] !== now[e]) old[e] = now[e];
+  children(old, [...now.childNodes]);
+}
+function children(box, next) {
+  const named = new Map([...box.children].filter((c) => c.dataset.key).map((c) => [c.dataset.key, c]));
+  next.forEach((n, i) => {
+    const at = box.childNodes[i], key = n.dataset?.key, mine = key && named.get(key);
+    if (mine && mine.parentNode === box) { if (mine !== at) box.insertBefore(mine, at ?? null); morph(mine, n); }
+    else if (!at) box.append(n);
+    else if (key || at.dataset?.key) box.insertBefore(n, at);
+    else morph(at, n);
+  });
+  while (box.childNodes.length > next.length) box.lastChild.remove();
+}
 
-  function jobLine(j) {
-    const right = j.state === "running" ? (j.eta !== null && j.eta !== undefined ? `${time(j.eta / 60)} left` : j.share !== null ? `${Math.round(j.share * 100)}%` : "Running") : STATE[j.state] ?? "";
-    const top = tone(el("div", "row", el("b", "grow", j.name), el("span", j.level === "ok" ? "dim" : "tone", right)), j.level);
-    if (j.curve?.length > 2) { top.style.alignItems = "center"; top.insertBefore(spark(j.curve), top.lastChild); }
-    return el("div", "gap", top, typeof j.share === "number" && j.state === "running" && bar([[j.share * 100, j.level === "ok" ? "var(--ok)" : `var(--${j.level})`]], `${Math.round(j.share * 100)}% done`));
-  }
-  function jobCard(j) {
-    const s = tone(el("section", "", el("div", "row", el("h2", "grow", j.name), el("b", "tone", STATE[j.state] ?? ""))), j.level);
-    if (!["done", "finished"].includes(j.state)) s.append(el("p", "dim num", cap(j.text)));
-    if (typeof j.share === "number" && !["finished", "done"].includes(j.state)) s.append(bar([[j.share * 100, "var(--tone)"]], `${Math.round(j.share * 100)}% done`));
-    if (j.curve?.length > 1) {
-      s.append(chart([{ pts: j.curve, color: "var(--mem)" }, { pts: j.vals ?? [], color: "var(--load)" }], 84, "Loss over the training"), legend([["var(--mem)", `training loss ${n3(j.loss)}`], ...(j.vals?.length ? [["var(--load)", `validation loss ${n3(j.val)}`]] : [])]));
-    }
-    for (const n of (j.notes ?? []).filter((n) => !j.text.startsWith(n.text))) s.append(tone(el("p", "worry small gap", `${cap(n.text)}.`), n.level === "ok" ? "" : n.level));
-    if (j.error?.error) s.append(el("div", "code", el("div", "", j.error.error), j.error.where && el("div", "dim", `${j.error.where}${j.error.code ? `: ${j.error.code}` : ""}`)));
-    else if (j.last && j.level !== "ok" && j.state !== "running") s.append(el("p", "code", j.last));
-    const small = [j.hours ? `${time(j.hours)} so far` : "", j.peak ? `${n3(j.peak)} GB at its peak` : "", j.usd ? usd(j.usd) : "", j.ckptAge !== null && j.ckptAge !== undefined ? `last checkpoint ${time(j.ckptAge / 60)} ago` : "", j.seed !== null && j.seed !== undefined ? `seed ${j.seed}` : "", j.host ? `on ${j.host}` : ""].filter(Boolean).join(", ");
-    if (small) s.append(el("p", "small gap", cap(small.replace(" so far", ["running", "stuck"].includes(j.state) ? " so far" : ""))));
-    return s;
-  }
+// MnM's parts. A tone is "ok", "warn", "bad", "now" (going on, or picked), "off", "text" or nothing (grey).
+let redrawn = () => {};
+const chevron = () => svg("svg", { class: "chev", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, svg("path", { d: "m9 18 6-6-6-6" }));
+const dot = (tone) => el("i", { class: "m-dot", "data-tone": tone });
+/** What this screen has to say, in one sentence, and one more in grey. */
+const title = (text, ...sub) => el("header", { class: "m-top" }, el("h1", {}, text), sub.flat().filter(Boolean).map((s) => el("p", {}, s)));
+/** A name above a list. `end`: something short on the right of the name; `foot`: a note below. Without a name only the list. */
+const group = (name, { end, foot, key } = {}, ...rows) => el("section", { class: "m-part", key: key ?? name }, name ? el("header", {}, el("h2", {}, name), end ? el("span", {}, end) : null) : null, el("div", { class: "m-list" }, rows), foot ? el("footer", {}, foot) : null);
+const opened = new Map();
+/** A row in a list: { key, tone (a dot), lead (a drawing instead), title, sub, end, onclick, open }. With `open` (nodes, or a function that makes them) a tap unfolds it; `out: true` starts it open. */
+function row({ key, tone, lead, title, sub, end, onclick, open, out = false }) {
+  const is = opened.get(key) ?? out, tap = open ? () => { opened.set(key, !is); redrawn(); } : onclick;
+  const line = el(tap ? "button" : "div", { class: "m-row", type: tap ? "button" : null, onclick: tap, "aria-expanded": open ? String(is) : null, key: open ? null : key }, lead ?? (tone ? dot(tone) : null), el("span", { class: "grow" }, title, sub ? el("small", {}, sub) : null), end !== null && end !== undefined && end !== "" ? el("span", { class: "end" }, end) : null, tap ? chevron() : null);
+  return open ? el("div", { key }, line, el("div", { class: "m-fold", "data-open": is }, el("div", {}, el("div", { class: "in" }, is || opened.has(key) ? (typeof open === "function" ? open() : open) : null)))) : line;
+}
+const card = (...kids) => el("div", { class: "m-card" }, kids);
+/** What the user can say to an agent about this. */
+const ask = (text) => el("p", { class: "m-ask", title: "Say this to an agent" }, svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", role: "img", "aria-label": "Tell an agent:" }, svg("path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z" })), el("span", {}, text));
+const facts = (...pairs) => el("dl", { class: "m-facts" }, pairs.filter((p) => p && p[1] !== null && p[1] !== undefined && p[1] !== "").map(([k, ...v]) => [el("dt", {}, k), el("dd", {}, v)]));
+/** An amount as a bar: `share` 0 to 1, `mark` 0 to 1 is where its limit is. */
+const meter = (name, value, share, { of, tone = "now", mark } = {}) => el("div", { class: "m-meter", "data-tone": tone, key: `meter-${name}` }, el("p", {}, el("span", {}, name), el("b", {}, value, of ? el("span", {}, ` ${of}`) : null)), el("div", {}, el("i", { style: { width: `${Math.max(0, Math.min(1, share || 0)) * 100}%` } }), mark !== undefined ? el("u", { style: { left: `${mark * 100}%` } }) : null));
+/**
+ * Lines over a common ground. lines: [{ points: [[x, y | null], ...], tone, area }], marks: [{ y, tone }] are dashed. The ends of y come from the data, or from `low` and `high`. `axis`: texts below, left to right. `at(x)`: called while a pointer is over it, and with null after; `here`: the x to point out.
+ */
+function chart({ lines, marks = [], low, high, height = 140, axis, label, at, here, spark = false }) {
+  const all = lines.flatMap((l) => l.points).filter((p) => Number.isFinite(p[1])), xs = all.map((p) => p[0]), ys = [...all.map((p) => p[1]), ...marks.map((m) => m.y)], x0 = Math.min(...xs), x1 = Math.max(...xs), lo = low ?? Math.min(...ys), hi = high ?? Math.max(...ys), pad = 3, H = 100;
+  const px = (x) => (x1 === x0 ? 50 : ((x - x0) / (x1 - x0)) * 100).toFixed(2), py = (y) => (hi === lo ? H / 2 : H - pad - ((Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(2);
+  const draw = ({ points, tone = "now", area }) => { let d = "", on = false, first = null, last = null; for (const [x, y] of points) { if (!Number.isFinite(y)) { on = false; continue; } d += `${on ? "L" : "M"}${px(x)} ${py(y)}`; on = true; first ??= x; last = x; } return svg("g", { "data-tone": tone }, area && d.lastIndexOf("M") === 0 ? svg("path", { class: "area", d: `${d}L${px(last)} ${H}L${px(first)} ${H}z` }) : null, svg("path", { d: d || "M0 0" })); };
+  const seek = at ? (e) => { const r = e.currentTarget.getBoundingClientRect(); at(x0 + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (x1 - x0)); } : null;
+  const pic = svg("svg", { class: spark ? "m-chart m-spark" : "m-chart", viewBox: `0 0 100 ${H}`, preserveAspectRatio: "none", style: spark ? null : { height: `${height}px` }, role: "img", "aria-label": label, onpointermove: seek, onpointerleave: at ? () => at(null) : null },
+    spark ? null : svg("line", { class: "rule", x1: 0, x2: 100, y1: H, y2: H }), marks.map((m) => svg("line", { class: "mark", "data-tone": m.tone, x1: 0, x2: 100, y1: py(m.y), y2: py(m.y) })), all.length ? lines.map(draw) : null, here !== null && here !== undefined ? svg("line", { class: "rule", "data-tone": "text", x1: px(here), x2: px(here), y1: 0, y2: H }) : null);
+  return axis ? el("div", {}, pic, el("p", { class: "m-axis" }, axis.map((a) => el("span", {}, a)))) : pic;
+}
+/** The small view: a drawing (or a tone for a dot), what stands out, and one more line. */
+const small = (lead, text, sub) => el("div", { class: "m-glance" }, typeof lead === "string" ? dot(lead) : lead, el("div", { class: "grow" }, el("p", {}, el("b", {}, text)), sub ? el("p", { class: "dim" }, sub) : null));
 
-  function memory(d, g) {
-    const r = d.rooms?.find((x) => x.gpu === g.index), used = Number(g.used), rest = r ? Math.max(0, r.other + r.held - used) : 0;
-    return el("div", "", el("div", "row gap", el("span", "dim", "Memory"), el("b", "", g.mem === null ? "not told" : `${g.used} of ${g.total} GB`)), bar([[g.mem, "var(--mem)"], [(rest / g.total) * 100, "var(--mem)", true]], "Memory in use, and reserved but not used yet"),
-      r && el("p", "small gap", r.whole ? "Reserved as a whole." : `An agent can still have ${n3(Math.round(r.free * 10) / 10)} GB${r.held ? `. ${n3(r.held)} GB are reserved` : ""}.`));
-  }
-  function broken(points, column, long) { const out = [[]]; let last = null; for (const p of points) { if (p[column] === null || (last !== null && last - p[0] > 5)) out.push([]); if (p[column] !== null) { out.at(-1).push([long - p[0], p[column]]); last = p[0]; } } return out.filter((l) => l.length); }
-  function gpuCard(d, g) {
-    const s = tone(el("section", "", el("div", "row", el("h2", "grow", g.name), el("b", "", g.temp === null ? "" : `${g.temp} °C`)), g.note && el("p", g.level === "ok" ? "dim" : "tone", `${g.note}.`)), g.level);
-    s.append(memory(d, g), el("div", "row gap", el("span", "dim", "Busy"), el("b", "", g.load === null ? "not told" : `${g.load}%`)), bar([[g.load, "var(--load)"]], "Load"));
-    if (g.watts !== null && g.watts !== undefined) s.append(el("div", "row gap", el("span", "dim", "Power"), el("b", "", `${g.watts}${g.limit ? ` of ${g.limit}` : ""} W${g.slowed === "power limit" ? ", at its limit" : ""}`)));
-    if (g.programs?.length) s.append(el("p", "small gap", `Most memory: ${g.programs.map((p) => `${p.name} ${p.gb} GB`).join(", ")}`));
-    const long = g.history?.[0]?.[0] ?? 0;
-    if (long >= 2) {
-      const lines = [[1, "var(--mem)"], [2, "var(--load)"]].flatMap(([c, color]) => broken(g.history, c, long).map((pts) => ({ pts, color })));
-      const box = svg("svg", { viewBox: "0 0 100 60", preserveAspectRatio: "none", role: "img", "aria-label": "Memory and load over time" }); box.style.height = "60px"; box.style.borderBottom = "1px solid var(--line)"; box.style.marginTop = "14px";
-      for (const l of lines) box.append(paint(svg("path", { d: lineOf(l.pts, (x) => (x / long) * 100, (y) => 58 - y * 0.56) }), "--c", l.color));
-      s.append(box, legend([["var(--mem)", "memory"], ["var(--load)", "busy"], ["transparent", `the last ${long < 90 ? `${long} minutes` : `${Math.round(long / 60)} hours`}`]]));
-    }
-    return s;
-  }
-  const until = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-  const VERDICT = { real: ["ok", "better"], small: ["", "too small to matter"], worse: ["bad", "worse"], noise: ["", "no real gain"], more: ["warn", "needs more seeds"] };
-  function board(all) {
-    const lo = Math.min(...all.map((x) => x.lo ?? x.mean ?? Infinity)), hi = Math.max(...all.map((x) => x.hi ?? x.mean ?? -Infinity)), X = (v) => (hi === lo ? 50 : 3 + ((v - lo) / (hi - lo)) * 94), base = all.find((x) => x.isBase && x.mean !== null);
-    return el("section", "", el("h3", "", `${all[0].project ? `${all[0].project}, ` : ""}${all[0].metric || "no metric"}, ${all[0].goal === "min" ? "lower" : "higher"} is better`), all.map((x) => {
-      const v = x.isBase && !x.against ? ["", "the baseline"] : x.verdict === "failed" ? ["bad", "failed"] : x.against ? VERDICT[x.against.verdict] : x.n < 3 ? ["warn", "needs more seeds"] : ["", x.verdict === "open" ? "" : x.verdict];
-      const plot = svg("svg", { viewBox: "0 0 100 18", preserveAspectRatio: "none", role: "img", "aria-label": x.mean === null ? "No result" : `${n4(x.mean)}, from ${n4(x.lo)} to ${n4(x.hi)}` }), draw = (d, color, w) => { const p = paint(svg("path", { d }), "--c", color); p.style.strokeWidth = w; plot.append(p); };
-      if (base) draw(`M${X(base.mean)} 0V18`, "var(--line)", "1.5");
-      if (x.lo !== null) draw(`M${X(x.lo)} 9H${X(x.hi)}`, "var(--mem)", "2");
-      if (x.mean !== null) draw(`M${X(x.mean)} 9h0`, "var(--mem)", "8");
-      return el("div", "exp", el("b", "", x.name), el("div", "plot", plot), el("div", "v", el("b", "", x.mean === null ? "no result" : n4(x.mean))),
-        el("div", "why row small", el("span", "grow", [x.hypothesis, x.note && `Learned: ${x.note}`].filter(Boolean).join(". ")), tone(el("span", v[0] ? "tone" : "", [v[1], `${x.n} seed${x.n === 1 ? "" : "s"}${x.failed ? `, ${x.failed} failed` : ""}`].filter(Boolean).join(", ")), v[0])));
-    }));
-  }
-  function sweep(w) {
-    const s = el("section", "", el("div", "row", el("h2", "grow", `Sweep ${w.name}`), el("b", "dim", cap(w.phase ?? ""))));
-    s.append(el("p", "dim num", [`${w.done + (w.pruned ?? 0) + (w.failed ?? 0)} of ${w.max} runs`, w.pruned ? `${w.pruned} stopped early` : "", w.failed ? `${w.failed} failed` : "", `${time(w.hours)}${w.maxHours ? ` of ${time(w.maxHours)}` : ""}`, w.maxUsd ? `${usd(w.usd)} of ${usd(w.maxUsd)}` : w.usd ? usd(w.usd) : ""].filter(Boolean).join(", ")));
-    if (w.trials?.length > 1) { let best = null; const top = w.trials.map(([x, y]) => [x, best = best === null ? y : w.goal === "min" ? Math.min(best, y) : Math.max(best, y)]); s.append(chart([{ pts: w.trials, color: "var(--mem)", dots: true }, { pts: top, color: "var(--load)" }], 84, "Every run and the best so far"), legend([["var(--mem)", `one run each, ${w.metric}`], ["var(--load)", "best so far"]])); }
-    if (w.params) s.append(el("p", "gap", el("b", "", `Best ${n4(w.best)}`), ` with ${w.params}`));
-    if (w.confirmed) s.append(tone(el("p", "worry small gap", `On ${w.confirmed.n} fresh seeds it is ${n4(w.confirmed.mean)} (${n4(w.confirmed.lo)} to ${n4(w.confirmed.hi)}). That is the number to believe: the best of many runs is partly luck.`), w.confirmed.verdict === "real" ? "ok" : "warn"));
-    else if (w.phase === "finished") s.append(tone(el("p", "worry small gap", "Not confirmed on fresh seeds yet, so the best number is partly luck."), "warn"));
-    if (w.importance?.length) s.append(el("h3", "gap", "What mattered"), ...w.importance.map(([k, v]) => el("div", "gap", el("div", "row small", el("span", "", k), el("span", "", `${Math.round(v * 100)}%`)), bar([[v * 100, "var(--dim)"]], k))));
-    return s;
-  }
-
-  function podCard(p) { return tone(el("section", "", el("div", "row", el("h2", "grow", p.name), el("span", p.idleHours > 0.5 ? "tone" : "dim", p.idleHours > 0.5 ? `idle for ${time(p.idleHours)}` : p.starting ? "starting" : "")), el("p", "small", p.gpu ?? "CPU only"), el("div", "gap", facts(true, fact("An hour", usd(p.cost)), fact("On for", time(p.hours)), fact("So far", usd(p.spent)), p.gpu && fact("GPU use", p.use === null ? "not told" : `${p.use}%`)))), p.idleHours > 0.5 ? "warn" : "ok"); }
-  function days(all) {
-    const top = Math.max(...all.map((d) => d[1]), 0.01), w = 100 / Math.max(14, all.length), box = svg("svg", { viewBox: "0 0 100 60", preserveAspectRatio: "none", role: "img", "aria-label": "Cost for each day" }); box.style.height = "60px";
-    all.forEach(([d, x], i) => { const h = (x / top) * 58, r = svg("rect", { x: i * w + w * 0.12, y: 60 - h, width: w * 0.76, height: h }); r.style.fill = "var(--mem)"; r.append(svg("title", {}, document.createTextNode(`${d}: ${usd(x)}`))); box.append(r); });
-    return el("div", "chart", box, el("div", "ends", el("span", "", usd(top)), el("span", "", "$0")), el("div", "row", el("span", "", all[0][0].slice(5)), el("span", "", all.at(-1)[0].slice(5))));
-  }
-
-  const TABS = {
-    Overview(d) {
-      const worries = [...d.jobs.filter((j) => j.level !== "ok").map((j) => [j.level, `${j.name}: ${j.text}`]), ...d.gpus.filter((g) => g.level !== "ok").map((g) => [g.level, `${g.name}: ${g.note}`]), ...[d.money, d.colab].filter((c) => c && c.level !== "ok").map((c) => [c.level, c.text]), ...(d.runpod?.data?.warnings ?? (d.runpod?.level === "bad" ? [d.runpod.text] : [])).map((w) => [d.runpod.level, w])].sort((a, b) => (b[0] === "bad") - (a[0] === "bad")), live = d.jobs.filter((j) => ["running", "waiting", "stuck"].includes(j.state));
-      const top = d.experiments.filter((x) => x.against?.verdict === "real"), pods = d.runpod?.data?.count ?? 0, clouds = d.runpod || d.colab;
-      if (!d.jobs.length && !d.experiments.length && !clouds && !d.sweeps.length) return [d.gpus[0] && part("This computer's GPU", el("b", "", d.gpus[0].name), memory(d, d.gpus[0])), part("", empty("Nothing was trained here yet. When an agent starts a training, its progress, results and costs show up here by themselves.", "Train the model with the ML Lab, and keep every result in its ledger."), el("p", "gap", act("demo-on", "Load the demo")))];
-      return [worries.length ? part("Needs a look", ...worries.slice(0, 6).map(([l, t]) => tone(el("p", "worry", `${t.replace(/\.$/, "")}.`), l)), worries.length > 6 && el("p", "small", `${worries.length - 6} more on the other pages.`)) : null, el("div", "grid",
-        part("Jobs", live.length ? live.slice(0, 5).map(jobLine) : el("p", "dim", d.jobs.length ? `None runs. ${d.jobs.length} ended lately.` : "None runs.")),
-        part("This computer's GPU", d.gpus.length ? d.gpus.slice(0, 2).map((g) => el("div", "", el("b", "", g.name), memory(d, g))) : el("p", "dim", "No NVIDIA GPU here.")),
-        part("Experiments", el("p", "", d.experiments.length ? `${d.experiments.length} in the ledger, ${top.length} proven better than ${top.length === 1 ? "its" : "their"} baseline.` : "None in the ledger yet."), top.slice(0, 3).map((x) => el("div", "row gap", el("b", "grow", x.name), tone(el("span", "tone", `${x.metric} ${n4(x.mean)}`), "ok")))),
-        clouds && part("Cloud", el("p", "", [d.runpod?.data ? `${pods || "No"} pod${pods === 1 ? "" : "s"} on${pods ? `, ${usd(d.runpod.data.rate)} an hour` : ""}.` : "", d.colab?.data ? (d.colab.data.on ? `Colab: ${d.colab.data.gpu ?? "a session"} is on.` : "Nothing is on at Colab.") : ""].filter(Boolean).join(" ")), d.money && el("p", "dim gap", `${usd(d.money.today)} today, ${usd(d.money.month)} this month.`)))];
-    },
-    Jobs(d) {
-      if (!d.jobs.length) return [part("", empty("No jobs yet. A job started with the lab is watched by itself: progress, time left, and a warning when it is stuck, crashes or learns nothing more.", "Start the training with the ML Lab."))];
-      return [el("div", "grid", d.jobs.map(jobCard)), d.more ? el("p", "small", `And ${d.more} more.`) : null, d.awake && part("", el("div", "row", el("span", "small grow", `${d.awake.text}.`), act(d.awake.on ? "awake-off" : "awake-on", d.awake.on ? "Allow sleep" : "Stay awake")))];
-    },
-    GPU(d) {
-      if (!d.gpus.length) return [part("", empty("This computer has no NVIDIA GPU, or its driver isn't installed. The rest of the lab works without one."))];
-      return [el("div", "grid", d.gpus.map((g) => gpuCard(d, g)), part("Reserved by agents", d.leases.length || d.queue.length ? [...d.leases.map((l) => el("div", "row", el("span", "grow", el("b", "", l.who), l.whole ? ", the whole card" : ""), el("span", "", `${n3(l.gb)} GB until ${until(l.until)}`))), ...d.queue.map((q, i) => el("div", "row dim", el("span", "grow", q.who), el("span", "", `${q.whole ? "whole card" : `${n3(q.gb)} GB`}, waiting as number ${i + 1}`)))] : el("p", "dim", "Nothing. Agents reserve memory here before they start, so two of them never count on the same free space.")))];
-    },
-    Experiments(d) {
-      if (!d.experiments.length && !d.sweeps.length) return [part("", empty("The ledger is empty. It keeps every try with its reason, its seeds, its result and its cost, also the failures.", "Compare these two versions with the ML Lab, with enough seeds to be sure."))];
-      const groups = new Map(); for (const x of d.experiments) { const k = `${x.project} ${x.metric} ${x.goal}`; groups.set(k, [...(groups.get(k) ?? []), x]); }
-      return [...[...groups.values()].map(board), d.experiments.length ? el("p", "small", "The dot is the average over all seeds, the line is where the true value most likely lies (95%). When lines overlap much, the order means little.") : null, el("div", "grid gap", d.sweeps.map(sweep))];
-    },
-    Cloud(d) {
-      const r = d.runpod?.data, c = d.colab?.data, m = d.money, out = [];
-      if (!d.runpod && !d.colab) return [part("", empty("No cloud is set up, and none is needed. With a RunPod key (under ⋯ > Keys, named RUNPOD_API_KEY) or Google's colab command you see here what is on, what it costs and what burns money for nothing."))];
-      const lazy = r?.pods.some((p) => p.idleHours > 0.5);
-      if (m) out.push(el("div", "grid", part("Money", facts(false, fact("Today", usd(m.today)), fact("This month", usd(m.month)), r && fact("Pods an hour", usd(r.rate)), r && fact("Left at RunPod", r.invoice ? "Invoice" : usd(r.balance)), r && r.hoursLeft !== null && fact("Lasts about", time(r.hoursLeft))),
-        m.budget ? tone(el("div", "gap", el("div", "row", el("span", "dim", m.budget.per === "total" ? "Budget" : "Budget for this month"), el("b", m.level === "ok" ? "" : "tone", `${usd(m.budget.spent)} of ${usd(m.budget.usd)}`)), bar([[m.budget.share * 100, m.level === "ok" ? "var(--mem)" : "var(--tone)"]], "Budget used")), m.level) : el("p", "small gap", "No budget is set. Tell an agent how much the cloud may cost, and the lab warns at 80%.")),
-        m.days.length ? part("Cost for each day", days(m.days), el("p", "small", "Counted since the lab looks. Disks and network volumes come on top.")) : null));
-      if (lazy) out.push(tone(el("div", "row", el("span", "worry grow", "Something is on whose GPU does nothing."), act("stop-idle", "Stop idle pods")), "warn"));
-      if (d.runpod && !r) out.push(part("RunPod", tone(el("p", "tone", d.runpod.text), d.runpod.level)));
-      if (r) out.push(r.pods.length ? el("div", "grid gap", r.pods.map(podCard)) : part("RunPod", el("p", "dim", "No pod is on.")), r.count > r.pods.length ? el("p", "small", `And ${r.count - r.pods.length} more pods.`) : null, r.storage ? el("p", "small", r.storage) : null);
-      if (c) out.push(part("Google Colab", facts(true, fact("On", c.on ? `${c.gpu ?? "Yes"}${c.count > 1 ? `, ${c.count} in all` : ""}` : "Nothing"), fact("Units left", n3(Math.floor(c.balance))), fact("Units an hour", c.rate.toFixed(2)), fact("Lasts", time(c.hoursLeft))), c.sessions?.filter((s) => s.status).map((s) => el("div", "row small gap", el("span", "", s.name), el("span", "", s.status === "busy" ? "runs a command" : "no command runs, but a training in the background may")))));
-      else if (d.colab) out.push(part("Google Colab", el("p", "dim", d.colab.text)));
-      return out;
-    },
-  };
-  const LEVEL = (d) => ({ Jobs: d.jobs.some((j) => j.level === "bad") ? "bad" : d.jobs.some((j) => j.level === "warn") ? "warn" : "", GPU: d.gpus.some((g) => g.level !== "ok") ? "warn" : "", Cloud: [d.runpod, d.colab, d.money].some((c) => c?.level === "bad") ? "bad" : [d.runpod, d.colab, d.money].some((c) => c && c.level !== "ok") ? "warn" : "" });
-
-  let tab = "Overview", last = null;
+/**
+ * views: [{ id, name, draw(data, status), badge?(data), when?(data) }]: without `when` a tab is always there. `empty(data, status)`: what to show instead of all that, or null. `head(data, status)`: above the tabs, always in sight. `glance(data, status)`: the small view.
+ * Returns { redraw, go(id), act(action, label, set) }.
+ */
+function start({ views, head, empty, glance }) {
+  const top = el("header", { class: "k-head" }), nav = el("nav", { class: "k-tabs", role: "tablist" }), stage = el("main", { class: "k-stage" }), alone = el("main", { class: "k-alone" });
+  const tabs = views.map((v) => el("button", { type: "button", role: "tab", onclick: () => go(v.id) })), boxes = views.map((v) => el("section", { class: `k-view v-${v.id}`, role: "tabpanel", "aria-label": v.name, tabindex: "-1" }));
+  nav.append(...tabs); stage.append(...boxes); document.body.append(top, nav, stage, alone);
+  let status = null, view = "tall", now = views[0].id, held = false, late = false;
+  const busy = new Map();
+  const list = (x) => add(document.createElement("div"), [x ?? []]).childNodes;
+  const fill = (box, x) => children(box, [...list(x)]);
+  const there = (v) => !v.when || !!v.when(status?.data ?? null);
   function draw() {
-    const s = last;
-    if (!s) return;
-    if (!s.data?.jobs) return main.replaceChildren(tone(el("p", "top", el("i", "dot"), el("span", "grow", s.text)), s.level));
-    const d = s.data.demo ?? s.data, now = s.data.demo ?? s, levels = LEVEL(d), nav = el("nav", "", Object.keys(TABS).map((t) => { const b = el("button", "", t, levels[t] && tone(el("i"), levels[t])); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", t === tab); b.onclick = () => { tab = t; draw(); }; return b; }));
-    nav.setAttribute("role", "tablist");
-    main.replaceChildren(...(s.data.demo ? [el("div", "demo", el("span", "grow", "This is a demo. Everything on this screen is made up."), act("demo-off", "Remove the demo"))] : []), tone(el("p", "top", el("i", "dot"), el("span", "grow", { ok: "All is well", warn: "Something needs a look", bad: "There is trouble" }[now.level])), now.level), nav, ...TABS[tab](d).filter(Boolean));
+    if (!status) return;
+    if (held) { late = true; return; } // nothing moves under a finger
+    const d = status.data ?? null, none = view !== "small" && empty?.(d, status), single = view === "small" || none;
+    document.body.dataset.view = view; document.body.toggleAttribute("data-alone", !!single);
+    if (single) return fill(alone, none || glance(d, status));
+    fill(top, head?.(d, status)); top.hidden = !top.childNodes.length; if (!there(views.find((v) => v.id === now))) now = views.find(there).id;
+    nav.hidden = views.filter(there).length < 2;
+    views.forEach((v, i) => {
+      const on = v.id === now, b = v.badge?.(d);
+      tabs[i].hidden = !there(v); tabs[i].setAttribute("aria-selected", String(on)); tabs[i].tabIndex = on ? 0 : -1; boxes[i].hidden = !on;
+      children(tabs[i], [...list([v.name, b ? el("span", { class: "k-badge", "data-tone": b.tone }, b.text ?? "") : null])]);
+      if (on) fill(boxes[i], v.draw(d, status));
+    });
   }
+  function go(id) {
+    if (id === now || !views.some((v) => v.id === id && there(v))) return;
+    // Where the page itself scrolls, it must not get shorter under the tabs.
+    if (view === "tall") stage.style.minHeight = `${Math.max(stage.offsetHeight, parseFloat(stage.style.minHeight) || 0)}px`;
+    now = id; draw();
+  }
+  nav.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    const all = views.filter(there), v = all[(all.findIndex((x) => x.id === now) + step + all.length) % all.length]; go(v.id); tabs[views.indexOf(v)].focus(); e.preventDefault();
+  });
+  /** A button that asks MnM to run one of the mod's actions. It says so until the next report. */
+  const act = (action, label, set = {}) => el("button", { type: "button", class: "m-btn", ...set, disabled: busy.has(action), onclick: () => { say({ type: "mnm-act", action }); clearTimeout(busy.get(action)); busy.set(action, setTimeout(() => { busy.delete(action); draw(); }, 6000)); setTimeout(draw); } }, label);
+  addEventListener("pointerdown", () => { held = true; }, true);
+  for (const e of ["click", "pointercancel", "blur"]) addEventListener(e, () => { held = false; if (late) { late = false; draw(); } }, true);
+  addEventListener("pointerup", () => setTimeout(() => { held = false; if (late) { late = false; draw(); } }, 60), true);
   addEventListener("message", ({ source, data }) => {
     if (source !== parent || data?.type !== "mnm-state") return;
     document.documentElement.dataset.theme = data.theme;
-    if (data.status) { last = data.status; draw(); }
+    // The colours of the panel around it, which follow the user's own theme.
+    for (const [k, v] of Object.entries(data.look ?? {})) if (/^--m-[a-z-]+$/.test(k) && typeof v === "string" && CSS.supports("color", v)) document.documentElement.style.setProperty(k, v);
+    view = data.view ?? "tall";
+    if (data.status) { status = data.status; for (const t of busy.values()) clearTimeout(t); busy.clear(); }
+    draw(); size();
   });
-  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  let told = 0;
+  const size = () => { if (view === "full") return; const px = Math.ceil([...document.body.children].reduce((n, c) => n + (c.hidden ? 0 : c.offsetHeight), 0)); if (px && px !== told) { told = px; say({ type: "mnm-height", px }); } };
+  const watch = new ResizeObserver(size); for (const x of [top, nav, stage, alone]) watch.observe(x);
+  redrawn = draw;
   say({ type: "mnm-ready" });
+  return { redraw: draw, go, act };
+}
+// end kit:js
+
+const num = (x) => typeof x === "number" && Number.isFinite(x), g3 = (x) => (num(x) ? String(Number(x.toPrecision(3))) : "?"), big = (x) => (num(x) ? Math.round(x).toLocaleString("en-US") : "?"), one = (x) => String(Math.round(x * 10) / 10), usd = (x) => `$${(x || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, pc = (x) => `${Math.round(x * 1000) / 10}%`, keep = (x, a, b) => Math.min(b, Math.max(a, x));
+const nearest = (list, x) => list.reduce((b, p) => (!b || Math.abs(p[0] - x) < Math.abs(b[0] - x) ? p : b), null);
+const hoursOf = (h) => (h < 1 ? many(Math.max(1, Math.round(h * 60)), "minute") : h < 48 ? many(Math.round(h), "hour") : many(Math.round(h / 24), "day"));
+const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
+let chosen = null, unfolded = false, cursor = null, dayAt = null;
+
+// ---- jobs in words
+const live = (j) => ["running", "stuck", "waiting"].includes(j.state), sick = (j) => j.level !== "ok";
+const bestOf = (j) => (j.vals ?? []).reduce((b, p) => (!b || p[1] < b[1] ? p : b), null);
+function left(j) {
+  if (j.state === "running" && num(j.eta)) return j.eta < 1 ? ["<1", "min left"] : j.eta < 100 ? [j.eta, "min left"] : j.eta < 2880 ? [one(j.eta / 60), "hours left"] : [Math.round(j.eta / 1440), "days left"];
+  if (["running", "stuck"].includes(j.state) && num(j.share)) return [`${Math.floor(j.share * 100)}%`, "done"];
+  return [{ running: "On", stuck: "Silent", waiting: "Waiting", failed: "Failed", dead: "Gone", finished: "Finished", done: "Done", stopped: "Stopped" }[j.state] ?? "?", ""];
+}
+/** What is wrong, as one sentence, and what to tell an agent. */
+function verdict(j) {
+  const n = j.name, note = (id) => j.notes?.find((x) => x.id === id), err = [j.error?.error, j.error?.where && `in ${j.error.where}`].filter(Boolean).join(", ");
+  if (j.state === "failed") return /out of memory/.test(j.text) ? [`It needed more memory than the GPU has, and ended${j.where ? ` at ${j.where}` : ""}.`, `make ${n} fit: a smaller batch or half precision`] : /loss is/.test(j.text) ? [`Its numbers blew up, so it learns nothing any more.`, `find why the loss of ${n} became invalid, and start again from an earlier checkpoint`] : [`It crashed${j.where ? ` at ${j.where}` : ""}. ${err || j.text}`, `fix the crash of ${n} and start it again`];
+  if (j.state === "dead") return ["Its program is gone, and it never said that it finished.", `find out why ${n} ended, and go on from the last checkpoint`];
+  if (j.state === "stuck") return [`${j.text[0].toUpperCase()}${j.text.slice(1)}.`, `look whether ${n} hangs`];
+  const best = bestOf(j);
+  if (note("diverging")) return ["It is getting worse instead of better: its error climbs again.", `stop ${n}, go back to the last good checkpoint and lower the learning rate`];
+  if (note("overfitting") && best) return [`It has begun to learn its examples by heart. On new data it was best at step ${big(best[0])} and has got worse since.`, `stop ${n} and keep the checkpoint from step ${big(best[0])}`];
+  const w = j.notes?.find((x) => x.level !== "ok"); if (w) return [`${w.text[0].toUpperCase()}${w.text.slice(1)}.`, w.id === "slow" ? `find what slows ${n} down` : `check that ${n} still saves its work`];
+  if (note("plateau") && live(j)) return ["It has hardly learned anything new for a while.", `is it worth letting ${n} finish?`];
+  if (j.state === "waiting") return ["It starts by itself as soon as the GPU has room."];
+  if (live(j)) return [j.curve?.length > 14 ? "Nothing looks wrong." : "Too early to judge."];
+  return [{ finished: "It ran to the end.", done: "It is done.", stopped: "It was stopped on request." }[j.state] ?? j.text];
+}
+/** The same in one line, for a row. */
+const brief = (j) => (j.state === "failed" ? (/out of memory/.test(j.text) ? "The GPU ran out of memory." : /loss is/.test(j.text) ? "Its numbers blew up." : `It crashed${j.where ? ` at ${j.where}` : ""}.`) : verdict(j)[0].split(/(?<=\.) /)[0]);
+const toneOf = (j) => (["failed", "dead"].includes(j.state) ? "bad" : sick(j) ? "warn" : j.state === "waiting" ? "off" : live(j) ? "now" : j.state === "stopped" ? "off" : "ok");
+const time = (j) => left(j).filter(Boolean).join(" ");
+
+// ---- the curve
+/** Losses that fall by a factor of 30 or more need a logarithmic scale. */
+const scale = (...lists) => { const ys = lists.flat().map((p) => p[1]).filter(num).sort((p, q) => p - q), log = ys[0] > 0 && ys.at(-1) / ys[0] > 30; return { lo: ys[0], hi: ys.at(-1), of: (list) => list.map(([x, y]) => [x, num(y) ? (log ? Math.log(y) : y) : null]) }; };
+const spark = (j) => { const a = (j.curve ?? []).filter((p) => num(p[1])), b = a.length > 1 ? a : (j.vals ?? []).filter((p) => num(p[1])); return b.length > 1 ? chart({ lines: [{ points: scale(b).of(b), tone: toneOf(j) === "ok" ? "off" : toneOf(j) }], label: `Loss of ${j.name}`, spark: true }) : null; };
+/** `a` is the blue line, `b` the light one. `read(at)`: what stands under the pointer, or now. */
+function curve({ id, a, b, fixed, best, none, label, read, axis, foot }) {
+  if (a.length + b.length < 2) return el("p", { class: "none" }, none);
+  const s = fixed ? null : scale(a, b), main = a.length ? a : b, at = cursor?.id === id ? nearest(main, cursor.x) : null, xs = [...a, ...b].map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), f = best ? (best[0] - x0) / (x1 - x0 || 1) : 0;
+  return [el("p", { class: "read", style: { margin: "0 0 12px" } }, read(at)), el("div", { class: "loss" }, chart({ lines: [{ points: s ? s.of(a) : a, area: true }, { points: s ? s.of(b) : b, tone: "text" }], ...(fixed ? { low: fixed[0], high: fixed[1] } : null), height: 190, label, at: (x) => { cursor = x === null ? null : { id, x }; app.redraw(); }, here: at?.[0] }),
+    best ? el("span", { class: f > 0.6 ? "best flip" : "best", style: { left: pc(f) } }, el("span", {}, `best at ${big(best[0])}`)) : null, s && s.lo !== s.hi ? el("span", { class: "y", style: { bottom: "4px", left: "4px" } }, g3(s.lo)) : null), axis ? el("p", { class: "m-axis" }, axis.map((t) => el("span", {}, t))) : null, foot];
+}
+const line = (tone, name, value) => el("span", { "data-tone": tone }, el("i"), `${name} `, el("b", {}, value));
+function hero(j) {
+  const a = j.curve ?? [], b = j.vals ?? [], over = j.notes?.some((n) => n.id === "overfitting"), t = toneOf(j), word = verdict(j)[1];
+  return card(curve({ id: `job ${j.name}`, a, b, best: over ? bestOf(j) : null, none: live(j) ? "No loss in its log yet." : "Its log held no loss.", label: `Loss of ${j.name}`,
+    read: (at) => { const v = at && b.length ? nearest(b, at[0]) : b.at(-1), p = at ?? a.at(-1); return [a.length ? line("now", "Training loss", g3(p?.[1])) : null, v ? line("text", "On new data", g3(v[1])) : null, at ? el("span", {}, `at ${big(at[0])}`) : null]; } }),
+  num(j.share) ? meter(cap(j.where || "Done"), time(j), j.share, { tone: t }) : facts([cap(j.where || "Time"), time(j)]), word ? ask(cap(word)) : null);
+}
+const other = (j) => row({ key: j.name, tone: toneOf(j), title: j.name, sub: brief(j), end: el("span", { class: "run" }, spark(j), el("span", {}, time(j))), onclick: (e) => { chosen = j.name; cursor = null; e.currentTarget.closest(".k-view").scrollTop = 0; app.redraw(); } });
+
+// ---- the GPU
+function gpu(g, d) {
+  const held = (d.leases ?? []).filter((l) => l.gpu === g.index), room = d.rooms?.find((r) => r.gpu === g.index), used = Number(g.used) || 0, total = g.total || 1, free = room?.free ?? g.free ?? 0;
+  if (!num(g.mem)) return el("div", { class: "gpu", key: `gpu ${g.index}` }, facts([g.name, "gives no numbers"]));
+  const rest = held.length ? room?.other ?? 0 : 0, queue = (d.queue ?? []).filter((q) => (q.gpu === undefined ? g === d.gpus[0] : q.gpu === g.index)), hot = g.temp >= 85;
+  return el("div", { class: "gpu", key: `gpu ${g.index}` }, meter(g.name, `${one(free)} GB`, used / total, { of: "free", tone: g.level === "ok" ? "now" : g.level }),
+    facts(num(g.load) ? ["Busy", `${g.load}%`] : null, num(g.temp) ? ["Heat", hot ? el("span", { "data-tone": "warn", class: "toned" }, `${g.temp}°`) : `${g.temp}°`] : null,
+      ...held.slice(0, 5).map((l) => [l.who, `${one(l.gb)} GB reserved`]), held.length > 5 ? [`${held.length - 5} more`, `${one(held.slice(5).reduce((n, l) => n + l.gb, 0))} GB reserved`] : null, ...(held.length ? [] : g.programs ?? []).slice(0, 5).map((p) => [p.name, `${one(Number(p.gb) || 0)} GB`]), rest > 0.05 ? ["Other programs", `${one(rest)} GB`] : null,
+      ...queue.slice(0, 4).map((q) => [q.who, q.whole ? "waits for the whole card" : `waits for ${one(q.gb)} GB`]), queue.length > 4 ? [`${queue.length - 4} more`, "wait too"] : null),
+    g.note ? el("p", { "data-tone": g.level, class: "toned", style: { "margin-top": "10px" } }, `${g.note}.`) : null);
+}
+const rack = (d) => (d.gpus?.length ? el("section", { class: "m-part", key: "gpus" }, el("header", {}, el("h2", {}, d.gpus.length > 1 ? "Graphics cards" : "Graphics card")), card(d.gpus.map((g) => gpu(g, d)))) : null);
+/** Without a job, the curve shows the last hours of the card itself. */
+function bench(d, g = d.gpus[0]) {
+  const h = (g.history ?? []).map(([m, mem, load]) => [-m, load, mem]), a = h.filter((p) => num(p[1])).map((p) => [p[0], p[1]]), b = h.filter((p) => num(p[2])).map((p) => [p[0], p[2]]);
+  return card(curve({ id: "bench", a, b, fixed: [0, 100], none: "The curve starts with the next looks, one a minute.", label: "Load and memory of the GPU", axis: h.length ? [`${hoursOf(-Math.min(...h.map((p) => p[0])) / 60)} ago`, "now"] : null,
+    read: (at) => { const p = at ?? a.at(-1), m = nearest(b, p?.[0] ?? 0); return [p ? line("now", "Busy", `${p[1]}%`) : null, m ? line("text", "Memory", `${m[1]}%`) : null, at && at[0] < 0 ? el("span", {}, `${big(-at[0])} min ago`) : null]; } }));
+}
+const ASK = ["Train this model on my GPU and watch it", "Is version B really better than A? Prove it with 5 seeds"];
+
+function running(d) {
+  const jobs = d.jobs ?? [], main = jobs.find((j) => j.name === chosen) ?? jobs.find(live) ?? jobs[0], rest = jobs.filter((j) => j !== main), first = rest.filter((j) => live(j) || sick(j)), short = first.slice(0, 4), shown = unfolded ? [...first, ...rest.filter((j) => !first.includes(j))] : short, hidden = rest.length - short.length, awake = d.awake;
+  const trouble = d.trouble?.length ? group(null, { key: "trouble" }, row({ tone: "warn", title: `The lab couldn't look at ${d.trouble[0]}.` })) : null;
+  const sw = awake && (awake.on || jobs.some((j) => j.state === "running" && !j.host)) ? group(null, { key: "awake" }, row({ title: "Keep this computer awake", sub: awake.on && awake.level !== "ok" ? el("span", { "data-tone": "warn", class: "toned" }, awake.text) : "While jobs run", end: app.act(awake.on ? "awake-off" : "awake-on", null, { class: "m-switch", role: "switch", "aria-checked": String(!!awake.on), "aria-label": "Keep this computer awake while jobs run" }) })) : null;
+  if (!main) return [title("No job is running"), trouble, d.gpus?.length ? bench(d) : null, rack(d), group("Ask an agent", {}, row({ title: ASK[0] })), sw];
+  return [title(main.name, verdict(main)[0], main.host ? `On ${main.host}` : null), trouble, hero(main),
+    el("div", { class: rest.length && d.gpus?.length ? "m-two" : null, key: "below" }, rest.length ? group("Other runs", { foot: d.more > 0 && unfolded ? `${d.more} more in the lab` : null }, shown.map(other), hidden > 0 ? el("button", { type: "button", class: "m-row", key: "more", "aria-expanded": String(unfolded), onclick: () => { unfolded = !unfolded; app.redraw(); } }, el("span", { class: "grow dim" }, unfolded ? "Show fewer" : `${hidden} ${first.length > 4 ? "more" : "that ended"}`), chevron()) : null) : null, rack(d)), sw];
+}
+
+// ---- results
+function word(x) {
+  const c = x.against, by = c && num(c.effect) ? `${c.effect > 0 ? "+" : ""}${g3(c.effect)}` : "";
+  if (!x.n) return ["never gave a result"];
+  if (x.isBase && !c) return ["the one to beat"];
+  if (!c) return x.baseline ? ["not compared yet"] : [x.n === 1 ? "one run, proves nothing yet" : "nothing to compare it with"];
+  return { real: [`really better, ${by}`, "ok"], small: ["better, but too little to matter"], worse: [`worse, ${by}`, "bad"], noise: ["no real difference"], more: [c.need ? `can't tell, ${many(c.need, "seed")} more` : "can't tell yet"] }[c.verdict] ?? [c.verdict];
+}
+function ideas(rows) {
+  const all = rows.flatMap((x) => x.values ?? []).filter(num).sort((a, b) => a - b), q = (f) => all[Math.round(f * (all.length - 1))], iqr = q(0.75) - q(0.25);
+  // One wild run must not press all others together: it sits at the edge, hollow.
+  let lo = all[0], hi = all.at(-1); if (all.length > 7 && iqr > 0) { lo = Math.max(lo, q(0.25) - 4 * iqr); hi = Math.min(hi, q(0.75) + 4 * iqr); } if (lo === hi) { lo -= Math.abs(lo) / 20 || 1; hi += Math.abs(hi) / 20 || 1; }
+  const at = (v) => pc(keep((v - lo) / (hi - lo), 0, 1)), r = rows[0], dp = keep(Math.ceil(-Math.log10(hi - lo)) + 1, 0, 6), say = (v) => (Math.abs(v) >= 1e6 || hi - lo < 1e-5 ? g3(v) : v.toFixed(dp));
+  return group([r.metric || "Score", r.project && ` in ${r.project}`].filter(Boolean).join(""), { key: `${r.project} ${r.metric} ${r.goal}` }, all.length ? el("div", { class: "ends", key: "ends" }, el("p", { class: "m-axis" }, el("span", {}, say(lo)), el("span", {}, r.goal === "min" ? "further left is better" : "further right is better"), el("span", {}, say(hi)))) : null,
+    rows.map((x) => {
+      const [text, tone = "off"] = word(x), vs = (x.values ?? []).filter(num), base = rows.find((b) => b.name === x.baseline)?.values?.filter(num) ?? (x.isBase ? vs : []), from = Math.min(...base), to = Math.max(...base);
+      const more = [x.hypothesis && `Idea: ${x.hypothesis}.`, x.note && `Learned: ${x.note}.`].filter(Boolean).join(" ").replace(/([.?!])\./g, "$1");
+      return row({ key: x.id, title: el("span", { class: "exp" }, el("span", {}, x.name || "without a name"), el("span", { "data-tone": tone === "off" ? null : tone }, text)),
+        sub: vs.length ? el("span", { class: "strip", "data-tone": tone === "off" ? null : tone, role: "img", "aria-label": `${many(vs.length, "run")}, average ${g3(x.mean)}` }, base.length ? el("span", { class: "band", style: { left: at(from), width: `${(parseFloat(at(to)) - parseFloat(at(from))).toFixed(1)}%` } }) : null, vs.map((v) => el("i", { class: v < lo || v > hi ? "far" : null, style: { left: at(v) } })), vs.length > 1 && num(x.mean) ? el("u", { style: { left: at(x.mean) } }) : null) : null,
+        open: () => [more ? el("p", {}, more) : null, facts(vs.length ? ["Average", g3(x.mean)] : null, vs.length ? [vs.length > 1 ? "Scores" : "Score", [...vs].sort((a, b) => a - b).join(", ")] : null, x.failed ? ["Failed", many(x.failed, "run")] : null, x.hours > 0 ? ["Took", `${hoursOf(x.hours)}${x.usd ? `, ${usd(x.usd)}` : ""}`] : null)] });
+    }));
+}
+function sweep(s) {
+  const ys = (s.trials ?? []).map((t) => t[1]).filter(num).sort((a, b) => a - b), lo = ys[0], hi = ys.length > 7 ? Math.min(ys.at(-1), ys[Math.floor(ys.length * 0.95)]) : ys.at(-1), busy = ["searching", "confirming"].includes(s.phase), at = (v) => pc(keep(hi > lo ? (v - lo) / (hi - lo) : 0.5, 0, 1)), top = s.goal === "min" ? 0 : ys.length - 1;
+  return group(`Search ${s.name}`, { key: `sweep ${s.name}`, end: `${many(s.done ?? 0, "setting")} tried${busy ? ` of ${s.max}` : ""}` }, el("div", { class: "lone" }, el("p", {}, `Best ${s.metric || "score"} ${g3(s.best)}`), s.params ? el("p", { class: "dim" }, s.params) : null,
+    ys.length ? [el("p", { class: "m-axis" }, el("span", {}, g3(lo)), el("span", {}, `further ${s.goal === "min" ? "left" : "right"} is better`), el("span", {}, g3(hi))), el("span", { class: "strip" }, ys.map((v, i) => el("i", { class: v > hi ? "far" : null, "data-tone": i === top ? "now" : null, style: { left: at(v) } })))] : null),
+    s.confirmed ? row({ tone: s.confirmed.verdict === "real" ? "ok" : "warn", title: s.confirmed.verdict === "real" ? "The gain holds" : "The gain is not proven", sub: `${g3(s.confirmed.mean)} with ${many(s.confirmed.n, "fresh seed")}` }) : row({ tone: "off", title: "Not confirmed yet", sub: "The best of many is flattered by luck." }));
+}
+function results(d) {
+  const all = d.experiments ?? [], sweeps = d.sweeps ?? [], fair = all.filter((x) => x.against), won = fair.filter((x) => x.against.verdict === "real"), best = [...won].sort((a, b) => Math.abs(b.against.effect / (b.mean || 1)) - Math.abs(a.against.effect / (a.mean || 1)))[0], base = best && all.find((x) => x.name === best.baseline);
+  if (!all.length && !sweeps.length) return [title("Nothing tried yet"), group("Ask an agent", {}, row({ title: ASK[1] }))];
+  const groups = Object.values(Object.groupBy(all, (x) => `${x.project} ${x.metric} ${x.goal}`));
+  return [title(!fair.length ? "Nothing is proven yet" : won.length ? `${won.length} of ${many(fair.length, "idea")} really ${won.length === 1 ? "helps" : "help"}` : `None of ${many(fair.length, "idea")} is proven to help`, best ? `${best.name}: ${best.metric || "its score"} ${base ? `went from ${g3(base.mean)}` : "went"} to ${g3(best.mean)}, over ${many(best.n, "seed")}.` : null),
+    groups.map((rows) => ideas([...rows].sort((a, b) => !a.n - !b.n))), all.some((x) => x.n) ? el("p", { class: "m-axis", style: { margin: "8px 16px 0" }, key: "legend" }, "Each dot is one training from another random start. Dots inside the grey band may be luck.") : null, sweeps.map(sweep)];
+}
+
+// ---- cloud
+const UNIT = 0.1; // dollars for a Colab unit, as in skill/lib/money.mjs
+const stop = (action, text) => el("div", { class: "m-row", key: action }, app.act(action, text, { class: "m-link" }));
+function spent(m) {
+  const b = m.budget, days = m.days ?? [], top = Math.max(...days.map((x) => x[1]), 0.01), i = dayAt ?? days.length - 1, day = dayAt === null ? null : days[dayAt], at = (n) => () => { dayAt = n; app.redraw(); };
+  return el("section", { class: "m-part", key: "money" }, el("header", {}, el("h2", {}, "Spent")), card(b ? meter(b.per === "total" ? "Budget" : "This month's budget", usd(b.spent), b.share, { of: `of ${usd(b.usd)}`, tone: b.share >= 1 ? "bad" : b.share >= 0.8 ? "warn" : "now" }) : facts(["This month", usd(m.month)]),
+    b ? el("p", { class: b.share >= 0.8 ? "toned" : "dim", "data-tone": b.share >= 1 ? "bad" : "warn", style: { "margin-top": "6px" } }, b.share >= 1 ? "Used up. Nothing stops by itself." : num(b.hours) && b.hours > 0 ? `At this pace it lasts another ${hoursOf(b.hours)}.` : `${usd(b.usd - b.spent)} left.`) : null,
+    days.length > 1 ? [el("div", { class: "days", role: "img", "aria-label": `What the last ${days.length} days cost`, onpointerleave: at(null) }, days.map(([, v], n) => el("span", { class: n === i ? "at" : null, onpointerenter: at(n), onclick: at(n) }, el("i", { style: { height: pc(v / top) } })))), el("p", { class: "m-axis" }, el("span", {}, `Last ${days.length} days`), el("span", {}, day ? `${day[0]}: ${usd(day[1])}` : `Today ${usd(m.today)}`))] : null));
+}
+function clouds(d) {
+  const r = d.runpod?.data, c = d.colab?.data, m = d.money, pods = [...(r?.pods ?? [])].sort((a, b) => b.idleHours - a.idleHours), idle = pods.filter((p) => p.idleHours > 0.5), rate = (r?.rate ?? 0) + (c?.on ? (c.rate ?? 0) * UNIT : 0), on = (r?.count ?? 0) + (c?.on ? c.count || 1 : 0);
+  const odd = [...(r?.warnings ?? []).filter((w) => !/hardly used/.test(w)), ...[d.runpod, d.colab].filter((x) => x && !x.data).map((x) => x.text), d.colab?.data && d.colab.level !== "ok" && d.colab.text].filter(Boolean);
+  const pod = (p) => row({ key: p.id, tone: p.idleHours > 0.5 ? "warn" : p.starting ? "off" : "now", title: p.name, sub: [[p.gpu, p.starting ? "starting" : `on for ${hoursOf(p.hours)}, ${usd(p.spent)} so far`].filter(Boolean).join(", "), p.idleHours > 0.5 ? [el("br"), `GPU idle for ${hoursOf(p.idleHours)}`] : num(p.use) ? [el("br"), `GPU ${p.use}% busy`] : null], end: [usd(p.cost), el("small", {}, "an hour")] });
+  return [title(`${c?.on && c.rate ? "About " : ""}${usd(rate)} an hour`, idle.length ? `${idle.length === 1 ? `${idle[0].name} does nothing and costs` : `${idle.length} machines do nothing and cost`} ${usd(idle.reduce((n, p) => n + p.cost, 0))} of that.` : on ? `${many(on, "machine")} on${pods.length && pods.every((p) => num(p.use) || p.starting) ? ", none is idle" : ""}.` : "No machine is on, so nothing runs up a bill."),
+    odd.length ? group(null, { key: "odd" }, odd.map((t) => row({ key: t, tone: "warn", title: t }))) : null,
+    el("div", { class: on && m ? "m-two" : null, key: "two" }, on > 0 ? group("Machines", {}, pods.map(pod), c?.on ? row({ key: "colab", tone: "now", title: `${c.gpu ?? "A session"} on Colab`, sub: "Colab doesn't say whether its GPU works", end: [c.rate ?? "?", el("small", {}, "units an hour")] }) : null, idle.length ? stop("stop-idle", "Stop idle pods") : null, stop("stop-all", "Stop all machines")) : null, m ? spent(m) : null),
+    (r && num(r.balance) && !r.invoice) || c ? group("What is left", { foot: r?.storage }, r && num(r.balance) && !r.invoice ? row({ key: "runpod", title: "RunPod", sub: num(r.hoursLeft) ? `Enough for ${hoursOf(r.hoursLeft)}` : null, end: usd(r.balance) }) : null, c ? row({ key: "units", title: "Colab", sub: c.on && num(c.hoursLeft) ? `Enough for ${hoursOf(c.hoursLeft)}` : c.on ? null : "No session on", end: `${big(c.balance)} units` }) : null) : r?.storage ? el("p", { class: "m-axis" }, r.storage) : null];
+}
+
+// ---- nothing yet, and beside a job
+const cloudy = (d) => !!(d?.runpod || d?.colab || d?.money);
+function empty(d, status) {
+  if (!d) return title(status.text);
+  if (d.jobs?.length || d.experiments?.length || d.sweeps?.length || cloudy(d) || d.trouble?.length) return null;
+  return [title("No training yet", "Every training shows up here, with a plain word when one goes wrong.", d.gpus?.length ? null : "No NVIDIA GPU here. Jobs on another computer or in the cloud show up all the same."), d.gpus?.length ? [bench(d), rack(d)] : null, group("Ask an agent", {}, ASK.map((t) => row({ key: t, title: t })))];
+}
+function glance(d, status) {
+  const j = d?.jobs?.find(live) ?? d?.jobs?.[0], g = d?.gpus?.[0], gpus = g && num(g.mem) ? `${g.name}: ${one(d.rooms?.find((r) => r.gpu === g.index)?.free ?? g.free)} GB free${num(g.load) ? `, ${g.load}% busy` : ""}` : null;
+  return j ? small(spark(j) ?? toneOf(j), `${j.name}, ${time(j).toLowerCase()}`, sick(j) ? brief(j) : j.where || gpus) : small("off", gpus ?? status.text);
+}
+
+const app = start({
+  views: [{ id: "running", name: "Running", draw: running, badge: (d) => { const s = d?.jobs?.filter(sick) ?? []; return s.length ? { tone: s.some((j) => j.level === "bad") ? "bad" : "warn" } : null; } }, { id: "results", name: "Results", draw: results }, { id: "cloud", name: "Cloud", when: cloudy, draw: clouds, badge: (d) => { const s = [d?.runpod, d?.colab, d?.money].filter((x) => x && x.level !== "ok"); return s.length ? { tone: s.some((x) => x.level === "bad") ? "bad" : "warn" } : null; } }],
+  empty, glance,
+});
 </script>
+</body>
+</html>

@@ -1,148 +1,377 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <style>
-  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --soft: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --one: #2f6fde; --two: #8a8a90; }
-  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --soft: rgb(255 255 255 / 0.06); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --one: #72a7ff; --two: #8b8b93; }
-  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-  p, h2, h3, ul { margin: 0; padding: 0; font-size: inherit; font-weight: inherit; overflow-wrap: anywhere; }
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-  button:focus-visible { outline: 2px solid var(--one); outline-offset: 2px; border-radius: 6px; }
-  .press { padding: 5px 12px; border-radius: 8px; background: var(--soft); font-size: 14px; }
-  .press:hover { background: var(--line); }
-  .dim, .small { color: var(--dim); } .card > .facts + .small, .card > .small + .small { margin-top: 6px; } .small { font-size: 13px; }
-  .tone { color: var(--tone); }
-  .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 14px; }
-  .top { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: flex-end; }
-  .top .main { flex: 1 1 200px; min-width: 0; }
-  .big { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
-  .counts { display: flex; gap: 20px; }
-  .counts b { display: block; font-size: 20px; line-height: 1.2; font-weight: 600; }
-  .counts span { font-size: 13px; color: var(--dim); }
-  .notes { list-style: none; margin-top: 14px; }
-  .notes li { display: flex; gap: 9px; padding: 3px 0; }
-  .notes i { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--tone); }
-  nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; border-bottom: 1px solid var(--line); }
-  nav button { padding: 6px 0 8px; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  nav button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 0 32px; }
-  .card { min-width: 0; padding: 16px 0; border-bottom: 1px solid var(--line); }
-  .head { display: flex; align-items: baseline; gap: 10px; }
-  .head h3 { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
-  .badge { flex: none; padding: 1px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
-  svg { display: block; width: 100%; margin-top: 10px; overflow: visible; }
-  .key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 12.5px; color: var(--dim); }
-  .key i { display: inline-block; width: 12px; height: 0; margin-right: 5px; border-top: 2px solid var(--c); vertical-align: 4px; } .key i.dash { border-top-style: dashed; }
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px 12px; margin-top: 10px; }
-  .facts span { display: block; font-size: 12.5px; color: var(--dim); } .facts b { font-weight: 600; }
-  .why { margin: 8px 0 0; padding-left: 17px; font-size: 14px; } .why li { margin-top: 3px; }
-  .more { margin-top: 8px; font-size: 14px; color: var(--one); }
-  .live { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--soft); }
-  .row { display: flex; justify-content: space-between; gap: 12px; }
-  .bar { position: relative; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
-  .bar i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 3px; background: var(--c); }
-  .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; }
-  h2 { margin: 18px 0 8px; font-weight: 600; }
-  .wide { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; } th { font-weight: 400; color: var(--dim); font-size: 12.5px; }
-  th, td { padding: 6px 0 6px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
-  .item { padding: 11px 0; border-bottom: 1px solid var(--line); }
-  .item b { font-weight: 600; }
-  .none { padding: 18px 0; color: var(--dim); }
-  .foot { margin-top: 14px; font-size: 12.5px; color: var(--dim); }
+/* kit:css */
+/* MnM's own look: the colours, type, lists and controls of its panel (swarm/panel/src/mnm.css there). A pack brings its layout and its drawing, never a theme.
+   Each colour means one thing: accent is a link or what is picked or going on, done is proven, fail is broken, wait is waiting or not sure. Four sizes of text: 26, 17, 15 and 13. */
+:root {
+  color-scheme: light;
+  --m-bg: #f5f5f7; --m-text: #1d1d1f; --m-card: #fff; --m-on: #fff;
+  --m-accent: #0071e3; --m-on-accent: #fff; --m-done: #11804f; --m-fail: #c8321f; --m-wait: #a35f00;
+  --m-r: 12px; --m-r-in: 10px; --m-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --m-bg: #141416; --m-text: #f5f5f7; --m-card: color-mix(in srgb, var(--m-bg) 92%, #fff); --m-on: color-mix(in srgb, var(--m-bg) 80%, #fff);
+  --m-accent: #2997ff; --m-on-accent: #001226; --m-done: #46c98b; --m-fail: #ff7f6e; --m-wait: #f2b54a;
+}
+body {
+  --m-fill: color-mix(in srgb, var(--m-text) 7%, transparent); --m-line: color-mix(in srgb, var(--m-text) 12%, transparent); --m-dim: color-mix(in srgb, var(--m-text) 62%, var(--m-bg)); --m-quiet: color-mix(in srgb, var(--m-text) 28%, var(--m-card));
+  --tone: var(--m-dim); margin: 0; color: var(--m-text); font: 15px/1.4 -apple-system, "SF Pro Text", "Segoe UI Variable Text", system-ui, sans-serif; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+html { margin: 0; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; user-select: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+button:active:not(:disabled) { opacity: 0.7; }
+:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+[data-tone="ok"] { --tone: var(--m-done); } [data-tone="warn"] { --tone: var(--m-wait); } [data-tone="bad"] { --tone: var(--m-fail); } [data-tone="now"] { --tone: var(--m-accent); } [data-tone="off"] { --tone: var(--m-quiet); } [data-tone="text"] { --tone: var(--m-text); }
+.dim { color: var(--m-dim); } .toned { color: var(--tone); } .num { font-variant-numeric: tabular-nums; }
+code { font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+/* Where things are. In full view only the open tab scrolls. */
+body[data-view="full"] { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+body[data-view="full"] > .k-head, body[data-view="full"] > .k-tabs { flex: none; }
+body[data-view="full"] > .k-stage { flex: 1; min-height: 0; display: grid; }
+body[data-view="full"] .k-view, body[data-view="full"] > .k-alone { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--m-line) transparent; scrollbar-gutter: stable; }
+body[data-view="full"] > .k-alone { flex: 1; }
+body[data-alone] > .k-head, body[data-alone] > .k-tabs, body[data-alone] > .k-stage, body:not([data-alone]) > .k-alone { display: none !important; }
+.k-view { min-width: 0; outline: none; }
+.k-head { padding: 4px 16px 12px; }
+.k-view, body:not([data-view="small"]) > .k-alone { padding: 8px 16px 32px; box-sizing: border-box; }
+body[data-view="small"] > .k-alone { padding: 12px 16px; }
+
+/* The tabs: MnM's segmented control. */
+.k-tabs { display: flex; gap: 2px; margin: 4px 16px 8px; padding: 2px; border-radius: var(--m-r); background: var(--m-fill); overflow-x: auto; scrollbar-width: none; }
+.k-tabs > button { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--m-r-in); background: none; color: var(--m-dim); font-size: 14px; font-weight: 550; white-space: nowrap; transition: color 0.2s; }
+.k-tabs > [aria-selected="true"] { background: var(--m-on); color: var(--m-text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.k-tabs > button:focus-visible { outline-offset: -2px; }
+.k-badge { min-width: 8px; height: 8px; border-radius: 4px; background: var(--tone); }
+.k-badge:not(:empty) { height: auto; background: none; color: var(--tone); font-variant-numeric: tabular-nums; }
+
+/* title() */
+.m-top { padding: 8px 0 16px; }
+.m-top h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.m-top p { margin-top: 4px; color: var(--m-dim); text-wrap: pretty; }
+.m-top + .m-part { margin-top: 0; }
+/* group(): a name above a rounded list. row() goes in it. */
+.m-part { margin-top: 24px; }
+.m-part > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 16px 8px; color: var(--m-dim); font-size: 14px; }
+.m-part > header h2 { font: inherit; font-weight: 600; }
+.m-part > header > span { font-variant-numeric: tabular-nums; }
+.m-part > footer { margin: 8px 16px 0; color: var(--m-dim); font-size: 13px; }
+.m-list, .m-card { border-radius: var(--m-r); background: var(--m-card); overflow: hidden; }
+.m-card { padding: 16px; }
+.m-part + .m-card { margin-top: 12px; }
+.m-card + .m-card, .m-card + .m-list, .m-list + .m-card, .m-list + .m-list { margin-top: 12px; }
+.m-list > * { position: relative; }
+.m-list > * + *::before { content: ""; position: absolute; z-index: 1; top: 0; right: 0; left: 16px; height: 1px; background: var(--m-line); }
+.m-row { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; background: none; text-align: left; }
+.m-row:is(button):focus-visible { outline-offset: -2px; border-radius: var(--m-r); }
+.m-row > .grow { flex: 1; min-width: 0; }
+.m-row small { display: block; font-size: 14px; color: var(--m-dim); }
+.m-row > .end { flex: none; max-width: 50%; text-align: right; font-variant-numeric: tabular-nums; }
+.m-row > .chev { flex: none; width: 16px; height: 16px; color: var(--m-dim); transition: rotate 0.25s var(--m-ease); }
+[aria-expanded="true"] > .chev { rotate: 90deg; }
+.m-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.end > .m-dot { display: block; }
+.m-dot[data-tone="off"] { background: none; box-shadow: inset 0 0 0 1.5px var(--m-dim); }
+.m-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s var(--m-ease), visibility 0.35s; }
+.m-fold[data-open] { grid-template-rows: 1fr; visibility: visible; }
+.m-fold > div { min-height: 0; overflow: hidden; }
+.m-fold > div > .in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 16px 16px; }
+/* ask(): what to say to an agent */
+.m-ask { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--m-r-in); background: var(--m-fill); font-size: 14px; }
+.m-ask > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--m-dim); }
+.m-ask + .m-ask { margin-top: 6px; }
+/* facts(): name and value */
+.m-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 14px; }
+.m-facts dt { color: var(--m-dim); } .m-facts dd { text-align: right; font-variant-numeric: tabular-nums; }
+/* meter(): an amount, with a mark for its limit */
+.m-meter > p { display: flex; justify-content: space-between; gap: 12px; }
+.m-meter b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; } .m-meter b > span { font-weight: 400; color: var(--m-dim); }
+.m-meter > div { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--m-fill); overflow: hidden; }
+.m-meter > div > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--tone); transition: width 0.4s var(--m-ease); }
+.m-meter > div > u { position: absolute; inset: 0 auto 0; width: 2px; margin-left: -1px; background: var(--m-text); }
+.m-meter + .m-meter { margin-top: 16px; }
+/* act(): the only button a screen may need */
+.m-btn { display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--m-fill); font-weight: 550; }
+.m-btn.main { background: var(--m-accent); color: var(--m-on-accent); }
+.m-link { flex: none; min-height: 44px; margin: -8px 0; padding: 8px 0; border: 0; background: none; color: var(--m-accent); }
+/* chart(): straight lines, with what the ends mean below */
+.m-chart { position: relative; display: block; width: 100%; overflow: visible; }
+.m-chart path, .m-chart line { fill: none; stroke: var(--tone); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.m-chart .rule { stroke: var(--m-line); stroke-width: 1; } .m-chart .mark { stroke-width: 1.5; stroke-dasharray: 4 4; }
+.m-chart .area { fill: var(--tone); fill-opacity: 0.12; stroke: none; }
+.m-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--m-dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.m-spark { flex: none; width: 64px; height: 24px; }
+.m-spark path { stroke-width: 1.5; }
+/* The small view beside a job */
+.m-glance { display: flex; align-items: center; gap: 14px; }
+.m-glance > .grow { flex: 1; min-width: 0; } .m-glance > svg { flex: none; }
+.m-glance b { display: block; font-weight: 600; } .m-glance p + p { margin-top: 2px; }
+@media (min-width: 760px) { .m-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; } .m-top + .m-two { margin-top: -24px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* end kit:css */
+  /* The paper money, as big as it matters. */
+  .money { padding: 8px 0 12px; }
+  .money b { display: block; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .money .read { display: flex; flex-wrap: wrap; gap: 0 12px; font-variant-numeric: tabular-nums; }
+  .end.pair { display: flex; align-items: center; gap: 12px; }
+  .m-row > .end:has(.verdict) { max-width: 60%; }
+  .deal { display: flex; align-items: center; gap: 12px; } .verdict { width: 74px; color: var(--tone); }
+  .part h3 { margin-bottom: 4px; color: var(--m-dim); font-size: 14px; font-weight: 600; }
+  .part li + li, .part p + p { margin-top: 4px; }
+  .keys { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .keys > span::before { content: ""; display: inline-block; width: 12px; height: 2px; margin: 0 6px 4px 0; background: var(--tone); }
+  /* Short to the left of the middle, long to the right. */
+  .sym { flex: none; width: 60px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side { position: relative; display: block; height: 16px; } .side::before { content: ""; position: absolute; inset: -6px auto -6px 50%; width: 1px; background: var(--m-line); }
+  .side > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--tone); }
+  .gain { display: block; min-width: 92px; }
 </style>
-<main><p class="dim">Looking</p></main>
+<body>
 <script>
-  const say = (message) => parent.postMessage(message, "*"), main = document.querySelector("main");
-  const el = (tag, className = "", ...kids) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false).map((k) => (k instanceof Node ? k : String(k)))); return e; };
-  const tone = (e, t) => { e.style.setProperty("--tone", `var(--${t})`); return e; }, paint = (e, c) => { e.style.setProperty("--c", c); return e; };
-  const svg = (tag, set, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids); return e; };
-  const ok = Number.isFinite, pct = (x, sign) => (ok(x) ? `${sign && x > 0 ? "+" : ""}${(100 * x).toFixed(Math.abs(x) < 0.0995 ? 1 : 0)}%`.replace("-", "\u2212") : "?"), num = (x, d = 2) => (ok(x) ? x.toFixed(d).replace("-", "\u2212") : "?"), money = (x) => (ok(x) ? Math.round(x).toLocaleString("en-US").replace("-", "\u2212") : "?");
-  const press = (text, action) => { const b = el("button", "press", text); b.onclick = () => { b.disabled = true; b.textContent = "One moment"; say({ type: "mnm-act", action }); setTimeout(() => { b.disabled = false; b.textContent = text; }, 8000); }; return b; };
-  const KIND = { real: ["Real edge", "ok"], unproven: ["Unproven", "one"], luck: ["Luck", "warn"], broken: ["Broken", "bad"] };
-  const STATE = { faded: ["The edge has faded", "bad"], "too deep": ["Drawdown deeper than it should be", "bad"], doubtful: ["Doubtful, close to the alarm", "warn"], "too early": ["Too early to tell", "one"], holding: ["Holding so far", "ok"], "too weak to tell": ["Too weak an edge to tell", "one"], stopped: ["Stopped", "two"], "no expectation": ["Nothing to compare with", "two"] };
-  let state = null, tab = "strategies"; const open = new Set();
+// kit:js
+// The engine of a pack's screen (goes in a script inside <body>): tabs that stay where they are, updates in place, a small view beside a job. And MnM's own parts (their looks are in screen.css), so that a pack only brings its layout and its drawing.
+const say = (message) => parent.postMessage(message, "*");
+const add = (e, kids) => { for (const k of kids.flat(Infinity)) if (k !== null && k !== undefined && k !== false && k !== "") e.append(k instanceof Node ? k : String(k)); return e; };
+/** el("p", { class: "dim", onclick }, "text", node). Text stays text. `key` names a thing in a list, so it keeps its node when the order changes. */
+const put = (e, set) => { for (const [k, v] of Object.entries(set ?? {})) { if (v === null || v === undefined || v === false) continue; if (k.startsWith("on")) e[k] = v; else if (k === "style" && typeof v === "object") for (const [n, x] of Object.entries(v)) e.style.setProperty(n, x); else if (k === "key") e.dataset.key = v; else e.setAttribute(k, v === true ? "" : v); } return e; };
+const el = (tag, set, ...kids) => add(put(document.createElement(tag), set), kids);
+const svg = (tag, set, ...kids) => add(put(document.createElementNS("http://www.w3.org/2000/svg", tag), set), kids);
 
-  /** Lines over one scale; `down` hangs below as the drawdown. Labels stand outside the drawing so they never stretch. */
-  function chart(lines, { down = [], tall = 78, base = null } = {}) {
-    const all = lines.flatMap((l) => l.v).concat(base ?? []), lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1, extra = down.length ? 24 : 0, H = tall + extra, s = svg("svg", { viewBox: `0 0 100 ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": lines.map((l) => l.name).join(" and ") });
-    s.style.height = `${H}px`;
-    const y = (v) => 3 + (1 - (v - lo) / span) * (tall - 6), path = (v, f) => v.map((p, i) => `${i ? "L" : "M"}${((i / Math.max(1, v.length - 1)) * 100).toFixed(2)} ${f(p).toFixed(1)}`).join("");
-    const stroke = (d, c, more) => { const p = svg("path", { d, fill: "none", "stroke-width": 1.75, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke", ...more }); p.style.stroke = c; return p; };
-    if (base !== null) s.append(stroke(`M0 ${y(base)}L100 ${y(base)}`, "var(--line)", { "stroke-width": 1 }));
-    if (down.length) { const low = Math.min(...down, -0.0001), p = svg("path", { d: `M0 ${tall + 4}${path(down, (v) => tall + 4 + (v / low) * 20).replace("M", "L")}L100 ${tall + 4}Z` }); p.style.fill = "color-mix(in srgb, var(--bad) 38%, transparent)"; s.append(p); }
-    for (const l of [...lines].reverse()) if (l.v.length > 1) s.append(stroke(path(l.v, y), l.c, l.dash ? { "stroke-dasharray": "4 3", "stroke-width": 1.25 } : {}));
-    return s;
-  }
-  const key = (...all) => el("div", "key", ...all.map(([text, c, dash]) => el("span", "", paint(el("i", dash ? "dash" : ""), c), text)));
-  const fact = (label, value, t) => { const d = el("div", "", el("span", "", label), el("b", t ? "tone" : "", value)); return t ? tone(d, t) : d; };
-  const bar = (share, c) => { const i = el("i"); i.style.width = `${Math.max(0, Math.min(100, share * 100))}%`; return paint(el("div", "bar", i), c); };
+const EVENTS = ["onclick", "oninput", "onchange", "onkeydown", "onpointermove", "onpointerleave", "onpointerenter"];
+/** Makes `old` look like `now` and keeps every node that can stay, with its focus and scroll. */
+function morph(old, now) {
+  if (old.nodeType !== now.nodeType || old.nodeName !== now.nodeName || old.dataset?.key !== now.dataset?.key) { old.replaceWith(now); return; }
+  if (old.nodeType === 3) { if (old.data !== now.data) old.data = now.data; return; }
+  for (const { name } of [...old.attributes]) if (!now.hasAttribute(name) && !(name === "open" && old.nodeName === "DETAILS")) old.removeAttribute(name);
+  for (const { name, value } of now.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  for (const e of EVENTS) if (old[e] !== now[e]) old[e] = now[e];
+  children(old, [...now.childNodes]);
+}
+function children(box, next) {
+  const named = new Map([...box.children].filter((c) => c.dataset.key).map((c) => [c.dataset.key, c]));
+  next.forEach((n, i) => {
+    const at = box.childNodes[i], key = n.dataset?.key, mine = key && named.get(key);
+    if (mine && mine.parentNode === box) { if (mine !== at) box.insertBefore(mine, at ?? null); morph(mine, n); }
+    else if (!at) box.append(n);
+    else if (key || at.dataset?.key) box.insertBefore(n, at);
+    else morph(at, n);
+  });
+  while (box.childNodes.length > next.length) box.lastChild.remove();
+}
 
-  function live(p) {
-    const [text, t] = STATE[p.state] ?? STATE["no expectation"], box = el("div", "live");
-    box.append(el("div", "row", tone(el("b", "tone", text), t), el("span", "", pct(p.profit, true))));
-    if (p.curve.length > 1) box.append(chart([{ name: "Value on paper", v: p.curve, c: `var(--${t === "bad" ? "bad" : "one"})` }], { tall: 44, base: 1 }));
-    if (ok(p.promised)) {
-      box.append(el("p", "small", `On paper for ${p.days} days. Earns ${pct(p.live, true)} a year, the backtest promised ${pct(p.promised, true)}.`));
-      if (p.state !== "stopped") box.append(el("div", "row small", el("span", "", "Signs that the edge is gone"), el("span", "", `${num(p.score, 1)} of ${p.alarm}`)), bar(p.score / p.alarm, `var(--${t === "bad" ? "bad" : t === "warn" ? "warn" : "one"})`));
-      if (["too early", "holding", "too weak to tell"].includes(p.state)) { const m = Math.round(p.need / 30); box.lastChild.after(el("p", "small", `If it were dead, that would show after about ${m > 24 ? `${Math.round(m / 12)} years` : `${Math.max(1, m)} month${m > 1 ? "s" : ""}`}.`)); }
-    }
-    return box;
-  }
-  function card(s) {
-    const [kind, t] = s.killed ? ["Killed", "two"] : KIND[s.kind], c = el("section", "card", el("div", "head", el("h3", "", s.name), tone(el("span", "badge", kind), t)));
-    if (s.idea) c.append(el("p", "small", s.idea));
-    if (s.equity.length > 1) {
-      const lines = [{ name: "Backtest", v: s.equity, c: "var(--one)" }]; if (s.bench.length > 1) lines.push({ name: "Just holding", v: s.bench, c: "var(--two)", dash: true });
-      c.append(chart(lines, { down: s.down, base: 1 }), key(["Backtest after costs", "var(--one)"], ...(s.bench.length > 1 ? [["Just holding", "var(--two)", true]] : []), ["Drawdown", "color-mix(in srgb, var(--bad) 50%, transparent)"]));
-      c.append(el("div", "facts", fact("Sharpe", num(s.sharpe)), fact("By chance", num(s.hurdle)), fact("A year", pct(s.cagr, true)), fact("Worst drawdown", pct(s.dd))));
-    }
-    if (s.why.length) c.append(el("ul", "why", ...s.why.slice(0, open.has(s.id) ? 9 : 1).map((w) => el("li", "", w))));
-    if (open.has(s.id)) {
-      if (s.good.length && s.kind !== "real") c.append(el("p", "small", "Speaks for it:"), el("ul", "why", ...s.good.map((w) => el("li", "", w))));
-      c.append(el("div", "facts", fact("90% range", `${num(s.low)} to ${num(s.high)}`), fact("Before costs", num(s.before)), fact("Costs doubled", num(s.double)), fact("One bar late", num(s.late))), el("p", "small", [`${s.from} to ${s.to} on ${s.data}`, ok(s.capacity) && `the Sharpe halves with about ${money(s.capacity)}`].filter(Boolean).join(", ")));
-      if (ok(s.trials)) c.append(el("p", "small", s.trials > 1 ? `By chance: the Sharpe that the best of ${s.trials} worthless tries is expected to show.` : "The first try on this data."));
-      if (s.change) c.append(el("p", "small", s.change));
-    }
-    if (s.why.length) { const b = el("button", "more", open.has(s.id) ? "Less" : "Why, and what would change it"); b.onclick = () => { open.has(s.id) ? open.delete(s.id) : open.add(s.id); draw(); }; c.append(b); }
-    if (s.paper) c.append(live(s.paper));
-    return c;
-  }
-  const TABS = {
-    strategies: ["Strategies", (d) => (d.strategies.length ? [el("div", "cards", ...d.strategies.map(card)), d.more ? el("p", "small", `${d.more} more aren't shown`) : null] : [el("p", "none", "No strategy has been judged yet. Say to an agent: \u201cTest whether buying bitcoin above its 100-day average is a real edge.\u201d")])],
-    book: ["Paper book", (d) => {
-      if (!d.book) return [el("p", "none", "Nothing is on paper. When the judge likes a strategy, say: \u201cPut it on paper.\u201d It then trades pretend money at real prices.")];
-      const b = d.book, out = [];
-      out.push(el("h2", "", "Limits"), el("div", "limits", ...b.limits.map((l) => { const t = l.level === "bad" ? "bad" : l.level === "ok" ? "one" : "warn"; return el("div", "", el("div", "row", el("span", "", l.name), tone(el("span", l.level === "ok" ? "" : "tone", pct(l.is)), t)), bar(l.is / l.most, `var(--${t})`), el("p", "small", `at most ${pct(l.most)}`)); })));
-      const t = el("table", "", el("tr", "", ...["Position", "Of capital", "Price", "Profit"].map((h) => el("th", "", h))), ...b.positions.map((p) => el("tr", "", el("td", "", p.symbol, el("span", "small", `  ${p.qty < 0 ? "short" : "long"}`)), el("td", "", pct(p.share)), el("td", "", ok(p.price) ? String(p.price) : "?"), tone(el("td", "tone", `${p.profit > 0 ? "+" : ""}${money(p.profit)}`), p.profit < 0 ? "bad" : "ok"))));
-      out.push(el("h2", "", "Open positions"), b.positions.length ? el("div", "wide", t) : el("p", "dim", "None open."), b.more ? el("p", "small", `${b.more} more`) : null);
-      if (!d.demo) { const p = el("p", "", press("Update prices", "mark")); p.style.marginTop = "12px"; out.push(p); }
-      return out;
-    }],
-    graves: ["Graveyard", (d) => (d.graves.length ? [el("p", "small", "Ideas that died, and why. Agents look here before they try something like it again."), ...d.graves.map((g) => el("div", "item", el("div", "row", el("b", "", g.name), el("span", "small", g.at)), el("p", "", g.why))), d.buried > d.graves.length ? el("p", "small", `${d.buried - d.graves.length} older ones`) : null] : [el("p", "none", "Empty. Ideas that fail go here with the reason, so nobody tries them twice.")])],
-    data: ["Data", (d) => (d.problems.length ? [...d.problems.map((p) => el("div", "item", el("div", "row", el("b", "", p.data), tone(el("span", "tone small", p.level === "bad" ? "Not usable like this" : "Good to know"), p.level === "bad" ? "bad" : "warn")), el("p", "", p.text))), d.problemsMore ? el("p", "small", `${d.problemsMore} more`) : null] : [el("p", "none", d.datasets ? `${d.datasets} datasets, no problems found.` : "No prices saved yet.")])],
-  };
+// MnM's parts. A tone is "ok", "warn", "bad", "now" (going on, or picked), "off", "text" or nothing (grey).
+let redrawn = () => {};
+const chevron = () => svg("svg", { class: "chev", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, svg("path", { d: "m9 18 6-6-6-6" }));
+const dot = (tone) => el("i", { class: "m-dot", "data-tone": tone });
+/** What this screen has to say, in one sentence, and one more in grey. */
+const title = (text, ...sub) => el("header", { class: "m-top" }, el("h1", {}, text), sub.flat().filter(Boolean).map((s) => el("p", {}, s)));
+/** A name above a list. `end`: something short on the right of the name; `foot`: a note below. Without a name only the list. */
+const group = (name, { end, foot, key } = {}, ...rows) => el("section", { class: "m-part", key: key ?? name }, name ? el("header", {}, el("h2", {}, name), end ? el("span", {}, end) : null) : null, el("div", { class: "m-list" }, rows), foot ? el("footer", {}, foot) : null);
+const opened = new Map();
+/** A row in a list: { key, tone (a dot), lead (a drawing instead), title, sub, end, onclick, open }. With `open` (nodes, or a function that makes them) a tap unfolds it; `out: true` starts it open. */
+function row({ key, tone, lead, title, sub, end, onclick, open, out = false }) {
+  const is = opened.get(key) ?? out, tap = open ? () => { opened.set(key, !is); redrawn(); } : onclick;
+  const line = el(tap ? "button" : "div", { class: "m-row", type: tap ? "button" : null, onclick: tap, "aria-expanded": open ? String(is) : null, key: open ? null : key }, lead ?? (tone ? dot(tone) : null), el("span", { class: "grow" }, title, sub ? el("small", {}, sub) : null), end !== null && end !== undefined && end !== "" ? el("span", { class: "end" }, end) : null, tap ? chevron() : null);
+  return open ? el("div", { key }, line, el("div", { class: "m-fold", "data-open": is }, el("div", {}, el("div", { class: "in" }, is || opened.has(key) ? (typeof open === "function" ? open() : open) : null)))) : line;
+}
+const card = (...kids) => el("div", { class: "m-card" }, kids);
+/** What the user can say to an agent about this. */
+const ask = (text) => el("p", { class: "m-ask", title: "Say this to an agent" }, svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", role: "img", "aria-label": "Tell an agent:" }, svg("path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z" })), el("span", {}, text));
+const facts = (...pairs) => el("dl", { class: "m-facts" }, pairs.filter((p) => p && p[1] !== null && p[1] !== undefined && p[1] !== "").map(([k, ...v]) => [el("dt", {}, k), el("dd", {}, v)]));
+/** An amount as a bar: `share` 0 to 1, `mark` 0 to 1 is where its limit is. */
+const meter = (name, value, share, { of, tone = "now", mark } = {}) => el("div", { class: "m-meter", "data-tone": tone, key: `meter-${name}` }, el("p", {}, el("span", {}, name), el("b", {}, value, of ? el("span", {}, ` ${of}`) : null)), el("div", {}, el("i", { style: { width: `${Math.max(0, Math.min(1, share || 0)) * 100}%` } }), mark !== undefined ? el("u", { style: { left: `${mark * 100}%` } }) : null));
+/**
+ * Lines over a common ground. lines: [{ points: [[x, y | null], ...], tone, area }], marks: [{ y, tone }] are dashed. The ends of y come from the data, or from `low` and `high`. `axis`: texts below, left to right. `at(x)`: called while a pointer is over it, and with null after; `here`: the x to point out.
+ */
+function chart({ lines, marks = [], low, high, height = 140, axis, label, at, here, spark = false }) {
+  const all = lines.flatMap((l) => l.points).filter((p) => Number.isFinite(p[1])), xs = all.map((p) => p[0]), ys = [...all.map((p) => p[1]), ...marks.map((m) => m.y)], x0 = Math.min(...xs), x1 = Math.max(...xs), lo = low ?? Math.min(...ys), hi = high ?? Math.max(...ys), pad = 3, H = 100;
+  const px = (x) => (x1 === x0 ? 50 : ((x - x0) / (x1 - x0)) * 100).toFixed(2), py = (y) => (hi === lo ? H / 2 : H - pad - ((Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(2);
+  const draw = ({ points, tone = "now", area }) => { let d = "", on = false, first = null, last = null; for (const [x, y] of points) { if (!Number.isFinite(y)) { on = false; continue; } d += `${on ? "L" : "M"}${px(x)} ${py(y)}`; on = true; first ??= x; last = x; } return svg("g", { "data-tone": tone }, area && d.lastIndexOf("M") === 0 ? svg("path", { class: "area", d: `${d}L${px(last)} ${H}L${px(first)} ${H}z` }) : null, svg("path", { d: d || "M0 0" })); };
+  const seek = at ? (e) => { const r = e.currentTarget.getBoundingClientRect(); at(x0 + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (x1 - x0)); } : null;
+  const pic = svg("svg", { class: spark ? "m-chart m-spark" : "m-chart", viewBox: `0 0 100 ${H}`, preserveAspectRatio: "none", style: spark ? null : { height: `${height}px` }, role: "img", "aria-label": label, onpointermove: seek, onpointerleave: at ? () => at(null) : null },
+    spark ? null : svg("line", { class: "rule", x1: 0, x2: 100, y1: H, y2: H }), marks.map((m) => svg("line", { class: "mark", "data-tone": m.tone, x1: 0, x2: 100, y1: py(m.y), y2: py(m.y) })), all.length ? lines.map(draw) : null, here !== null && here !== undefined ? svg("line", { class: "rule", "data-tone": "text", x1: px(here), x2: px(here), y1: 0, y2: H }) : null);
+  return axis ? el("div", {}, pic, el("p", { class: "m-axis" }, axis.map((a) => el("span", {}, a)))) : pic;
+}
+/** The small view: a drawing (or a tone for a dot), what stands out, and one more line. */
+const small = (lead, text, sub) => el("div", { class: "m-glance" }, typeof lead === "string" ? dot(lead) : lead, el("div", { class: "grow" }, el("p", {}, el("b", {}, text)), sub ? el("p", { class: "dim" }, sub) : null));
+
+/**
+ * views: [{ id, name, draw(data, status), badge?(data), when?(data) }]: without `when` a tab is always there. `empty(data, status)`: what to show instead of all that, or null. `head(data, status)`: above the tabs, always in sight. `glance(data, status)`: the small view.
+ * Returns { redraw, go(id), act(action, label, set) }.
+ */
+function start({ views, head, empty, glance }) {
+  const top = el("header", { class: "k-head" }), nav = el("nav", { class: "k-tabs", role: "tablist" }), stage = el("main", { class: "k-stage" }), alone = el("main", { class: "k-alone" });
+  const tabs = views.map((v) => el("button", { type: "button", role: "tab", onclick: () => go(v.id) })), boxes = views.map((v) => el("section", { class: `k-view v-${v.id}`, role: "tabpanel", "aria-label": v.name, tabindex: "-1" }));
+  nav.append(...tabs); stage.append(...boxes); document.body.append(top, nav, stage, alone);
+  let status = null, view = "tall", now = views[0].id, held = false, late = false;
+  const busy = new Map();
+  const list = (x) => add(document.createElement("div"), [x ?? []]).childNodes;
+  const fill = (box, x) => children(box, [...list(x)]);
+  const there = (v) => !v.when || !!v.when(status?.data ?? null);
   function draw() {
-    const s = state; if (!s) return;
-    const d = s.data; if (!d) { main.replaceChildren(tone(el("p", "tone", s.text), s.level === "ok" ? "ink" : s.level)); return; }
-    if (d.empty) { main.replaceChildren(el("p", "big", "Nothing here yet"), el("p", "", "Say to an agent, for example: \u201cIs it worth buying bitcoin after three red days? Test it honestly.\u201d The strategies, the paper trades and the ideas that failed then show up here."), Object.assign(el("p", "", press("Load the demo", "demo-load")), { style: "margin-top:12px" }), el("p", "foot", "Research and paper trading only. Quant Desk has no way to place a real order.")); return; }
-    const out = [], b = d.book;
-    if (d.demo) out.push(el("div", "banner", el("span", "", "This is a demo. All of it is made up."), press("Remove the demo", "demo-remove")));
-    const left = el("div", "main"), up = b ? b.equity / b.capital - 1 : 0;
-    if (b) left.append(el("p", "small", `Paper money${b.since ? ` since ${b.since}` : ""}`), el("p", "big", money(b.equity)), tone(el("p", "tone", `${pct(up, true)} in all, ${pct(b.day, true)} today, ${pct(Math.abs(b.drawdown))} below its top`), up < 0 ? "bad" : "ok"));
-    else left.append(el("p", "small", "Strategies that hold up"), el("p", "big", `${d.count.real} of ${d.count.real + d.count.unproven + d.count.luck + d.count.broken + d.buried}`), el("p", "dim", "Nothing on paper yet"));
-    const count = (n, text) => el("div", "", el("b", "", n), el("span", "", text));
-    out.push(el("div", "top", left, el("div", "counts", count(d.count.real, d.count.real === 1 ? "real edge" : "real edges"), count(d.count.unproven, "unproven"), count(d.tries, d.tries === 1 ? "try" : "tries"), count(d.buried, "killed"))));
-    if (b?.curve.length > 2) out.push(chart([{ name: "Paper book", v: b.curve, c: "var(--one)" }], { tall: 64, base: 1 }));
-    if (d.notes.length) out.push(el("ul", "notes", ...d.notes.map((n) => tone(el("li", "", el("i"), el("span", "", `${n.text}.`)), n.level))));
-    const nav = el("nav"); nav.setAttribute("role", "tablist");
-    for (const [id, [name]] of Object.entries(TABS)) { const x = el("button", "", name); x.setAttribute("role", "tab"); x.setAttribute("aria-selected", id === tab); x.onclick = () => { tab = id; draw(); }; nav.append(x); }
-    out.push(nav, el("div", "", ...TABS[tab][1](d).filter(Boolean)), el("p", "foot", "Research and paper trading only. Nothing here can place a real order."));
-    main.replaceChildren(...out);
+    if (!status) return;
+    if (held) { late = true; return; } // nothing moves under a finger
+    const d = status.data ?? null, none = view !== "small" && empty?.(d, status), single = view === "small" || none;
+    document.body.dataset.view = view; document.body.toggleAttribute("data-alone", !!single);
+    if (single) return fill(alone, none || glance(d, status));
+    fill(top, head?.(d, status)); top.hidden = !top.childNodes.length; if (!there(views.find((v) => v.id === now))) now = views.find(there).id;
+    nav.hidden = views.filter(there).length < 2;
+    views.forEach((v, i) => {
+      const on = v.id === now, b = v.badge?.(d);
+      tabs[i].hidden = !there(v); tabs[i].setAttribute("aria-selected", String(on)); tabs[i].tabIndex = on ? 0 : -1; boxes[i].hidden = !on;
+      children(tabs[i], [...list([v.name, b ? el("span", { class: "k-badge", "data-tone": b.tone }, b.text ?? "") : null])]);
+      if (on) fill(boxes[i], v.draw(d, status));
+    });
   }
+  function go(id) {
+    if (id === now || !views.some((v) => v.id === id && there(v))) return;
+    // Where the page itself scrolls, it must not get shorter under the tabs.
+    if (view === "tall") stage.style.minHeight = `${Math.max(stage.offsetHeight, parseFloat(stage.style.minHeight) || 0)}px`;
+    now = id; draw();
+  }
+  nav.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    const all = views.filter(there), v = all[(all.findIndex((x) => x.id === now) + step + all.length) % all.length]; go(v.id); tabs[views.indexOf(v)].focus(); e.preventDefault();
+  });
+  /** A button that asks MnM to run one of the mod's actions. It says so until the next report. */
+  const act = (action, label, set = {}) => el("button", { type: "button", class: "m-btn", ...set, disabled: busy.has(action), onclick: () => { say({ type: "mnm-act", action }); clearTimeout(busy.get(action)); busy.set(action, setTimeout(() => { busy.delete(action); draw(); }, 6000)); setTimeout(draw); } }, label);
+  addEventListener("pointerdown", () => { held = true; }, true);
+  for (const e of ["click", "pointercancel", "blur"]) addEventListener(e, () => { held = false; if (late) { late = false; draw(); } }, true);
+  addEventListener("pointerup", () => setTimeout(() => { held = false; if (late) { late = false; draw(); } }, 60), true);
   addEventListener("message", ({ source, data }) => {
     if (source !== parent || data?.type !== "mnm-state") return;
-    document.documentElement.dataset.theme = data.theme; state = data.status; if (state) draw();
+    document.documentElement.dataset.theme = data.theme;
+    // The colours of the panel around it, which follow the user's own theme.
+    for (const [k, v] of Object.entries(data.look ?? {})) if (/^--m-[a-z-]+$/.test(k) && typeof v === "string" && CSS.supports("color", v)) document.documentElement.style.setProperty(k, v);
+    view = data.view ?? "tall";
+    if (data.status) { status = data.status; for (const t of busy.values()) clearTimeout(t); busy.clear(); }
+    draw(); size();
   });
-  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  let told = 0;
+  const size = () => { if (view === "full") return; const px = Math.ceil([...document.body.children].reduce((n, c) => n + (c.hidden ? 0 : c.offsetHeight), 0)); if (px && px !== told) { told = px; say({ type: "mnm-height", px }); } };
+  const watch = new ResizeObserver(size); for (const x of [top, nav, stage, alone]) watch.observe(x);
+  redrawn = draw;
   say({ type: "mnm-ready" });
+  return { redraw: draw, go, act };
+}
+// end kit:js
+
+const ok = Number.isFinite, minus = (t) => t.replace("-", "\u2212");
+const pct = (x, sign) => (ok(x) ? minus(`${sign && x > 0 ? "+" : ""}${(100 * x).toFixed(Math.abs(x) < 0.0995 && x !== 0 ? 1 : 0)}%`) : "?"), num = (x, sign) => (ok(x) ? minus(`${sign && x > 0 ? "+" : ""}${x.toFixed(2)}`) : "?");
+const money = (x, sign) => (ok(x) ? minus(`${sign && x > 0 ? "+" : ""}${Math.round(x).toLocaleString("en-US")}`) : "?"), many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const when = (t, short) => { const d = new Date(t); return Number.isNaN(+d) ? "?" : d.toLocaleDateString("en-GB", { day: short ? undefined : "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+const between = (a, b, share) => Date.parse(a) + (Date.parse(b) - Date.parse(a)) * share, said = (t) => t.replace(/^Tell an agent: /, ""), stop = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
+const signed = (x, text) => el("span", { class: x ? "toned" : null, "data-tone": x > 0 ? "ok" : x < 0 ? "bad" : null }, text);
+const KIND = { real: ["Real edge", "ok"], unproven: ["Unproven", null], luck: ["Luck", "warn"], broken: ["Broken", "bad"] };
+const STATE = { faded: "The edge has faded", "too deep": "Fell deeper than a healthy run does", doubtful: "Doubtful, close to the alarm", "too early": "Too early to tell", holding: "Holding so far", "too weak to tell": "Too weak an edge to tell", stopped: "Stopped", "no expectation": "The backtest promised nothing to compare with" };
+
+/** What is left of a Sharpe once the best of as many worthless tries is taken off. */
+const left = (s) => (ok(s.sharpe) ? s.sharpe - (s.hurdle ?? 0) : null);
+/** The backtest may have been a real edge: when the paper book says it is gone, its verdict no longer counts. */
+const gone = (s) => !!s.paper && !s.paper.stopped && ["faded", "too deep"].includes(s.paper.state);
+const verdict = (s) => (gone(s) ? ["Edge gone", "bad"] : KIND[s.kind] ?? KIND.unproven);
+
+let spot = null; // { id, i }: the point under the pointer in the chart called id
+const seen = (id, n) => (spot?.id === id && n > 1 ? Math.min(spot.i, n - 1) : null);
+/** Curves of any length over one width; a pointer reads the first one. */
+function curves(id, lines, set) {
+  const n = lines[0].v.length, i = seen(id, n);
+  return chart({ lines: lines.map(({ v, tone, area }) => ({ points: v.map((y, k) => [v.length > 1 ? k / (v.length - 1) : 0, y]), tone, area })).reverse(), here: i === null ? null : i / (n - 1), at: (x) => { const next = x === null ? null : Math.round(x * (n - 1)); if (next !== (spot?.id === id ? spot.i : null)) { spot = next === null ? null : { id, i: next }; app.redraw(); } }, ...set });
+}
+const spark = (v) => (v?.length > 1 ? chart({ spark: true, label: "Its backtest", lines: [{ points: v.map((y, i) => [i, y]) }] }) : el("span", { class: "m-spark" }));
+const part = (name, ...kids) => el("div", { class: "part", key: name }, el("h3", {}, name), kids), list = (name, texts) => (texts?.length ? part(name, el("ul", {}, texts.map((t) => el("li", {}, t)))) : null);
+const key = (tone, text) => el("span", { "data-tone": tone }, text);
+
+/** Everything that needs a look, the worst first. Trouble with data belongs here too. */
+function notices(d) {
+  const line = (n, i) => row({ key: `n${i}-${n.text.slice(0, 40)}`, tone: n.level, title: stop(n.text), open: n.ask ? () => ask(said(n.ask)) : null });
+  const all = [...(d.notes ?? []), ...(d.problems ?? []).map((p) => ({ level: p.level, text: `Data \u201c${p.data}\u201d: ${p.text}`, ask: p.level === "bad" ? `Fix the data ${p.data} before anything is tested on it.` : null }))];
+  return all.length ? group("Needs a look", { foot: d.problemsMore ? `And ${many(d.problemsMore, "more data problem")}.` : null }, all.map(line)) : null;
+}
+function summit(d) {
+  const b = d.book;
+  if (!b) {
+    const c = d.count, best = d.strategies.find((s) => s.kind === "real" && !s.killed), all = c.real + c.unproven + c.luck + c.broken + (d.buried ?? 0);
+    return [title(c.real ? `${c.real} of ${many(all, "idea")} ${c.real === 1 ? "holds" : "hold"} up` : all === 1 ? "The one idea so far hasn't held up yet" : all ? `None of ${all} ideas has held up yet` : "No idea has been judged yet", best ? "Nothing is on paper yet." : "That is normal: most ideas are luck."), ask(best ? `Put ${best.name} on paper.` : "Look for another edge, and judge it honestly.")];
+  }
+  const v = b.curve ?? [], days = b.days ?? [], i = seen("book", v.length), up = b.equity / b.capital - 1;
+  return [el("header", { class: "money", key: "money" }, el("p", { class: "dim" }, i === null ? "Paper money" : `Paper money on ${when(days[i])}`), el("b", {}, money(i === null ? b.equity : v[i] * b.capital)),
+    el("p", { class: "read" }, i === null ? [signed(up, `${pct(up, true)} in all`), signed(b.day, `${pct(b.day, true)} today`), el("span", { class: "dim" }, b.drawdown < -0.0005 ? `${pct(-b.drawdown)} below its top` : "at its top")] : signed(v[i] - 1, `${pct(v[i] - 1, true)} since the start`))),
+  v.length > 1 ? curves("book", [{ v, area: true }], { height: 150, marks: [{ y: 1 }], label: "Value of the paper money", axis: [`${when(days[0])}: ${money(v[0] * b.capital)}`, "Today"] }) : el("p", { class: "dim" }, "Its curve starts tomorrow.")];
+}
+
+function live(s) {
+  const p = s.paper, years = (p.days ?? 0) / 365.25, v = p.curve ?? [], n = v.length - 1, want = ok(p.promised) ? v.map((_, i) => 1 + (p.promised * years * i) / Math.max(1, n)) : [], id = `live-${s.id}`, i = seen(id, v.length), sick = gone(s), wait = Math.round((p.need ?? 0) / 30);
+  return [
+    part("On paper", el("p", {}, `${STATE[p.state] ?? "Nothing to say yet"}. ${ok(p.promised) ? `${many(p.days, "day")}, ${pct(p.live, true)} a year. The backtest promised ${pct(p.promised, true)}.` : ""}`)),
+    n > 0 ? el("div", {}, curves(id, [{ v }, ...(want.length ? [{ v: want, tone: "off" }] : [])], { height: 84, label: `${s.name} on paper` }), el("p", { class: "keys" }, key("now", `${i === null ? "On paper" : when(between(p.began, p.last, i / n))} ${pct(v[i ?? n] - 1, true)}`), want.length ? key("off", `Promised ${pct(want[i ?? n] - 1, true)}`) : null)) : null,
+    ok(p.promised) && ok(p.score) && p.state !== "stopped" ? el("div", {}, meter("Signs that the edge is gone", p.score.toFixed(1), (0.8 * p.score) / p.alarm, { of: `of ${p.alarm}`, mark: 0.8, tone: sick ? "bad" : p.score > 0.75 * p.alarm ? "warn" : "now" }), !sick && wait ? el("p", { class: "m-axis" }, `A dead edge would take about ${wait > 24 ? `${Math.round(wait / 12)} years` : many(wait, "month")} to show.`) : null) : null,
+  ];
+}
+function luck(s) {
+  if (!ok(s.sharpe)) return null;
+  const chance = Math.max(0, s.hurdle ?? 0), top = Math.max(chance, s.sharpe, 0.5) * 1.05, rest = left(s);
+  return el("div", { key: "luck" }, meter("Sharpe", num(s.sharpe), s.sharpe / top, { mark: chance ? chance / top : undefined, tone: rest > 0 ? "now" : "warn" }),
+    el("p", { class: "m-axis" }, `${chance ? `The mark is luck: the best of ${s.trials ?? "all"} worthless tries would show ${num(chance)}.` : "It was the first try, so nothing is taken off for luck."}${ok(s.low) && ok(s.high) ? ` The true one lies between ${num(s.low)} and ${num(s.high)}, 9 times in 10.` : ""}`));
+}
+function unfolded(s) {
+  const v = s.equity ?? [], hold = s.bench ?? [], n = v.length - 1, id = `case-${s.id}`, i = seen(id, v.length), same = (l) => l[Math.round(((i ?? n) / n) * (l.length - 1))], paper = s.paper ? live(s) : null, first = !!s.paper?.look;
+  return [s.idea ? el("p", { class: "dim" }, s.idea) : null, first ? paper : null,
+    n > 0 ? part("Backtest", curves(id, [{ v }, ...(hold.length > 1 ? [{ v: hold, tone: "off" }] : [])], { height: 110, label: `Backtest of ${s.name}`, axis: [when(s.from, true), i === null ? "" : when(between(s.from, s.to, i / n), true), when(s.to, true)] }),
+      el("p", { class: "keys" }, key("now", `100 became ${Math.round(100 * v[i ?? n])}`), hold.length > 1 ? key("off", `just holding ${Math.round(100 * same(hold))}`) : null)) : el("p", { class: "dim" }, "No backtest curve was kept for it."),
+    luck(s), list("Why this verdict", s.why), s.kind === "real" ? null : list("What speaks for it", s.good), s.change ? part(s.kind === "real" ? "What comes next" : "What would change it", el("p", {}, s.change)) : null, first ? null : paper,
+    part("In numbers", facts(ok(s.cagr) ? ["A year", pct(s.cagr, true)] : null, ok(s.dd) ? ["Worst fall", pct(s.dd)] : null, ...(!s.brief && ok(s.sharpe) ? [["Sharpe without costs", num(s.before)], ["Sharpe with costs doubled", num(s.double)], ["Sharpe one bar late", num(s.late)]] : []), !s.brief && ok(s.capacity) ? ["Halves with a capital of", money(s.capacity)] : null)),
+    s.brief ? el("p", { class: "dim" }, "The rest is in its verdict file. Ask an agent for it.") : null];
+}
+function strategy(s) {
+  const [word, tone] = verdict(s), rest = left(s);
+  return row({ key: s.id, title: s.name || s.id, sub: ok(rest) ? `Sharpe ${num(rest, true)} after luck` : null, end: el("span", { class: "deal" }, spark(s.equity), el("span", { class: "verdict", "data-tone": tone ?? "" }, word)), open: () => unfolded(s) });
+}
+function strategies(d) {
+  const alive = d.strategies.filter((s) => !s.killed), paper = alive.filter((s) => s.paper && !s.paper.stopped), rest = alive.filter((s) => !paper.includes(s));
+  return [summit(d), notices(d), paper.length ? group("On paper, at real prices", {}, paper.map(strategy)) : null, rest.length ? group("Only backtested", { foot: d.more ? `${d.more} more aren't shown.` : null }, rest.map(strategy)) : null];
+}
+function positions(d) {
+  const b = d.book;
+  if (!b) return [title("Nothing is on paper", "Positions and risk limits show up here."), ask("Put the strategy that holds up best on paper.")];
+  const use = b.limits.slice().sort((x, y) => y.is / y.most - x.is / x.most)[0], widest = Math.max(...b.positions.map((p) => Math.abs(p.share ?? 0)), 0.01), over = b.limits.filter((l) => l.is > l.most);
+  return [title(over.length > 1 ? `${over.length} risk limits are broken` : over.length ? `${use.name} is over its limit` : use?.level === "near" ? `All limits hold, ${use.name.toLowerCase()} is close` : "All risk limits hold"),
+    b.limits.length ? card(b.limits.map((l) => meter(l.name, pct(l.is), (0.8 * l.is) / l.most, { of: `of ${pct(l.most).replace(".0%", "%")}`, mark: 0.8, tone: l.is > l.most ? "bad" : l.level === "near" ? "warn" : "now" }))) : null,
+    b.positions.length ? group("Positions", { end: "Short left, long right", foot: b.more ? `${many(b.more, "smaller one")} not shown.` : null }, b.positions.map((p) => {
+      const w = (Math.abs(p.share ?? 0) / widest) * 50, short = p.worth < 0;
+      return row({ key: p.symbol, lead: el("span", { class: "sym", title: p.symbol }, p.symbol), title: el("span", { class: "side", role: "img", "aria-label": short ? "short" : "long" }, el("i", { "data-tone": short ? "off" : "now", style: { left: `${short ? 50 - w : 50}%`, width: `${w}%` } })), end: el("span", { class: "gain" }, pct(Math.abs(p.share)), el("small", {}, signed(p.profit, money(p.profit, true)))),
+        open: () => facts(["Position", `${p.symbol}, ${short ? "short" : "long"}`], ["Worth", money(Math.abs(p.worth))], ["Profit", money(p.profit, true)], ["Price", ok(p.price) ? p.price.toLocaleString("en-US", { maximumSignificantDigits: 6 }) : "?"], ["Held by", (p.who ?? []).join(", ")]) });
+    })) : group("Positions", {}, row({ title: "None is open right now", key: "none" }))];
+}
+function graveyard(d) {
+  if (!d.graves.length) return title("No idea has been buried yet", "Ideas that fail go here with the reason, so that nobody tries them twice.");
+  return [title(`${many(d.buried, "idea")} died here`, `Out of ${many(d.tries, "try", "tries")}. Agents look here before they test something like it.`),
+    group(null, { key: "graves", foot: d.buried > d.graves.length ? `${many(d.buried - d.graves.length, "older one")} not shown.` : null }, d.graves.map((g, i) => row({ key: `g${i}-${g.at}-${g.name}`, title: g.name, sub: g.why, end: el("small", {}, when(g.at, true)) })))];
+}
+
+function empty(d, status) {
+  if (!d) return [title("The desk couldn't be read", status.text, "It tries again in 5 minutes."), ask("Find out why Quant Desk can't look.")];
+  if (!d.empty) return null;
+  return [title("Is it a real edge, or just luck?", "What holds up is then traded with pretend money at real prices."), group("Ask an agent", {}, row({ title: "Is it worth buying bitcoin after three red days? Test it honestly." }), row({ title: "Here is my backtest. Try to break it." }))];
+}
+function glance(d, status) {
+  if (!d) return small("bad", status.text);
+  if (d.empty) return small(null, "No idea has been judged yet");
+  const s = d.strategies?.find((x) => x.id === d.latest), b = d.book, note = d.notes?.[0], line = b ? b.curve : s?.equity, up = b ? b.equity / b.capital - 1 : 0;
+  const main = b ? `Paper ${money(b.equity)}, ${pct(up, true)}` : s ? `${s.name}: ${s.killed ? "killed" : verdict(s)[0].toLowerCase()}` : `${many(d.tries, "try", "tries")}, nothing judged yet`;
+  return small(line?.length > 1 ? spark(line) : note?.level, main, note ? stop(note.text.split(". ")[0]) : b && s ? `${s.name}: ${s.killed ? "killed" : verdict(s)[0].toLowerCase()}` : s?.why?.[0]);
+}
+const worst = (l) => (l.some((x) => x.level === "bad") ? "bad" : "warn");
+const app = start({ empty, glance, views: [
+  { id: "strategies", name: "Strategies", draw: strategies, badge: (d) => { const l = [...(d?.notes ?? []), ...(d?.problems ?? [])]; return l.length ? { tone: worst(l) } : null; } },
+  { id: "positions", name: "Positions", draw: positions, badge: (d) => (d?.book?.limits.some((l) => l.is > l.most) ? { tone: "bad" } : null) },
+  { id: "graves", name: "Graveyard", draw: graveyard }] });
 </script>
+</body>
+</html>

@@ -8,13 +8,13 @@ def dataset_id(path):
     return short_id(path_key(path))
 
 
-def save_dataset(path, file, level, issues, tables, fresh_hours=None):
-    """Registers a file, or updates it. The dashboard then checks it again now and then."""
+def save_dataset(path, file, level, issues, tables, fresh_hours=None, columns=()):
+    """Registers a file, or updates it. `columns`: its x-ray (film.py). The dashboard then checks it again now and then."""
     root, key = data_dir(), dataset_id(path)
     old = read_json(root / "datasets" / f"{key}.json", {}) or {}
     write_json(root / "datasets" / f"{key}.json", {
         "id": key, "name": plain(Path(path).name, 60), "path": str(Path(path).resolve()), "sha256": file["sha256"], "bytes": file["bytes"], "mtime": file["mtime"],
-        "level": level, "issues": issues[:8], "tables": tables[:12], "added": old.get("added", now()), "looked": now(),
+        "level": level, "issues": issues[:16], "columns": list(columns), "tables": tables[:12], "added": old.get("added", now()), "looked": now(),
         "fresh_hours": fresh_hours if fresh_hours is not None else old.get("fresh_hours")})
     return key
 

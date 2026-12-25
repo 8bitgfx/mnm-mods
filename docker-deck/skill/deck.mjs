@@ -21,7 +21,6 @@ const HELP = `Docker Deck: node deck.mjs <command> [options]     --json for data
   room                                   what takes space and what is safe to remove
   doctor                                 is Docker itself well
   clean [--all]                          removes MnM's own sandboxes and services past their time (--all: every one)
-  demo on | off                          example data in the panel
 
 Exit codes: 0 fine, 1 a problem was found or the command failed, 2 wrong use, 3 Docker isn't there. lab gives the command's own code, 124 for too slow, 137 for out of memory.`;
 const MORE = {
@@ -141,14 +140,13 @@ const COMMANDS = {
   },
   async room() {
     const { room } = await import("./lib/room.mjs"), r = await room(), safe = r.parts.filter((p) => p.verdict === "safe"), sum = safe.reduce((a, p) => a + p.bytes, 0), W = { safe: "safe to remove", ask: "ask the user  ", keep: "keep          ", never: "never by you  " };
-    return { ok: true, verdict: sum > 1e6 ? `${size(sum)} can go safely` : "Nothing big can go without asking the user", evidence: [...r.parts.filter((p) => p.count).map((p) => `${W[p.verdict]}  ${size(p.bytes).padStart(7)}  ${p.count} ${p.what.toLowerCase()}. ${p.why}${p.command ? `  [${p.command}]` : ""}`), "Biggest images, counting only what no other image shares:", ...r.images.slice(0, 6).map((i) => `  ${size(i.own).padStart(7)}  ${i.name}${i.used ? ", in use" : ""}`), "Biggest volumes:", ...r.volumes.slice(0, 5).map((v) => `  ${size(v.bytes).padStart(7)}  ${v.name}${v.used ? ", in use" : ", no container uses it now, which doesn't mean it is worthless"}`), ...(process.platform === "win32" ? ["The disk image on Windows doesn't shrink by itself when things are removed; Docker reuses the room"] : [])], next: "The user can press \"Remove old leftovers\" in the panel for what is safe. Show them the rest and let them choose", data: r };
+    return { ok: true, verdict: sum > 1e6 ? `${size(sum)} can go safely` : "Nothing big can go without asking the user", evidence: [...r.parts.filter((p) => p.count).map((p) => `${W[p.verdict]}  ${size(p.bytes).padStart(7)}  ${p.count} ${p.what.toLowerCase()}. ${p.why}${p.command ? `  [${p.command}]` : ""}`), "Biggest images, counting only what no other image shares:", ...r.images.slice(0, 6).map((i) => `  ${size(i.own).padStart(7)}  ${i.name}${i.used ? ", in use" : ""}`), "Biggest volumes:", ...r.volumes.slice(0, 5).map((v) => `  ${size(v.bytes).padStart(7)}  ${v.name}${v.used ? ", in use" : ", no container uses it now, which doesn't mean it is worthless"}`), ...(process.platform === "win32" ? ["The disk image on Windows doesn't shrink by itself when things are removed; Docker reuses the room"] : [])], next: "The user can press \"Free up\" in the panel for what is safe (it shows from 1 GB). Show them the rest and let them choose", data: r };
   },
   async doctor() {
     const { doctor } = await import("./lib/doctor.mjs"), r = await doctor(), bad = r.checks.filter((c) => c.level === "bad"), warn = r.checks.filter((c) => c.level === "warn");
     return { ok: !bad.length, verdict: bad[0]?.what ?? (warn.length ? `Docker works, with ${warn.length} to look at` : "Docker is well"), evidence: findings(r.checks.map((c) => ({ ...c, id: "" }))), next: bad[0]?.fix ?? "", data: r, exit: bad.length ? 3 : 0 };
   },
   async clean() { const { sweep } = await import("./lib/own.mjs"), r = await sweep({ all: o.all }); return { ok: true, verdict: r.gone ? `Removed ${r.gone}: ${r.names.join(", ")}` : "Nothing of MnM's to remove", evidence: r.left.length ? [`Still open: ${r.left.map((c) => c.name).join(", ")}`] : [], next: "", data: r }; },
-  async demo() { const { setDemo } = await import("./lib/demo.mjs"); if (!["on", "off"].includes(words[0])) throw new Trouble("demo on or demo off", "", 2); setDemo(words[0] === "on", Date.now()); return { ok: true, verdict: words[0] === "on" ? "The panel shows example data from its next look, for two hours at most" : "The panel shows the real containers again", evidence: [], next: "", data: {} }; },
 };
 if (o.help || !what) { console.log(MORE[what] ?? HELP); process.exit(what || o.help ? 0 : 2); }
 let r;

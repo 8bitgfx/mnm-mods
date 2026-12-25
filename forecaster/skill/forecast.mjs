@@ -24,10 +24,9 @@ const number = (x, what, lo = -Infinity, hi = Infinity) => { const n = Number(x)
 const short = (x) => (x === null || x === undefined ? "-" : Math.abs(x) >= 1e6 || (x && Math.abs(x) < 0.001) ? x.toExponential(2) : Number(x.toPrecision(4)).toLocaleString("en-US", { maximumFractionDigits: 6 }));
 const cut = (t, n) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
-let demo = false;
-const open = () => { const { entries, torn } = load(bookFile(demo)); return { entries, torn, check: verify(entries), ...state(entries) }; };
+const open = () => { const { entries, torn } = load(bookFile()); return { entries, torn, check: verify(entries), ...state(entries) }; };
 const find = (b, id) => b.questions.get(String(need(id, "Which question? Give its number, such as Q3")).toUpperCase()) ?? (() => { throw new Stop(`There is no question ${text(id, 20, "The number")}. "list" shows all`); })();
-const change = (make) => { if (demo) throw new Stop("The demo can't be changed. Leave --demo out to write in the real book"); return append(make); };
+const change = (make) => append(make);
 const hidden = (b, q) => Boolean(openRound(b, q));
 const said = (q) => `${q.id} ${q.text}`;
 const splitLast = (x, sep) => { const at = x.lastIndexOf(sep); return at < 0 ? [x.trim(), ""] : [x.slice(0, at).trim(), x.slice(at + sep.length).trim()]; };
@@ -341,18 +340,9 @@ const commands = {
   verify: {
     use: "verify [--head <hash you kept>]   Was anything changed after it was written? Exit 4: yes", options: { head: S },
     run(o) {
-      const { entries, torn } = load(bookFile(demo)), r = verify(entries, o.head);
-      if (!r.ok) throw new Stop(`The book was altered:\n${r.problems.map((p) => `- line ${p.line}: ${p.why}`).join("\n")}\nNext: get ${bookFile(demo)} back from a backup. Scores aren't given until then.`, ALTERED, r);
+      const { entries, torn } = load(bookFile()), r = verify(entries, o.head);
+      if (!r.ok) throw new Stop(`The book was altered:\n${r.problems.map((p) => `- line ${p.line}: ${p.why}`).join("\n")}\nNext: get ${bookFile()} back from a backup. Scores aren't given until then.`, ALTERED, r);
       return { text: `Nothing was changed: ${r.count} entries follow each other${o.head ? ", and the hash you kept is in it" : ""}.${torn ? " The last line was never finished and doesn't count." : ""}\nHead: ${r.head}\nThis can't show a book rewritten from the start. ${o.head ? "" : "For that keep the head somewhere else, such as in a commit or a message, and check it later with --head."}`, data: { ...r, head: r.head === START ? null : r.head } };
-    },
-  },
-  demo: {
-    use: "demo load | demo remove   Example data on the dashboard, in a book of its own", options: {},
-    async run(o, [what]) {
-      const d = await import("./lib/demo.mjs");
-      if (what === "load") { const n = d.loadDemo(Date.now()); return { text: `The demo is on the dashboard: ${n} made-up entries. Your own book isn't touched.`, data: { entries: n }, next: "look with --demo, such as: forecast.mjs score --demo" }; }
-      if (what === "remove") { d.removeDemo(); return { text: "The demo is gone.", data: {} }; }
-      throw new Stop(commands.demo.use);
     },
   },
 };
@@ -379,7 +369,7 @@ function trim(d) {
 }
 const EXAMPLE = { title: "Ship now or test one more week", unit: "k USD", options: ["Ship now", "Test a week"], outcomes: [{ name: "No serious bug", p: 0.8 }, { name: "Serious bug", p: 0.2 }], payoff: { "Ship now": { "No serious bug": 100, "Serious bug": -150 }, "Test a week": { "No serious bug": 80, "Serious bug": 40 } }, range: { "Serious bug": [0.05, 0.35] }, info: [{ name: "One day of load tests", cost: 3, signals: { fails: { "No serious bug": 0.1, "Serious bug": 0.7 }, passes: { "No serious bug": 0.9, "Serious bug": 0.3 } } }] };
 
-const HELP = `The forecast book. Every command: --json for data, --demo to read the example book.
+const HELP = `The forecast book. Every command: --json for data.
 Exit codes: 0 done, 1 used wrongly, 2 not enough yet for a verdict, 3 sent back or contradictory, 4 the book was altered.
 
 ${Object.values(commands).map((c) => `  ${c.use}`).join("\n")}`;
@@ -392,9 +382,8 @@ async function main(argv) {
   try {
     // "--p -1" would read as an option, so what follows an option that takes a value is glued to it.
     const glued = []; for (let i = 0; i < rest.length; i++) { const k = /^--([a-z-]+)$/.exec(rest[i])?.[1]; if (k && c.options[k]?.type === "string" && i + 1 < rest.length) glued.push(`${rest[i]}=${rest[++i]}`); else glued.push(rest[i]); }
-    const { values, positionals } = parseArgs({ args: glued, allowPositionals: true, options: { ...c.options, json: B, demo: B, help: { type: "boolean", short: "h" } } });
+    const { values, positionals } = parseArgs({ args: glued, allowPositionals: true, options: { ...c.options, json: B, help: { type: "boolean", short: "h" } } });
     if (values.help) { console.log(c.use); return; }
-    demo = Boolean(values.demo);
     const r = await c.run(values, positionals);
     out({ text: r.text, next: r.next, data: r.data }, r.code ?? OK);
   } catch (e) {

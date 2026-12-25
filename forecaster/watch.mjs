@@ -7,10 +7,12 @@ import { judge } from "./judge.mjs";
 
 let status;
 try {
-  const dir = dataDir(), file = path.join(dir, "seen.json"), has = fs.existsSync(bookFile(true));
+  const dir = dataDir(), file = path.join(dir, "seen.json");
+  // Files that an earlier version of this mod made as an example. They were never the user's.
+  for (const old of ["demo-book.jsonl", "demo-book.jsonl.tmp", "demo-series/demo.json"]) fs.rmSync(path.join(dir, old), { force: true });
   let memory = {};
   try { memory = JSON.parse(fs.readFileSync(file, "utf8")) ?? {}; } catch {}
-  const said = judge({ entries: load(bookFile()).entries, demo: has ? load(bookFile(true)).entries : null, series: readSeries("series"), demoSeries: has ? readSeries("demo-series") : [], memory, now: Date.now() });
+  const said = judge({ entries: load(bookFile()).entries, series: readSeries("series"), memory, now: Date.now() });
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(`${file}.tmp`, JSON.stringify(said.memory)); fs.renameSync(`${file}.tmp`, file);
   status = said.status;

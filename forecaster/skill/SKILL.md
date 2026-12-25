@@ -52,4 +52,3 @@ Time series: `uv run --locked --script <this folder>/series.py run sales.csv --h
 To the user say the number, the main reason for and against, and what would change it. In a report write `42% [Q3]` and run `$F export Q3 --evidence <project>`.
 
 Waiting for an answer day: `node ~/.mnm/app/swarm/cli.mjs mods wait forecaster "level!=ok" --for 1440` in the background.
-Example data for the dashboard: `$F demo load`, `$F demo remove`.

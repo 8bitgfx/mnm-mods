@@ -2,7 +2,6 @@
 import fs from "node:fs";
 import { awakeSays, hold } from "./awake.mjs";
 import * as cloud from "./skill/lib/cloud.mjs";
-import { demo } from "./skill/lib/demo.mjs";
 import { experimentRows, status, sweepRows } from "./skill/lib/gather.mjs";
 import { judge as judgeGpu } from "./skill/lib/gpujudge.mjs";
 import { jobs as listed, lookAll } from "./skill/lib/jobs.mjs";
@@ -34,6 +33,6 @@ const on = !!read(at("settings.json"), {}).awake, running = jobs.filter((j) => j
 const held = on && running ? await hold().catch((e) => ({ error: e.message })) : {};
 const said = status({ jobs, gpu, leases: gpu?.leases, rows, sweeps, cloud: clouds, awake: awakeSays({ on, jobs: running, ...held }) });
 if (trouble.length) Object.assign(said, { level: said.level === "bad" ? "bad" : "warn", text: `The lab couldn't look at ${trouble[0]}. ${said.text}`.slice(0, 200) });
-// Beside the real data and never in it, so an agent that waits for a job can't be fooled by an example.
-if (fs.existsSync(at("demo.json"))) said.data.demo = demo(now);
+said.data.trouble = trouble;
+fs.rmSync(at("demo.json"), { force: true }); // the example data of version 1.0.0 was switched on by this file
 console.log(JSON.stringify(said));

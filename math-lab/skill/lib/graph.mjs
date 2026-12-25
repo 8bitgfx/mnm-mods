@@ -95,36 +95,3 @@ export function why(n) {
   const does = { open: "nothing backs it yet", assumed: "it is only assumed", tested: "it is only tested" }[n.state];
   return `${does}, ${n.above ? `${n.above} other${n.above === 1 ? " rests" : "s rest"} on it` : "nothing rests on it"}${n.alone ? ", and it is the last weak spot under the goal" : ""}${n.ready ? "" : ", but what it needs isn't settled either"}`;
 }
-
-/**
- * Rows for a drawing: what needs nothing is at the bottom, each lemma above all it needs, few crossings.
- * A name such as "A>B" is no lemma but a place in a row that the line from A down to B passes through, so that lines don't run behind boxes.
- */
-export function layers(map) {
-  const depth = {}, deep = (id, way = []) => (depth[id] ??= way.includes(id) ? 0 : Math.max(-1, ...(map[id].needs ?? []).filter((n) => map[n]).map((n) => deep(n, [...way, id]))) + 1);
-  const ids = Object.keys(map).sort(), rows = [], up = {}, down = {};
-  ids.forEach((id) => deep(id));
-  const put = (key, y) => { (rows[y] ??= []).push(key); up[`${y} ${key}`] = []; down[`${y} ${key}`] = []; };
-  for (const id of ids) put(id, depth[id]);
-  for (let y = 0; y < rows.length; y++) rows[y] ??= []; // only a file with a circle in it leaves a row empty
-  for (const id of ids) for (const n of map[id].needs ?? []) {
-    if (!map[n] || depth[n] >= depth[id]) continue;
-    let last = `${depth[n]} ${n}`;
-    for (let y = depth[n] + 1; y <= depth[id]; y++) { const name = y === depth[id] ? id : `${id}>${n}`; if (y < depth[id]) put(name, y); up[last].push(`${y} ${name}`); down[`${y} ${name}`].push(last); last = `${y} ${name}`; }
-  }
-  const place = {}, number = () => rows.forEach((r, y) => r.forEach((k, i) => { place[`${y} ${k}`] = (i + 0.5) / r.length; }));
-  const crossings = () => { let n = 0; for (let y = 1; y < rows.length; y++) { const e = rows[y].flatMap((k) => down[`${y} ${k}`].map((d) => [place[`${y} ${k}`], place[d]])); for (let i = 0; i < e.length; i++) for (let j = 0; j < i; j++) if ((e[i][0] - e[j][0]) * (e[i][1] - e[j][1]) < 0) n++; } return n; };
-  number();
-  let best = null;
-  for (let sweep = 0; sweep < 12; sweep++) {
-    const near = sweep % 2 ? up : down, order = sweep % 2 ? [...rows.keys()].reverse() : [...rows.keys()];
-    for (const y of order) {
-      const mid = Object.fromEntries(rows[y].map((k) => { const to = near[`${y} ${k}`]; return [k, to.length ? to.reduce((s, t) => s + place[t], 0) / to.length : place[`${y} ${k}`]]; }));
-      rows[y].sort((a, b) => mid[a] - mid[b] || (a < b ? -1 : 1));
-      number();
-    }
-    const n = crossings();
-    if (!best || n < best.n) best = { n, rows: rows.map((r) => [...r]) };
-  }
-  return best?.rows ?? [];
-}

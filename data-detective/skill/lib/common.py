@@ -9,10 +9,9 @@ class Trouble(Exception):
     """Something the caller can fix. Shown as one line, without a trace."""
 
 
-def data_dir(demo=False):
+def data_dir():
     home = Path(os.environ.get("MNM_HOME") or Path.home() / ".mnm")
-    base = Path(os.environ.get("MNM_MOD_DATA") or home / "mods-data" / "data-detective")
-    return base / "demo" if demo or os.environ.get("DD_DEMO") else base
+    return Path(os.environ.get("MNM_MOD_DATA") or home / "mods-data" / "data-detective")
 
 
 def plain(value, most=60):

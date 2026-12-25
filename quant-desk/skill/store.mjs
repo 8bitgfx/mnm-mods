@@ -1,4 +1,4 @@
-// The data folder of Quant Desk, shared by the paper book, the watch and the demo; and reading prices, never sending an order.
+// The data folder of Quant Desk, shared by the paper book and the watch; and reading prices, never sending an order.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

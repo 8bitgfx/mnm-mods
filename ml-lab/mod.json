@@ -2,17 +2,17 @@
   "id": "ml-lab",
   "name": "ML Lab",
   "about": "Train models: watched jobs, GPU leases, experiment ledger, honest seed comparisons, training doctor, leak checks, sweeps, cloud costs. It stops nothing by itself.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "watch": { "run": "node watch.mjs", "every": 60 },
   "panel": "panel.html",
+  "app": true,
+  "icon": "icon.svg",
   "skill": "skill",
   "actions": [
     { "id": "stop-idle", "label": "Stop idle pods", "run": "node act.mjs stop-idle", "confirm": "Stop the RunPod pods whose GPU did nothing for half an hour? Only files on a mounted volume, usually /workspace, stay." },
     { "id": "stop-all", "label": "Stop all machines", "run": "node act.mjs stop-all", "confirm": "Stop all pods and Colab sessions? Work in progress ends. Only files on a mounted volume, usually /workspace, stay. A stopped volume still costs." },
     { "id": "awake-on", "label": "Stay awake during jobs", "run": "node act.mjs awake-on" },
-    { "id": "awake-off", "label": "Allow sleep again", "run": "node act.mjs awake-off" },
-    { "id": "demo-on", "label": "Load the demo", "run": "node act.mjs demo-on" },
-    { "id": "demo-off", "label": "Remove the demo", "run": "node act.mjs demo-off" }
+    { "id": "awake-off", "label": "Allow sleep again", "run": "node act.mjs awake-off" }
   ],
   "needs": [
     { "cli": "uv", "why": "Runs the leak checks and sweeps, with their Python packages kept apart", "url": "https://docs.astral.sh/uv/", "install": "winget install astral-sh.uv", "optional": true },

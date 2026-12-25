@@ -1,197 +1,407 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <style>
-  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --fill: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --a: #2f6fde; --b: #c2571a; --c: #7b4fc9; }
-  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --fill: rgb(255 255 255 / 0.06); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --a: #72a7ff; --b: #ff9f66; --c: #b99bff; }
-  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
-  p, h2, h3 { margin: 0; overflow-wrap: anywhere; }
-  .top { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; }
-  .top i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--dim)); }
-  .note { margin-top: 4px; color: var(--tone, var(--dim)); }
-  .small { font-size: 13px; color: var(--dim); }
-  .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; padding: 8px 12px; border-radius: 9px; background: var(--fill); font-size: 13px; }
-  button { font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
-  button:hover { background: var(--fill); }
-  button:focus-visible, summary:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
-  nav { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-  nav button { flex: none; border: 0; border-radius: 7px 7px 0 0; padding: 7px 10px; font-size: 14px; color: var(--dim); }
-  nav button[aria-selected="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--ink); }
-  h2 { margin-top: 20px; font-size: 14px; font-weight: 600; }
-  .list > * { padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .list > *:last-child { border-bottom: 0; }
-  .q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
-  .big { text-align: right; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
-  .big span { display: block; font-size: 13px; font-weight: 400; color: var(--dim); }
-  .wide { grid-column: 1 / -1; }
-  .tag { color: var(--tone, var(--dim)); font-weight: 600; }
-  .people { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
-  .people i, .key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--c); }
-  .key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 13px; color: var(--dim); }
-  details { font-size: 13px; color: var(--dim); }
-  summary { cursor: pointer; width: fit-content; }
-  svg { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
-  svg text { font: 11px -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; fill: var(--dim); font-variant-numeric: tabular-nums; }
-  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px 28px; }
-  .pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .pick button[aria-pressed="true"] { background: var(--fill); font-weight: 600; border-color: var(--dim); }
-  .board > div { display: grid; grid-template-columns: minmax(80px, 1.1fr) minmax(90px, 1.7fr) auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-  .board svg { margin: 0; }
-  .board .small { grid-column: 1 / -1; }
-  .bars { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
-  .bars .small { text-align: right; }
-  .bars + .small, .note b { color: var(--ink); }
-  .bars + .small { margin-top: 8px; }
-  .empty { padding: 14px 0; color: var(--dim); }
-  footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
-  @media (max-width: 480px) { nav button { padding: 7px; font-size: 13px; } .board > div { grid-template-columns: minmax(0, 1fr) auto; } .board svg { grid-column: 1 / -1; grid-row: 2; max-width: 280px; } }
+/* kit:css */
+/* MnM's own look: the colours, type, lists and controls of its panel (swarm/panel/src/mnm.css there). A pack brings its layout and its drawing, never a theme.
+   Each colour means one thing: accent is a link or what is picked or going on, done is proven, fail is broken, wait is waiting or not sure. Four sizes of text: 26, 17, 15 and 13. */
+:root {
+  color-scheme: light;
+  --m-bg: #f5f5f7; --m-text: #1d1d1f; --m-card: #fff; --m-on: #fff;
+  --m-accent: #0071e3; --m-on-accent: #fff; --m-done: #11804f; --m-fail: #c8321f; --m-wait: #a35f00;
+  --m-r: 12px; --m-r-in: 10px; --m-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --m-bg: #141416; --m-text: #f5f5f7; --m-card: color-mix(in srgb, var(--m-bg) 92%, #fff); --m-on: color-mix(in srgb, var(--m-bg) 80%, #fff);
+  --m-accent: #2997ff; --m-on-accent: #001226; --m-done: #46c98b; --m-fail: #ff7f6e; --m-wait: #f2b54a;
+}
+body {
+  --m-fill: color-mix(in srgb, var(--m-text) 7%, transparent); --m-line: color-mix(in srgb, var(--m-text) 12%, transparent); --m-dim: color-mix(in srgb, var(--m-text) 62%, var(--m-bg)); --m-quiet: color-mix(in srgb, var(--m-text) 28%, var(--m-card));
+  --tone: var(--m-dim); margin: 0; color: var(--m-text); font: 15px/1.4 -apple-system, "SF Pro Text", "Segoe UI Variable Text", system-ui, sans-serif; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+html { margin: 0; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; user-select: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+button:active:not(:disabled) { opacity: 0.7; }
+:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+[data-tone="ok"] { --tone: var(--m-done); } [data-tone="warn"] { --tone: var(--m-wait); } [data-tone="bad"] { --tone: var(--m-fail); } [data-tone="now"] { --tone: var(--m-accent); } [data-tone="off"] { --tone: var(--m-quiet); } [data-tone="text"] { --tone: var(--m-text); }
+.dim { color: var(--m-dim); } .toned { color: var(--tone); } .num { font-variant-numeric: tabular-nums; }
+code { font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+/* Where things are. In full view only the open tab scrolls. */
+body[data-view="full"] { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+body[data-view="full"] > .k-head, body[data-view="full"] > .k-tabs { flex: none; }
+body[data-view="full"] > .k-stage { flex: 1; min-height: 0; display: grid; }
+body[data-view="full"] .k-view, body[data-view="full"] > .k-alone { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--m-line) transparent; scrollbar-gutter: stable; }
+body[data-view="full"] > .k-alone { flex: 1; }
+body[data-alone] > .k-head, body[data-alone] > .k-tabs, body[data-alone] > .k-stage, body:not([data-alone]) > .k-alone { display: none !important; }
+.k-view { min-width: 0; outline: none; }
+.k-head { padding: 4px 16px 12px; }
+.k-view, body:not([data-view="small"]) > .k-alone { padding: 8px 16px 32px; box-sizing: border-box; }
+body[data-view="small"] > .k-alone { padding: 12px 16px; }
+
+/* The tabs: MnM's segmented control. */
+.k-tabs { display: flex; gap: 2px; margin: 4px 16px 8px; padding: 2px; border-radius: var(--m-r); background: var(--m-fill); overflow-x: auto; scrollbar-width: none; }
+.k-tabs > button { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--m-r-in); background: none; color: var(--m-dim); font-size: 14px; font-weight: 550; white-space: nowrap; transition: color 0.2s; }
+.k-tabs > [aria-selected="true"] { background: var(--m-on); color: var(--m-text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.k-tabs > button:focus-visible { outline-offset: -2px; }
+.k-badge { min-width: 8px; height: 8px; border-radius: 4px; background: var(--tone); }
+.k-badge:not(:empty) { height: auto; background: none; color: var(--tone); font-variant-numeric: tabular-nums; }
+
+/* title() */
+.m-top { padding: 8px 0 16px; }
+.m-top h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.m-top p { margin-top: 4px; color: var(--m-dim); text-wrap: pretty; }
+.m-top + .m-part { margin-top: 0; }
+/* group(): a name above a rounded list. row() goes in it. */
+.m-part { margin-top: 24px; }
+.m-part > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 16px 8px; color: var(--m-dim); font-size: 14px; }
+.m-part > header h2 { font: inherit; font-weight: 600; }
+.m-part > header > span { font-variant-numeric: tabular-nums; }
+.m-part > footer { margin: 8px 16px 0; color: var(--m-dim); font-size: 13px; }
+.m-list, .m-card { border-radius: var(--m-r); background: var(--m-card); overflow: hidden; }
+.m-card { padding: 16px; }
+.m-part + .m-card { margin-top: 12px; }
+.m-card + .m-card, .m-card + .m-list, .m-list + .m-card, .m-list + .m-list { margin-top: 12px; }
+.m-list > * { position: relative; }
+.m-list > * + *::before { content: ""; position: absolute; z-index: 1; top: 0; right: 0; left: 16px; height: 1px; background: var(--m-line); }
+.m-row { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; background: none; text-align: left; }
+.m-row:is(button):focus-visible { outline-offset: -2px; border-radius: var(--m-r); }
+.m-row > .grow { flex: 1; min-width: 0; }
+.m-row small { display: block; font-size: 14px; color: var(--m-dim); }
+.m-row > .end { flex: none; max-width: 50%; text-align: right; font-variant-numeric: tabular-nums; }
+.m-row > .chev { flex: none; width: 16px; height: 16px; color: var(--m-dim); transition: rotate 0.25s var(--m-ease); }
+[aria-expanded="true"] > .chev { rotate: 90deg; }
+.m-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.end > .m-dot { display: block; }
+.m-dot[data-tone="off"] { background: none; box-shadow: inset 0 0 0 1.5px var(--m-dim); }
+.m-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s var(--m-ease), visibility 0.35s; }
+.m-fold[data-open] { grid-template-rows: 1fr; visibility: visible; }
+.m-fold > div { min-height: 0; overflow: hidden; }
+.m-fold > div > .in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 16px 16px; }
+/* ask(): what to say to an agent */
+.m-ask { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--m-r-in); background: var(--m-fill); font-size: 14px; }
+.m-ask > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--m-dim); }
+.m-ask + .m-ask { margin-top: 6px; }
+/* facts(): name and value */
+.m-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 14px; }
+.m-facts dt { color: var(--m-dim); } .m-facts dd { text-align: right; font-variant-numeric: tabular-nums; }
+/* meter(): an amount, with a mark for its limit */
+.m-meter > p { display: flex; justify-content: space-between; gap: 12px; }
+.m-meter b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; } .m-meter b > span { font-weight: 400; color: var(--m-dim); }
+.m-meter > div { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--m-fill); overflow: hidden; }
+.m-meter > div > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--tone); transition: width 0.4s var(--m-ease); }
+.m-meter > div > u { position: absolute; inset: 0 auto 0; width: 2px; margin-left: -1px; background: var(--m-text); }
+.m-meter + .m-meter { margin-top: 16px; }
+/* act(): the only button a screen may need */
+.m-btn { display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--m-fill); font-weight: 550; }
+.m-btn.main { background: var(--m-accent); color: var(--m-on-accent); }
+.m-link { flex: none; min-height: 44px; margin: -8px 0; padding: 8px 0; border: 0; background: none; color: var(--m-accent); }
+/* chart(): straight lines, with what the ends mean below */
+.m-chart { position: relative; display: block; width: 100%; overflow: visible; }
+.m-chart path, .m-chart line { fill: none; stroke: var(--tone); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.m-chart .rule { stroke: var(--m-line); stroke-width: 1; } .m-chart .mark { stroke-width: 1.5; stroke-dasharray: 4 4; }
+.m-chart .area { fill: var(--tone); fill-opacity: 0.12; stroke: none; }
+.m-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--m-dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.m-spark { flex: none; width: 64px; height: 24px; }
+.m-spark path { stroke-width: 1.5; }
+/* The small view beside a job */
+.m-glance { display: flex; align-items: center; gap: 14px; }
+.m-glance > .grow { flex: 1; min-width: 0; } .m-glance > svg { flex: none; }
+.m-glance b { display: block; font-weight: 600; } .m-glance p + p { margin-top: 2px; }
+@media (min-width: 760px) { .m-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; } .m-top + .m-two { margin-top: -24px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* end kit:css */
+  /* A question: its words and a scale on the left, what was said as a big number on the right. */
+  .say { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+  .say.long { font-size: 17px; letter-spacing: 0; }
+  .say.none { color: var(--m-dim); }
+  .asked .m-row { min-height: 84px; padding-block: 12px; } .asked .m-row > .end { width: 90px; } .m-top + .asked > .m-part { margin-top: 0; }
+  .odds { position: relative; display: block; height: 4px; margin: 12px 6px 5px; border-radius: 2px; background: var(--m-line); }
+  .odds > i, .odds > u, .odds > b { position: absolute; top: 50%; translate: 0 -50%; transition: left 0.4s var(--m-ease), width 0.4s var(--m-ease); }
+  .odds > i { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--m-accent) 38%, transparent); }
+  .odds > u { width: 2px; height: 12px; margin-left: -1px; background: var(--m-dim); }
+  .odds > b { width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--m-accent); }
+  .ends { margin-top: 10px; }
+  .said { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; } .said > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .said + .said { margin-top: 6px; }
+  .m-card > * + * { margin-top: 12px; } .m-card > .m-axis { margin-top: 6px; }
+  .square { display: block; width: 100%; max-width: 420px; margin: 0 auto; }
+  .square text { font-size: 13px; fill: var(--m-dim); } .square text.on { fill: var(--m-text); font-weight: 600; }
+  .square path, .square line { fill: none; stroke: var(--m-line); }
+  .span { display: block; width: 116px; height: 24px; } .span line { stroke: var(--m-dim); stroke-width: 2; stroke-linecap: round; } .span .zero { stroke: var(--m-line); stroke-width: 1; }
+  .span circle { fill: var(--tone); }
+  .way { display: flex; justify-content: space-between; width: 116px; }
 </style>
-<main><p class="top"><i></i><span>Looking</span></p></main>
+<body>
 <script>
-  const say = (message) => parent.postMessage(message, "*");
-  const main = document.querySelector("main"), DAY = 86400000, COLORS = ["var(--a)", "var(--b)", "var(--c)"];
-  const el = (tag, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
-  const box = (tag, className, ...kids) => { const e = el(tag, "", className); e.append(...kids.flat().filter(Boolean)); return e; };
-  const svg = (tag, set, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; return e; };
-  const tone = (e, name) => { e.style.setProperty("--tone", `var(--${name})`); return e; };
-  const pct = (p) => (p === null || p === undefined ? "-" : p > 0 && p < 0.01 ? `${(p * 100).toFixed(1)}%` : p > 0.99 && p < 1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`);
-  const date = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
-  const num = (x) => Number(x).toLocaleString("en-US", { maximumSignificantDigits: Math.abs(x) >= 1000 ? 5 : 3 });
-  const button = (text, action) => { const b = el("button", text); b.onclick = () => { b.disabled = true; b.textContent = "Working"; say({ type: "mnm-act", action }); setTimeout(() => { b.disabled = false; b.textContent = text; }, 6000); }; return b; };
-  const key = (...rows) => box("div", "key", rows.map(([name, color]) => { const s = box("span", "", el("i"), name); s.firstChild.style.setProperty("--c", color); return s; }));
-  let last = null, tab = "open", chosen = null, long = false;
+// kit:js
+// The engine of a pack's screen (goes in a script inside <body>): tabs that stay where they are, updates in place, a small view beside a job. And MnM's own parts (their looks are in screen.css), so that a pack only brings its layout and its drawing.
+const say = (message) => parent.postMessage(message, "*");
+const add = (e, kids) => { for (const k of kids.flat(Infinity)) if (k !== null && k !== undefined && k !== false && k !== "") e.append(k instanceof Node ? k : String(k)); return e; };
+/** el("p", { class: "dim", onclick }, "text", node). Text stays text. `key` names a thing in a list, so it keeps its node when the order changes. */
+const put = (e, set) => { for (const [k, v] of Object.entries(set ?? {})) { if (v === null || v === undefined || v === false) continue; if (k.startsWith("on")) e[k] = v; else if (k === "style" && typeof v === "object") for (const [n, x] of Object.entries(v)) e.style.setProperty(n, x); else if (k === "key") e.dataset.key = v; else e.setAttribute(k, v === true ? "" : v); } return e; };
+const el = (tag, set, ...kids) => add(put(document.createElement(tag), set), kids);
+const svg = (tag, set, ...kids) => add(put(document.createElementNS("http://www.w3.org/2000/svg", tag), set), kids);
 
-  /** A frame with a grid. `x` and `y` are ranges; gives the svg and how to place a point. */
-  function frame({ w, h, x, y, ticks, label, left = 34, bottom = 18 }) {
-    const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label }), px = (v) => left + ((v - x[0]) / (x[1] - x[0] || 1)) * (w - left - 8), py = (v) => h - bottom - ((v - y[0]) / (y[1] - y[0] || 1)) * (h - bottom - 8);
-    for (const [v, name] of ticks) { s.append(svg("line", { x1: left, x2: w - 8, y1: py(v), y2: py(v), stroke: "var(--line)" }), svg("text", { x: left - 6, y: py(v) + 4, "text-anchor": "end" }, name)); }
-    return { s, px, py, w, h };
-  }
-  const path = (d, color, more = {}) => svg("path", { d, fill: "none", stroke: color, "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round", ...more });
-  const width = () => Math.max(280, Math.min(900, main.clientWidth || 600));
-  const half = () => (width() > 720 ? width() / 2 - 14 : width());
+const EVENTS = ["onclick", "oninput", "onchange", "onkeydown", "onpointermove", "onpointerleave", "onpointerenter"];
+/** Makes `old` look like `now` and keeps every node that can stay, with its focus and scroll. */
+function morph(old, now) {
+  if (old.nodeType !== now.nodeType || old.nodeName !== now.nodeName || old.dataset?.key !== now.dataset?.key) { old.replaceWith(now); return; }
+  if (old.nodeType === 3) { if (old.data !== now.data) old.data = now.data; return; }
+  for (const { name } of [...old.attributes]) if (!now.hasAttribute(name) && !(name === "open" && old.nodeName === "DETAILS")) old.removeAttribute(name);
+  for (const { name, value } of now.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  for (const e of EVENTS) if (old[e] !== now[e]) old[e] = now[e];
+  children(old, [...now.childNodes]);
+}
+function children(box, next) {
+  const named = new Map([...box.children].filter((c) => c.dataset.key).map((c) => [c.dataset.key, c]));
+  next.forEach((n, i) => {
+    const at = box.childNodes[i], key = n.dataset?.key, mine = key && named.get(key);
+    if (mine && mine.parentNode === box) { if (mine !== at) box.insertBefore(mine, at ?? null); morph(mine, n); }
+    else if (!at) box.append(n);
+    else if (key || at.dataset?.key) box.insertBefore(n, at);
+    else morph(at, n);
+  });
+  while (box.childNodes.length > next.length) box.lastChild.remove();
+}
 
-  function overTime(q, now) {
-    const lines = q.tracks.filter((t) => t.points.length); if (!lines.length) return null;
-    const w = width(), f = frame({ w, h: 104, x: [q.asked, Math.max(q.close, now)], y: [0, 1], ticks: [[0, "0%"], [0.5, "50%"], [1, "100%"]], label: `Chance over time for ${q.id}` });
-    if (now < q.close) f.s.append(svg("line", { x1: f.px(now), x2: f.px(now), y1: 8, y2: 86, stroke: "var(--dim)", "stroke-dasharray": "2 3" }), svg("text", { x: f.px(now), y: 101, "text-anchor": "middle" }, "today"));
-    f.s.append(svg("text", { x: 34, y: 101 }, date(q.asked)), svg("text", { x: w - 8, y: 101, "text-anchor": "end" }, date(q.close)));
-    lines.forEach((t, i) => {
-      // Steps, because a forecast stands until the next one.
-      let d = ""; t.points.forEach(([at, p], k) => { d += k ? `H${f.px(at).toFixed(1)}V${f.py(p).toFixed(1)}` : `M${f.px(at).toFixed(1)} ${f.py(p).toFixed(1)}`; });
-      const end = f.px(Math.min(now, q.close)), at = t.points.at(-1);
-      f.s.append(path(`${d}H${end.toFixed(1)}`, COLORS[i]), svg("circle", { cx: end, cy: f.py(at[1]), r: 3, fill: COLORS[i] }));
-    });
-    return f.s;
-  }
-  function question(q, now) {
-    const lead = q.latest.at(-1), left = q.due ? tone(el("span", q.late > 0 ? `answer due for ${q.late} day${q.late === 1 ? "" : "s"}` : "answer due", "tag"), "warn") : el("span", q.closed ? `closed, answer on ${q.answer}` : `${q.days} day${q.days === 1 ? "" : "s"} left`);
-    const facts = box("p", "small", left, ` · ${q.id} · ${q.topic}`, q.base ? ` · base rate ${q.base}` : "", q.market !== null ? ` · market ${pct(q.market)}` : ""), right = box("div", "big");
-    if (q.blind) right.append("Sealed", el("span", `${q.blind.in} of ${q.blind.of} are in`));
-    else if (!lead) right.append("-", el("span", "no forecast yet"));
-    else if (q.now?.p != null) right.append(pct(q.now.p), el("span", q.now.by));
-    const card = box("div", "q", box("div", "", el("p", q.text), facts), right);
-    if (q.stale) card.append(tone(el("p", `Nobody looked at it for ${q.stale} days`, "note wide"), "warn"));
-    if (q.blind) card.append(el("p", "A blind round is open. Nobody sees a number until every member has handed one in.", "small wide"));
-    if (!q.blind && q.latest.length) card.append(box("div", "people wide", q.latest.slice(-6).map((f) => { const i = q.tracks.findIndex((t) => t.by === f.by), s = box("span", "", i >= 0 && q.tracks.length > 1 ? el("i") : null, `${f.by} ${f.text}`); s.style.setProperty("--c", COLORS[i] ?? "var(--dim)"); return s; })));
-    const chart = q.tracks.some((t) => t.points.length > 1) ? overTime(q, now) : null;
-    if (chart) card.append(box("div", "wide", chart));
-    if (q.rules) card.append(box("details", "wide", el("summary", "How it is decided"), el("p", `${q.rules} Decided by ${q.source}.`)));
-    return card;
-  }
-  function openTab(d) {
-    if (!d.open.length) return [el("p", "No open questions. Say to an agent: \"Forecast whether we ship version 2 by 1 March, and keep it in the forecast book.\"", "empty")];
-    const show = long ? d.open : d.open.slice(0, 8), out = [box("div", "list", show.map((q) => question(q, d.now)))];
-    if (d.open.length > 8) { const b = el("button", long ? "Show fewer" : `Show all ${d.open.length}`); b.onclick = () => { long = !long; draw(); }; out.push(b); }
-    if (d.changes.length) out.push(el("h2", "Changes of mind"), box("div", "list", d.changes.map((c) => box("div", "", box("p", "", box("b", "", `${pct(c.from)} to ${pct(c.to)}`), ` ${c.text}`), el("p", `${c.by}, ${date(c.at)}: ${c.why}`, "small")))));
-    return out;
-  }
+// MnM's parts. A tone is "ok", "warn", "bad", "now" (going on, or picked), "off", "text" or nothing (grey).
+let redrawn = () => {};
+const chevron = () => svg("svg", { class: "chev", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, svg("path", { d: "m9 18 6-6-6-6" }));
+const dot = (tone) => el("i", { class: "m-dot", "data-tone": tone });
+/** What this screen has to say, in one sentence, and one more in grey. */
+const title = (text, ...sub) => el("header", { class: "m-top" }, el("h1", {}, text), sub.flat().filter(Boolean).map((s) => el("p", {}, s)));
+/** A name above a list. `end`: something short on the right of the name; `foot`: a note below. Without a name only the list. */
+const group = (name, { end, foot, key } = {}, ...rows) => el("section", { class: "m-part", key: key ?? name }, name ? el("header", {}, el("h2", {}, name), end ? el("span", {}, end) : null) : null, el("div", { class: "m-list" }, rows), foot ? el("footer", {}, foot) : null);
+const opened = new Map();
+/** A row in a list: { key, tone (a dot), lead (a drawing instead), title, sub, end, onclick, open }. With `open` (nodes, or a function that makes them) a tap unfolds it; `out: true` starts it open. */
+function row({ key, tone, lead, title, sub, end, onclick, open, out = false }) {
+  const is = opened.get(key) ?? out, tap = open ? () => { opened.set(key, !is); redrawn(); } : onclick;
+  const line = el(tap ? "button" : "div", { class: "m-row", type: tap ? "button" : null, onclick: tap, "aria-expanded": open ? String(is) : null, key: open ? null : key }, lead ?? (tone ? dot(tone) : null), el("span", { class: "grow" }, title, sub ? el("small", {}, sub) : null), end !== null && end !== undefined && end !== "" ? el("span", { class: "end" }, end) : null, tap ? chevron() : null);
+  return open ? el("div", { key }, line, el("div", { class: "m-fold", "data-open": is }, el("div", {}, el("div", { class: "in" }, is || opened.has(key) ? (typeof open === "function" ? open() : open) : null)))) : line;
+}
+const card = (...kids) => el("div", { class: "m-card" }, kids);
+/** What the user can say to an agent about this. */
+const ask = (text) => el("p", { class: "m-ask", title: "Say this to an agent" }, svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", role: "img", "aria-label": "Tell an agent:" }, svg("path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z" })), el("span", {}, text));
+const facts = (...pairs) => el("dl", { class: "m-facts" }, pairs.filter((p) => p && p[1] !== null && p[1] !== undefined && p[1] !== "").map(([k, ...v]) => [el("dt", {}, k), el("dd", {}, v)]));
+/** An amount as a bar: `share` 0 to 1, `mark` 0 to 1 is where its limit is. */
+const meter = (name, value, share, { of, tone = "now", mark } = {}) => el("div", { class: "m-meter", "data-tone": tone, key: `meter-${name}` }, el("p", {}, el("span", {}, name), el("b", {}, value, of ? el("span", {}, ` ${of}`) : null)), el("div", {}, el("i", { style: { width: `${Math.max(0, Math.min(1, share || 0)) * 100}%` } }), mark !== undefined ? el("u", { style: { left: `${mark * 100}%` } }) : null));
+/**
+ * Lines over a common ground. lines: [{ points: [[x, y | null], ...], tone, area }], marks: [{ y, tone }] are dashed. The ends of y come from the data, or from `low` and `high`. `axis`: texts below, left to right. `at(x)`: called while a pointer is over it, and with null after; `here`: the x to point out.
+ */
+function chart({ lines, marks = [], low, high, height = 140, axis, label, at, here, spark = false }) {
+  const all = lines.flatMap((l) => l.points).filter((p) => Number.isFinite(p[1])), xs = all.map((p) => p[0]), ys = [...all.map((p) => p[1]), ...marks.map((m) => m.y)], x0 = Math.min(...xs), x1 = Math.max(...xs), lo = low ?? Math.min(...ys), hi = high ?? Math.max(...ys), pad = 3, H = 100;
+  const px = (x) => (x1 === x0 ? 50 : ((x - x0) / (x1 - x0)) * 100).toFixed(2), py = (y) => (hi === lo ? H / 2 : H - pad - ((Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(2);
+  const draw = ({ points, tone = "now", area }) => { let d = "", on = false, first = null, last = null; for (const [x, y] of points) { if (!Number.isFinite(y)) { on = false; continue; } d += `${on ? "L" : "M"}${px(x)} ${py(y)}`; on = true; first ??= x; last = x; } return svg("g", { "data-tone": tone }, area && d.lastIndexOf("M") === 0 ? svg("path", { class: "area", d: `${d}L${px(last)} ${H}L${px(first)} ${H}z` }) : null, svg("path", { d: d || "M0 0" })); };
+  const seek = at ? (e) => { const r = e.currentTarget.getBoundingClientRect(); at(x0 + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (x1 - x0)); } : null;
+  const pic = svg("svg", { class: spark ? "m-chart m-spark" : "m-chart", viewBox: `0 0 100 ${H}`, preserveAspectRatio: "none", style: spark ? null : { height: `${height}px` }, role: "img", "aria-label": label, onpointermove: seek, onpointerleave: at ? () => at(null) : null },
+    spark ? null : svg("line", { class: "rule", x1: 0, x2: 100, y1: H, y2: H }), marks.map((m) => svg("line", { class: "mark", "data-tone": m.tone, x1: 0, x2: 100, y1: py(m.y), y2: py(m.y) })), all.length ? lines.map(draw) : null, here !== null && here !== undefined ? svg("line", { class: "rule", "data-tone": "text", x1: px(here), x2: px(here), y1: 0, y2: H }) : null);
+  return axis ? el("div", {}, pic, el("p", { class: "m-axis" }, axis.map((a) => el("span", {}, a)))) : pic;
+}
+/** The small view: a drawing (or a tone for a dot), what stands out, and one more line. */
+const small = (lead, text, sub) => el("div", { class: "m-glance" }, typeof lead === "string" ? dot(lead) : lead, el("div", { class: "grow" }, el("p", {}, el("b", {}, text)), sub ? el("p", { class: "dim" }, sub) : null));
 
-  const WORDS = { better: ["better than the base rate", "ok"], worse: ["worse than the base rate", "bad"], unclear: ["no clear difference yet", "dim"], "too few": ["too few to tell", "dim"] };
-  function board(d) {
-    const seen = d.people.filter((p) => p.low !== null && p.verdict !== "too few"), top = Math.max(0.05, ...seen.flatMap((p) => [Math.abs(p.low), Math.abs(p.high)])), w = 200, x = (v) => 100 + (v / top) * 94;
-    return box("div", "board", d.people.map((p) => {
-      const [word, color] = WORDS[p.verdict] ?? WORDS.unclear, s = svg("svg", { viewBox: `0 0 ${w} 18`, role: "img", "aria-label": `${p.by}: ${word}` });
-      s.append(svg("line", { x1: 100, x2: 100, y1: 1, y2: 17, stroke: "var(--dim)" }));
-      if (seen.includes(p)) s.append(svg("line", { x1: x(p.low), x2: x(p.high), y1: 9, y2: 9, stroke: `var(--${color})`, "stroke-width": 3, "stroke-linecap": "round", opacity: 0.45 }), svg("circle", { cx: x(p.gain), cy: 9, r: 4.5, fill: `var(--${color})` }));
-      return box("div", "", el("b", p.by), s, tone(el("span", word, "tag"), color), el("p", p.brier === null ? `${p.n} resolved. ${p.why}` : `Brier ${p.brier.toFixed(3)} against ${p.base.toFixed(3)} on ${p.n} resolved. ${p.why}.`, "small"));
-    }));
-  }
-  function curve(p) {
-    const w = half(), f = frame({ w, h: 230, x: [0, 1], y: [0, 1], ticks: [[0, "0%"], [0.5, "50%"], [1, "100%"]], label: `Calibration of ${p.by}` });
-    f.s.append(path(`M${f.px(0)} ${f.py(0)}L${f.px(1)} ${f.py(1)}`, "var(--dim)", { "stroke-dasharray": "3 4", "stroke-width": 1 }));
-    for (const v of [0, 0.5, 1]) f.s.append(svg("text", { x: f.px(v), y: 227, "text-anchor": v ? (v === 1 ? "end" : "middle") : "start" }, v === 0.5 ? "said 50%" : pct(v)));
-    for (const [, , , lo, hi, said] of p.curve.map((c) => [...c, c[0]])) f.s.append(svg("line", { x1: f.px(said), x2: f.px(said), y1: f.py(lo), y2: f.py(hi), stroke: "var(--a)", opacity: 0.35, "stroke-width": 2 }));
-    for (const [said, came, n] of p.curve) { const c = svg("circle", { cx: f.px(said), cy: f.py(came), r: Math.min(9, 2.5 + Math.sqrt(n)), fill: "var(--a)" }); c.append(svg("title", {}, `Said ${pct(said)}, came true ${pct(came)}, about ${Math.round(n)} questions`)); f.s.append(c); }
-    return f.s;
-  }
-  function course(p) {
-    const w = half(), v = p.course.flatMap((c) => [c[1], c[2]]), top = Math.max(0.3, ...v) * 1.05, f = frame({ w, h: 230, x: [p.course[0][0], p.course.at(-1)[0]], y: [0, top], ticks: [[0, "0"], [0.25, ".25"]], label: `Average Brier score of ${p.by} over time` }), d = (k) => p.course.map((c, i) => `${i ? "L" : "M"}${f.px(c[0]).toFixed(1)} ${f.py(c[k]).toFixed(1)}`).join("");
-    f.s.append(path(d(2), "var(--dim)", { "stroke-dasharray": "4 4" }), path(d(1), "var(--a)"), svg("text", { x: 34, y: 227 }, date(p.course[0][0])), svg("text", { x: w - 8, y: 227, "text-anchor": "end" }, date(p.course.at(-1)[0])));
-    return f.s;
-  }
-  function recordTab(d) {
-    if (!d.people.length) return [el("p", "No resolved questions yet. The record starts when the first ones have an answer; about 20 are needed before anything can be said about skill.", "empty")];
-    const p = d.people.find((x) => x.by === chosen) ?? [...d.people].sort((a, b) => b.n - a.n)[0], out = [el("h2", "Who does better than the base rate"), el("p", "Right of the line is better. The bar is how sure that is. Brier: 0 is perfect, 0.25 is always saying 50%.", "small"), board(d)];
-    if (d.people.length > 1) out.push(box("div", "pick", d.people.map((x) => { const b = el("button", x.by); b.setAttribute("aria-pressed", x === p); b.onclick = () => { chosen = x.by; draw(); }; return b; })));
-    const cal = { fits: "ok", "too few": "dim" }[p.calibration] ?? "warn";
-    const left = box("div", "", el("h2", `Does ${p.by}'s 70% mean 70%?`), box("p", "small", tone(el("span", p.calibration === "fits" ? "fits so far" : p.calibration, "tag"), cal), `. ${p.calibrationWhy}`), p.curve.length ? curve(p) : null, p.curve.length ? el("p", "On the dashed line, what was said came true just that often. Lines show how unsure each point is.", "small") : null);
-    const right = p.course.length > 1 ? box("div", "", el("h2", "Score over time"), el("p", "Average so far, lower is better", "small"), course(p), key([p.by, "var(--a)"], ["base rate", "var(--dim)"])) : null;
-    out.push(box("div", "pair", left, right));
-    if (p.coverage) out.push(el("h2", "Ranges for numbers and dates"), box("p", "small", tone(el("span", p.coverage.verdict, "tag"), p.coverage.verdict === "fits" ? "ok" : p.coverage.verdict === "too few" ? "dim" : "warn"), `. ${p.coverage.why} (${p.coverage.n} in all)`));
-    if (p.topics.length > 1) out.push(el("h2", "By topic"), box("div", "bars", p.topics.flatMap((t) => [el("span", t.topic), el("span", `${t.brier.toFixed(3)} against ${t.base.toFixed(3)}, ${t.n} questions`, "small")])));
-    if (d.surprises.length) out.push(el("h2", "Biggest surprises"), box("div", "list", d.surprises.map((s) => box("div", "", box("p", "", box("b", "", s.answer), ` · ${s.text}`), el("p", `${s.by} had given that ${pct(s.gave)}`, "small")))));
-    return out;
-  }
-  function decisionsTab(d) {
-    if (!d.decisions.length) return [el("p", "No decision is kept. Say to an agent: \"Help me decide between renting and buying the server, and keep it on the dashboard.\"", "empty")];
-    return [box("div", "list", d.decisions.map((x) => {
-      const f = x.flip, out = [box("p", "", el("b", x.title)), box("p", "note", `Best now: `, el("b", x.pick))];
-      if (x.was) out.push(tone(el("p", `This changed. When it was kept, "${x.was}" was best.`, "note"), "warn"));
-      if (x.options.length) out.push(box("div", "bars", x.options.flatMap((o) => [el("span", o.name), el("span", `${num(o.value)} ${x.unit} expected, ${num(o.worst)} at worst`, "small")])));
-      out.push(el("p", x.verdict === "forecast doesn't matter" ? "The forecast doesn't change this choice." : f ? `It flips to "${f.to}" when "${f.name}" goes ${f.at > f.p ? "above" : "below"} ${pct(f.at)}. Now it is at ${pct(f.p)}.` : x.verdict, "small"));
-      if (x.info && x.info.worth > x.info.cost) out.push(el("p", `Worth finding out first: ${x.info.name} (worth ${x.info.limit ? "at most " : ""}${num(x.info.worth)}, costs ${num(x.info.cost)} ${x.unit})`, "small"));
-      return box("div", "", out);
-    }))];
-  }
-  function seriesTab(d) {
-    if (!d.series.length) return [el("p", "No time series yet. Say to an agent: \"Forecast the next 30 days from sales.csv and put it on the dashboard.\"", "empty")];
-    return d.series.map((s) => {
-      const n = s.history.length, all = [...s.history.map((r) => r[1]), ...s.forecast.flatMap((r) => [r[2], r[3]])].filter(Number.isFinite), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08 || 1, w = width(), f = frame({ w, h: 200, x: [0, n + s.forecast.length - 1], y: [lo - pad, hi + pad], ticks: [lo, (lo + hi) / 2, hi].map((v) => [v, num(Number(v.toPrecision(3)))]), label: s.name, left: 46 }), at = (i, v) => `${f.px(i).toFixed(1)} ${f.py(v).toFixed(1)}`;
-      const band = s.forecast.map((r, i) => at(n + i, r[3])).concat(s.forecast.map((r, i) => at(n + i, r[2])).reverse());
-      if (band.length) f.s.append(svg("path", { d: `M${band.join("L")}Z`, fill: "var(--a)", opacity: 0.16 }));
-      f.s.append(path(s.history.map((r, i) => `${i ? "L" : "M"}${at(i, r[1])}`).join(""), "var(--ink)", { "stroke-width": 1.4 }), path([s.history.at(-1), ...s.forecast].filter(Boolean).map((r, i) => `${i ? "L" : "M"}${at(n - 1 + i, r[1])}`).join(""), "var(--a)"), svg("text", { x: 46, y: 197 }, s.history[0]?.[0] ?? ""), svg("text", { x: w - 8, y: 197, "text-anchor": "end" }, s.forecast.at(-1)?.[0] ?? ""));
-      return box("section", "", el("h2", s.name), f.s, key(["what happened", "var(--ink)"], ["forecast and its range", "var(--a)"]), el("p", `${s.why}.${s.coverage !== null ? ` In the check ${pct(s.coverage)} of later values fell inside the range.` : ""}`, "small"));
-    });
-  }
-
+/**
+ * views: [{ id, name, draw(data, status), badge?(data), when?(data) }]: without `when` a tab is always there. `empty(data, status)`: what to show instead of all that, or null. `head(data, status)`: above the tabs, always in sight. `glance(data, status)`: the small view.
+ * Returns { redraw, go(id), act(action, label, set) }.
+ */
+function start({ views, head, empty, glance }) {
+  const top = el("header", { class: "k-head" }), nav = el("nav", { class: "k-tabs", role: "tablist" }), stage = el("main", { class: "k-stage" }), alone = el("main", { class: "k-alone" });
+  const tabs = views.map((v) => el("button", { type: "button", role: "tab", onclick: () => go(v.id) })), boxes = views.map((v) => el("section", { class: `k-view v-${v.id}`, role: "tabpanel", "aria-label": v.name, tabindex: "-1" }));
+  nav.append(...tabs); stage.append(...boxes); document.body.append(top, nav, stage, alone);
+  let status = null, view = "tall", now = views[0].id, held = false, late = false;
+  const busy = new Map();
+  const list = (x) => add(document.createElement("div"), [x ?? []]).childNodes;
+  const fill = (box, x) => children(box, [...list(x)]);
+  const there = (v) => !v.when || !!v.when(status?.data ?? null);
   function draw() {
-    if (!last) return;
-    const d = last.data;
-    if (!d || !Array.isArray(d.open)) { main.replaceChildren(tone(box("p", "top", el("i"), el("span", "Can't tell")), last.level), el("p", last.text, "note")); return; }
-    const out = [], fresh = !d.demo && !d.asked && !d.series.length && !d.decisions.length;
-    if (d.demo) out.push(box("div", "banner", el("span", `Demo: everything here is made up.${d.own ? ` Your own ${d.own} question${d.own === 1 ? " is" : "s are"} safe and shown again when you remove it.` : ""}`), button("Remove the demo", "demo-remove")));
-    const due = d.open.filter((q) => q.due).length;
-    out.push(tone(box("p", "top", el("i"), el("span", fresh ? "No forecasts yet" : `${d.open.length} open, ${d.resolved} resolved`)), last.level));
-    for (const n of d.notes) out.push(tone(el("p", `${n}.`, "note"), last.level));
-    if (due && !d.demo) out.push(el("p", "Say to an agent: \"Resolve the forecasts that are due.\" It looks up each answer at its source.", "small"));
-    if (d.altered) out.push(...d.altered.map((x) => el("p", `Line ${x.line}: ${x.why}`, "small")));
-    if (fresh) {
-      out.push(el("p", "Say to an agent: \"How likely is it that we launch by 1 March? Keep it in the forecast book.\" Every number is kept as it was said, and scored when the answer is known.", "empty"), box("footer", "", button("Load the demo", "demo-load")));
-    } else {
-      const tabs = [["open", "Open", openTab], ["record", "Track record", recordTab], ["decisions", "Decisions", decisionsTab], ["series", "Time series", seriesTab]], nav = box("nav", "", tabs.map(([id, name]) => { const b = el("button", name); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", tab === id); b.onclick = () => { tab = id; draw(); }; return b; }));
-      nav.setAttribute("role", "tablist");
-      out.push(nav, ...tabs.find(([id]) => id === tab)[2](d));
-      if (d.trimmed) out.push(el("p", "There is more in the book than fits here. An agent can list all of it.", "small"));
-      if (!d.demo) out.push(box("footer", "", button("Check the book", "check"), button("Load the demo", "demo-load"), d.head ? el("span", `Last hash ${d.head}`, "small") : null));
-    }
-    main.replaceChildren(...out);
+    if (!status) return;
+    if (held) { late = true; return; } // nothing moves under a finger
+    const d = status.data ?? null, none = view !== "small" && empty?.(d, status), single = view === "small" || none;
+    document.body.dataset.view = view; document.body.toggleAttribute("data-alone", !!single);
+    if (single) return fill(alone, none || glance(d, status));
+    fill(top, head?.(d, status)); top.hidden = !top.childNodes.length; if (!there(views.find((v) => v.id === now))) now = views.find(there).id;
+    nav.hidden = views.filter(there).length < 2;
+    views.forEach((v, i) => {
+      const on = v.id === now, b = v.badge?.(d);
+      tabs[i].hidden = !there(v); tabs[i].setAttribute("aria-selected", String(on)); tabs[i].tabIndex = on ? 0 : -1; boxes[i].hidden = !on;
+      children(tabs[i], [...list([v.name, b ? el("span", { class: "k-badge", "data-tone": b.tone }, b.text ?? "") : null])]);
+      if (on) fill(boxes[i], v.draw(d, status));
+    });
   }
+  function go(id) {
+    if (id === now || !views.some((v) => v.id === id && there(v))) return;
+    // Where the page itself scrolls, it must not get shorter under the tabs.
+    if (view === "tall") stage.style.minHeight = `${Math.max(stage.offsetHeight, parseFloat(stage.style.minHeight) || 0)}px`;
+    now = id; draw();
+  }
+  nav.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    const all = views.filter(there), v = all[(all.findIndex((x) => x.id === now) + step + all.length) % all.length]; go(v.id); tabs[views.indexOf(v)].focus(); e.preventDefault();
+  });
+  /** A button that asks MnM to run one of the mod's actions. It says so until the next report. */
+  const act = (action, label, set = {}) => el("button", { type: "button", class: "m-btn", ...set, disabled: busy.has(action), onclick: () => { say({ type: "mnm-act", action }); clearTimeout(busy.get(action)); busy.set(action, setTimeout(() => { busy.delete(action); draw(); }, 6000)); setTimeout(draw); } }, label);
+  addEventListener("pointerdown", () => { held = true; }, true);
+  for (const e of ["click", "pointercancel", "blur"]) addEventListener(e, () => { held = false; if (late) { late = false; draw(); } }, true);
+  addEventListener("pointerup", () => setTimeout(() => { held = false; if (late) { late = false; draw(); } }, 60), true);
   addEventListener("message", ({ source, data }) => {
     if (source !== parent || data?.type !== "mnm-state") return;
     document.documentElement.dataset.theme = data.theme;
-    if (data.status) { last = data.status; draw(); }
+    // The colours of the panel around it, which follow the user's own theme.
+    for (const [k, v] of Object.entries(data.look ?? {})) if (/^--m-[a-z-]+$/.test(k) && typeof v === "string" && CSS.supports("color", v)) document.documentElement.style.setProperty(k, v);
+    view = data.view ?? "tall";
+    if (data.status) { status = data.status; for (const t of busy.values()) clearTimeout(t); busy.clear(); }
+    draw(); size();
   });
-  let wide = 0;
-  new ResizeObserver(() => { say({ type: "mnm-height", px: main.offsetHeight + 28 }); if (Math.abs(main.clientWidth - wide) > 8) { wide = main.clientWidth; draw(); } }).observe(main);
+  let told = 0;
+  const size = () => { if (view === "full") return; const px = Math.ceil([...document.body.children].reduce((n, c) => n + (c.hidden ? 0 : c.offsetHeight), 0)); if (px && px !== told) { told = px; say({ type: "mnm-height", px }); } };
+  const watch = new ResizeObserver(size); for (const x of [top, nav, stage, alone]) watch.observe(x);
+  redrawn = draw;
   say({ type: "mnm-ready" });
+  return { redraw: draw, go, act };
+}
+// end kit:js
+
+const DAY = 86400000;
+const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const pct = (p) => { const x = p * 100; return `${(x > 0 && x < 1) || (x > 99 && x < 100) ? Number(x.toFixed(x < 0.1 || x > 99.9 ? 2 : 1)) : Math.round(x)}%`; };
+const when = (t, set) => new Date(t).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", ...set });
+const near = (t, now) => when(t, { month: "short", ...(Math.abs(t - now) > 300 * DAY && { year: "numeric" }) });
+const num = (x) => (Math.abs(x) >= 1e5 ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(x) : x.toLocaleString("en-US", { maximumSignificantDigits: Math.abs(x) >= 1000 ? 5 : 3 })).replace("-", "\u2212");
+const show = (q, x, now) => (q.type === "number" ? num(x) : q.type === "date" ? near(x * DAY, now) : pct(x));
+const chance = (q) => q.type === "yesno" || q.type === "choice";
+const ahead = (t, now) => { const d = Math.ceil((t - now) / DAY); return d <= 0 ? "today" : d === 1 ? "in 1 day" : d < 100 ? `in ${d} days` : d < 700 ? `in ${Math.round(d / 30.4)} months` : `in ${Math.round(d / 365)} years`; };
+const end = (s) => s.replace(/\.$/, "");
+
+// ---- a question ----
+/** A scale: `from` to `to` is what is thought possible, `at` the forecast, `mark` something to hold it against. All 0 to 1. */
+const scale = ({ from, to, at, mark, label }) => { const p = (v) => `${Math.min(1, Math.max(0, v)) * 100}%`; return el("span", { class: "odds", role: "img", "aria-label": label }, from !== undefined && to > from ? el("i", { style: { left: p(from), width: `${Math.max(0, Math.min(1, to) - Math.max(0, from)) * 100}%` } }) : null, mark !== undefined && mark !== null ? el("u", { style: { left: p(mark) } }) : null, el("b", { style: { left: p(at) } })); };
+function line(q, now) {
+  if (!q.now) return null;
+  const v = q.now.v, last = q.course.at(-1), base = q.base;
+  if (chance(q)) return scale({ from: q.now.others.length ? undefined : last?.[2], to: last?.[3], at: v[0], mark: q.base?.[0], label: `${pct(v[0])}${base ? `, usually ${pct(base[0])}` : ""}` });
+  const all = [...v, ...(base ?? [])].filter(Number.isFinite), lo = Math.min(...all), wide = Math.max(...all) - lo || 1, f = (x) => (x - lo) / wide;
+  return scale({ from: v.length > 1 ? f(v[1]) : undefined, to: f(v[2] ?? v[0]), at: f(v[0]), mark: base ? f(base[0]) : null, label: `${show(q, v[0], now)}${base ? `, usually ${show(q, base[0], now)}` : ""}` });
+}
+function value(q, now) {
+  if (!q.now) return el("span", { class: "say none" }, "?");
+  const t = show(q, q.now.v[0], now);
+  return [el("span", { class: t.length > 6 ? "say long" : "say" }, t), q.now.option || q.unit ? el("small", {}, q.now.option || q.unit) : null];
+}
+let spot = null; // the moment pointed at in a chart: { id, x }
+const hold = (id) => (x) => { spot = x === null ? null : { id, x }; screen.redraw(); };
+const closest = (rows, x) => rows.reduce((a, r) => (Math.abs(r[0] - x) < Math.abs(a[0] - x) ? r : a), rows[0]);
+/** How the forecast moved, and how far apart the forecasters were. */
+function past(q, now) {
+  if (q.course.length < 2) return null;
+  const said = [...q.course, [Math.max(now, q.course.at(-1)[0]), ...q.course.at(-1).slice(1)]], one = spot?.id === q.id ? closest(q.course, spot.x) : null, odds = chance(q);
+  return chart({ lines: [{ points: said.map((p) => [p[0], p[2]]), tone: "off" }, { points: said.map((p) => [p[0], p[3]]), tone: "off" }, { points: said.map((p) => [p[0], p[1]]) }], ...(odds && { low: 0, high: 1 }), height: 84, at: hold(q.id), here: one?.[0], label: `Forecasts since ${near(said[0][0], now)}: from ${show(q, said[0][1], now)} to ${show(q, said.at(-1)[1], now)}`,
+    axis: one ? [`${near(one[0], now)}: ${show(q, one[1], now)}`, one[3] > one[2] ? `${show(q, one[2], now)} to ${show(q, one[3], now)}` : ""] : [near(said[0][0], now), "now"] });
+}
+function detail(q, now) {
+  const v = q.now?.v, pair = (a, b) => el("p", { class: "said" }, el("span", { class: "dim" }, a), el("span", {}, b));
+  return [past(q, now), q.now?.others.length ? el("div", {}, [[q.now.option, v[0]], ...q.now.others].map(([o, p]) => meter(o, pct(p), p, { tone: o === q.now.option ? "now" : "off" }))) : null,
+    q.blind ? el("p", { class: "dim" }, "Every member hands in a number unseen. Then all are opened together.") : null,
+    el("div", {}, v?.length > 1 ? pair("8 in 10 sure", `${show(q, v[1], now)} to ${show(q, v[2], now)}`) : null, q.latest.length > 1 && q.type === "yesno" ? q.latest.map((f) => pair(f.by, f.text)) : q.latest.length ? pair("Said by", q.latest.map((f) => f.by).join(", ")) : null, q.base ? pair("Usual for such cases", show(q, q.base[0], now)) : null, q.market !== null && q.market !== undefined ? pair("Betting market", pct(q.market)) : null),
+    q.why ? el("p", {}, `${end(q.why)}.`) : null, q.rules ? el("p", { class: "dim" }, `${end(q.rules)}. Source: ${q.source}.`) : null];
+}
+function question(q, now) {
+  const sub = q.due ? `Its day was ${when(q.answer)}` : [`${near(q.answer, now)}, ${ahead(q.answer, now)}`, q.blind ? `. ${q.blind.in} of ${q.blind.of} sealed forecasts are in` : !q.now ? ". No forecast yet" : ""].join("");
+  return row({ key: q.id, title: [q.text, line(q, now)], sub: [sub, q.stale ? el("span", { class: "toned", "data-tone": "warn" }, `. Not looked at for ${q.stale} days`) : null], end: value(q, now), open: () => [detail(q, now), q.due ? ask(`Look up the answer to forecast ${q.id} and write it in the book.`) : q.stale ? ask(`Look again at forecast ${q.id}.`) : null] });
+}
+const HELP = "Blue is the forecast and its range. The grey mark is what is usual for such cases.";
+
+// ---- ahead ----
+function series(s) {
+  const next = s.forecast.filter((r) => r.slice(1).every(Number.isFinite)).map((r) => [Date.parse(r[0]), ...r.slice(1)]), hist = s.history.filter((r) => Number.isFinite(r[1])).map((r) => [Date.parse(r[0]), r[1]]), last = next.at(-1); if (!last) return null;
+  const id = `s-${s.name}`, tie = hist.length ? [[hist.at(-1)[0], hist.at(-1)[1], hist.at(-1)[1], hist.at(-1)[1]]] : [], fan = [...tie, ...next], now = next[0][0], one = spot?.id === id ? closest([...hist, ...next], spot.x) : null, line = (i) => fan.map((r) => [r[0], r[i]]);
+  return el("section", { class: "m-part", key: id }, el("header", {}, el("h2", {}, s.name)), card(el("p", {}, el("span", { class: "say" }, num(last[1])), el("span", { class: "dim" }, ` on ${near(last[0], now)}, 8 in 10 sure of ${num(last[2])} to ${num(last[3])}`)),
+    chart({ lines: [{ points: hist, tone: "text" }, { points: line(2), tone: "off" }, { points: line(3), tone: "off" }, { points: line(1) }], height: 150, at: hold(id), here: one?.[0], label: `${s.name}, past and forecast`, axis: one ? [near(one[0], now), `${num(one[1])}${one.length > 3 ? `, ${num(one[2])} to ${num(one[3])}` : ""}`] : [near((hist[0] ?? next[0])[0], now), near(last[0], now)] })),
+    s.why ? el("footer", {}, `${end(s.why)}.`) : null);
+}
+function drawAhead(d) {
+  const by = (a, z) => a.answer - z.answer, due = d.open.filter((q) => q.due).sort(by), next = d.open.filter((q) => !q.due).sort(by), now = d.now;
+  const part = (name, list, foot) => (list.length ? el("div", { class: "asked", key: name }, group(name, { end: list.length > 1 ? String(list.length) : null, foot }, list.map((q) => question(q, now)))) : null);
+  return [title(due.length ? (due.length === 1 ? "One answer is due" : `${due.length} answers are due`) : next.length ? `The next answer comes ${ahead(next[0].answer, now)}` : d.asked ? "No open questions" : "No questions yet"),
+    d.open.length ? null : ask("How likely is it that we launch by 1 March? Keep it in the forecast book."),
+    part("Due", due), part("Coming up", next, next.some((q) => q.now) ? HELP : null), d.series.map(series), d.trimmed ? el("p", { class: "m-axis" }, "The book holds more than fits here. An agent can list all of it.") : null];
+}
+
+// ---- track record ----
+const OFF = { overconfident: "too sure", underconfident: "too careful", "too high": "too high", "too low": "too low" };
+const degree = (c) => { const by = Math.abs(c.says[1] - c.says[0]); return `${by < 0.15 ? "a bit " : by > 0.22 ? "far " : ""}${OFF[c.verdict]}`; };
+/** What was said against what happened: on the diagonal is just right. */
+function square(p) {
+  const W = 360, L = 42, S = W - L - 10, H = S + 48, x = (v) => L + v * S, y = (v) => 8 + S - v * S, f = (n) => n.toFixed(1), c = p.calibration, [said, came] = c.says, bins = p.bins ?? [], one = spot?.id === "cal" && bins.length ? closest(bins, spot.x) : null;
+  const bend = c.b === null || c.b === undefined ? "" : Array.from({ length: 49 }, (_, i) => { const v = 0.02 + i * 0.02; return `${i ? "L" : "M"}${f(x(v))} ${f(y(1 / (1 + Math.exp(-(c.a + c.b * Math.log(v / (1 - v)))))))}`; }).join("");
+  const over = Number.isFinite(c.b) && c.a + c.b * Math.log(0.76 / 0.24) > Math.log(0.76 / 0.24); // the curve runs above the diagonal there
+  const seek = (e) => { const r = e.currentTarget.getBoundingClientRect(); hold("cal")((((e.clientX - r.left) / r.width) * W - L) / S); };
+  return card(svg("svg", { class: "square", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `When it said ${pct(said)}, it happened ${pct(came)} of the time`, onpointermove: seek, onpointerleave: () => hold("cal")(null) }, svg("rect", { width: W, height: H, fill: "transparent" }),
+    [0, 0.5, 1].flatMap((v) => [svg("path", { d: `M${x(0)} ${y(v)}H${x(1)}M${x(v)} ${y(0)}V${y(1)}` }), svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, pct(v)), svg("text", { x: x(v), y: y(0) + 18, "text-anchor": v === 1 ? "end" : v ? "middle" : "start" }, pct(v))]),
+    svg("text", { x: x(0.5), y: y(0) + 38, "text-anchor": "middle" }, "said"), svg("text", { x: x(0) + 8, y: y(1) + 18 }, "happened"),
+    svg("path", { d: `M${x(0)} ${y(0)}L${x(1)} ${y(1)}`, style: "stroke:var(--m-dim);stroke-dasharray:4 5" }), svg("text", { x: x(0.76), y: y(0.76) + (over ? 17 : -8), "text-anchor": "middle", transform: `rotate(-45 ${f(x(0.76))} ${f(y(0.76) + (over ? 17 : -8))})` }, "just right"),
+    bins.map((b) => svg("circle", { cx: f(x(b[0])), cy: f(y(b[1])), r: f(Math.min(9, 2.5 + Math.sqrt(b[2]))), fill: one === b ? "var(--m-text)" : "var(--m-quiet)" })),
+    bend ? svg("path", { d: bend, style: "stroke:var(--m-accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round" }) : null, svg("circle", { cx: f(x(said)), cy: f(y(came)), r: 6, fill: "var(--m-accent)" })),
+  el("p", { class: "m-axis" }, el("span", {}, one ? `Said about ${pct(one[0])}, happened ${pct(one[1])}, from ${many(Math.round(one[2]) || 1, "forecast")}` : "Each dot is a group of past forecasts, bigger with more of them.")));
+}
+const WORDS = { better: "Better than the usual rate", worse: "Worse than the usual rate", unclear: "Not clear yet", "too few": "Too few answers" }, TONE = { better: "ok", worse: "bad" };
+function board(d, list) {
+  const seen = list.filter((p) => p.low !== null && p.low !== undefined && p.verdict !== "too few"), top = Math.max(0.05, ...seen.flatMap((p) => [Math.abs(p.low), Math.abs(p.high)])), x = (v) => (58 + (v / top) * 52).toFixed(1);
+  if (!seen.length) return null;
+  return group("Who forecasts best", { end: el("span", { class: "way" }, el("span", {}, "worse"), el("span", {}, "better")), foot: "Against how often such things usually happen. The longer the line, the less sure." }, list.map((p) => {
+    const c = p.calibration, r = p.ranges, more = [c?.says ? (c.verdict === "fits" ? `When it says 80%, it happens ${pct(c.says[1])} of the time. That fits so far.` : `When it says ${pct(c.says[0])}, it happens ${pct(c.says[1])} of the time: ${degree(c)}.`) : null, r && /too (wide|narrow)$/.test(r.verdict) ? `${pct(r.share)} of answers fell in its ranges. 80% would be right.` : null, p.verdict === "too few" ? `${many(p.n, "answer")} so far${p.need ? `, ${p.need} more needed` : ""}.` : `${many(p.n, "answer")} so far.`].filter(Boolean);
+    return row({ key: p.by, title: p.by, sub: p.slip ? el("span", { class: "toned", "data-tone": "warn" }, `Lately ${OFF[p.slip] ?? p.slip}`) : WORDS[p.verdict], open: () => more.map((t) => el("p", {}, t)),
+      end: seen.includes(p) ? svg("svg", { class: "span", viewBox: "0 0 116 24", "data-tone": TONE[p.verdict] ?? "text", role: "img", "aria-label": WORDS[p.verdict] }, svg("line", { class: "zero", x1: 58, x2: 58, y1: 0, y2: 24 }), svg("line", { x1: x(p.low), x2: x(p.high), y1: 12, y2: 12 }), svg("circle", { cx: x(p.gain), cy: 12, r: 6 })) : null });
+  }));
+}
+function drawRecord(d) {
+  if (d.altered) return title("No scores while the book doesn't fit", "Somebody changed it after it was written, so a score would prove nothing.");
+  const p = d.whole, c = p?.calibration, list = [p, ...d.people].filter((x) => x && (d.people.length > 1 || x !== p)).sort((a, z) => (z.verdict === "too few" ? -9 : z.gain) - (a.verdict === "too few" ? -9 : a.gain));
+  const wants = d.needs.calibration, need = c ? c.need : wants, have = Math.min(c?.n ?? 0, wants), rare = have >= wants;
+  return [c?.says ? title(`${pct(c.says[0])} said, ${pct(c.says[1])} happened`, c.verdict === "fits" ? (Math.abs(c.says[1] - c.says[0]) > 0.055 ? "That can still be chance." : "No sign that the forecasts are off.") : `The forecasts are ${degree(c)}.`) : title(`${need} more ${need === 1 ? "answer" : "answers"} to go`, `${rare ? "They have to be of the rarer kind, yes or no. " : ""}Before that nobody can say how good the forecasts are.`),
+    c?.says ? square(p) : card(meter("Yes or no answers", String(have), have / wants, { of: `of ${wants}` })), board(d, list),
+    d.surprises.length ? group("Biggest surprises", {}, d.surprises.map((s) => row({ key: s.id, title: s.text, sub: `The answer was ${s.answer}. ${s.by} gave that ${pct(s.gave)}.` }))) : null];
+}
+
+// ---- decisions ----
+function decision(x) {
+  const f = x.flip, all = [...x.options].sort((a, z) => (z.name === x.pick) - (a.name === x.pick) || z.value - a.value), v = all.flatMap((o) => [o.value, o.worst, 0]), lo = Math.min(...v), wide = Math.max(...v) - lo || 1, unit = x.unit ? ` ${x.unit}` : "", at = (n) => (3 + ((n - lo) / wide) * 110).toFixed(1);
+  const note = x.verdict.startsWith("its chances") ? "Has to be worked out again." : x.verdict === "forecast doesn't matter" ? "No forecast in reach changes this choice." : f ? null : `${x.verdict[0].toUpperCase()}${x.verdict.slice(1)}.`;
+  return [group(x.title, { key: x.id }, x.was ? row({ key: "was", tone: "warn", title: `This has turned. ${x.was} used to be best.` }) : null,
+    all.map((o) => row({ key: `o-${o.name}`, title: o.name === x.pick ? el("b", { style: { "font-weight": "600" } }, o.name) : o.name, sub: `${num(o.value)}${unit} on average, ${num(o.worst)} at worst`,
+      end: svg("svg", { class: "span", viewBox: "0 0 116 24", "data-tone": o.name === x.pick ? "now" : null, role: "img", "aria-label": `${num(o.value)} on average, ${num(o.worst)} at worst` }, svg("line", { class: "zero", x1: at(0), x2: at(0), y1: 0, y2: 24 }), svg("line", { x1: at(o.worst), x2: at(o.value), y1: 12, y2: 12 }), svg("circle", { cx: Math.max(6, Math.min(110, at(o.value))), cy: 12, r: 6 })) })),
+    f ? el("div", { class: "m-row", key: "flip" }, el("span", { class: "grow" }, `Turns to ${f.to} ${f.at > f.p ? "above" : "below"} ${pct(f.at)}`, scale({ at: f.p, mark: f.at, label: `Now ${pct(f.p)}, turns at ${pct(f.at)}` }), el("small", { class: "ends" }, `${f.name}: now ${pct(f.p)}`))) : null,
+    note ? row({ key: "note", title: note }) : null,
+    x.info && x.info.worth > x.info.cost ? row({ key: "info", title: x.info.name, sub: `Worth doing first: worth ${x.info.limit ? "at most " : ""}${num(x.info.worth)}${unit}, costs ${num(x.info.cost)}` }) : null)];
+}
+function drawDecisions(d) {
+  const one = d.decisions.length === 1 ? d.decisions[0] : null, was = d.decisions.filter((x) => x.was).length;
+  return [title(one ? (one.verdict.startsWith("its chances") ? "Has to be worked out again" : `Best now: ${one.pick}`) : was ? `${many(was, "decision")} turned` : `${d.decisions.length} open decisions`), d.decisions.map(decision)];
+}
+
+// ---- around it ----
+const empty = (d, status) => {
+  if (!d || !Array.isArray(d.open)) return [title("The forecast book can't be read", status.text), ask("The forecast book can't be read. Find out why, and don't change what is in it.")];
+  if (d.asked || d.series.length || d.decisions.length || d.altered) return null;
+  return [title("No forecasts yet", "Every forecast is kept as it was said. Later you see how often it was right."), group("Ask an agent", {}, row({ title: "How likely is it that we launch by 1 March? Keep it in the forecast book." }), row({ title: "Forecast the next 30 days from sales.csv and keep it." }))];
+};
+const head = (d) => (d.altered ? group(null, { key: "altered" }, row({ key: "altered", tone: "bad", title: "The book was changed after it was written", sub: d.altered.slice(0, 1).map((x) => `Line ${x.line}: ${end(x.why)}.`), out: true, open: () => ask("The forecast book fails its check. Find a backup that fits, and show me before you put it back.") })) : null);
+function glance(d) {
+  if (!d || !Array.isArray(d.open) || d.altered) return small("bad", d ? "The forecast book was changed after it was written" : "The forecast book can't be read");
+  const due = d.open.filter((q) => q.due), next = d.open.find((q) => !q.due && q.now) ?? d.open.find((q) => !q.due);
+  if (due.length) return small("warn", due.length === 1 ? "One answer is due" : `${due.length} answers are due`, due.length === 1 ? due[0].text : null);
+  if (!next) return small(null, "No open forecasts");
+  return small(el("div", { class: "num" }, value(next, d.now)), next.text, `Answer ${ahead(next.answer, d.now)}`);
+}
+const screen = start({ head, empty, glance, views: [
+  { id: "ahead", name: "Ahead", draw: drawAhead },
+  { id: "record", name: "Track record", draw: drawRecord, badge: (d) => (d && !d.altered && d.people?.some((p) => p.slip) ? { tone: "warn" } : null) },
+  { id: "decisions", name: "Decisions", when: (d) => d?.decisions?.length > 0, draw: drawDecisions, badge: (d) => (d?.decisions?.some((x) => x.was) ? { tone: "warn" } : null) },
+] });
 </script>
+</body>
+</html>

@@ -17,7 +17,7 @@ GUIDE = """From messy files to findings one can defend.
   chart     <files> --sql "..." --kind bar --title "..." --out x.svg
   report    build --out report.html
   rederive  [ids]                             works every number out again
-  status | forget <dataset or finding id> | demo load|remove | selftest
+  status | forget <dataset or finding id> | selftest
 
 A table is called after its file: orders.csv is "orders". Each command has --help and --json.
 Exit codes: 0 fine, 1 worth a look or not shown, 2 bad or not true, 3 could not run."""
@@ -108,8 +108,6 @@ def parser():
     tool("status", "What is registered, tried and found.", files=None)
     s = tool("forget", "Takes a dataset or finding off the dashboard. Files stay. The ledger of tries stays too.", files=None)
     s.add_argument("ids", nargs="+")
-    s = tool("demo", "Example data on the dashboard, apart from your own.", files=None)
-    s.add_argument("what", choices=("load", "remove", "build"))
     s = tool("selftest", "Holds the formulas and the referees against known answers.", files=None)
     s.add_argument("--quick", action="store_true"), s.add_argument("--rates", action="store_true", help="many runs: catches and false alarms (a quarter of an hour)")
     s.add_argument("--part", default="1/1", help="with --rates: only this share of the referees, such as 1/4")
@@ -136,8 +134,6 @@ def run_tool(argv):
         return mod("report").build(args)
     if t in ("chart", "rederive"):
         return getattr(mod("report"), t)(args)
-    if t == "demo":
-        return mod("demo").main(args)
     if t == "selftest":
         return mod("selftest").main(args)
     return forget(args) if t == "forget" else status()

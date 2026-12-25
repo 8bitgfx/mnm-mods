@@ -1,8 +1,13 @@
 // node --test data-detective/judge.test.mjs. Reads no data and writes nothing. The mod itself never runs this file.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { holm, together, tries, view } from "./judge.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { holm, report, tries, view } from "./judge.mjs";
+import { dropExample } from "./store.mjs";
 import { near, seal, tags, together as said, wrong } from "./team/evidence.mjs";
+import { example } from "./tests/example.mjs";
 
 const NOW = 1e12, HOUR = 3600000, P = "C:/x/a.csv";
 const set = (over) => ({ id: "d1", name: "a.csv", path: P, sha256: "A", bytes: 5, mtime: 7, level: "ok", issues: [], tables: [{ name: "a", rows: 9, cols: 2 }], looked: NOW - HOUR, ...over });
@@ -12,7 +17,7 @@ const see = (over) => view({ datasets: [set()], findings: [find()], stats: { [P]
 const texts = (v) => v.alerts.map((a) => a.text);
 
 test("unchanged data and its findings stand quietly", () => {
-  const v = see(), s = together(v, null);
+  const v = see(), s = report(v);
   assert.deepEqual([v.counts.stand, v.alerts.length, s.level], [1, 0, "ok"]);
   assert.match(s.text, /^1 finding stands/);
 });
@@ -52,17 +57,36 @@ test("Holm as in Python, and tries counted for each dataset", () => {
   assert.equal(tries([line("a", 0.2), line("a", 0.03, { sha: "B" })])[0].fixed, 0.06, "looking again after it grew is another");
   assert.equal(tries([line("a", 1e-9, { flags: ["turns-round"] })])[0].state, "misleading");
 });
-test("the demo rings no alarm and never mixes with real records", () => {
-  const v = see({ stats: { [P]: { gone: true } } });
-  assert.deepEqual([together(null, v).level, together(null, v).data.real], ["ok", null]);
-  assert.equal(together(see(), v).level, "ok");
-  assert.deepEqual(together(null, null).data, { real: null, demo: null });
+test("nothing looked at is nothing to show", () => assert.deepEqual(report(view({ now: NOW })), { level: "ok", text: "Nothing looked at yet.", data: null }));
+test("the example has exactly the shape the screen draws", () => {
+  const s = example(), keys = (x) => Object.keys(x).sort().join(" ");
+  assert.equal(keys(s.data), "alerts counts datasets findings level more");
+  assert.equal(keys(s.data.counts), "again datasets findings held raw stand tried");
+  for (const f of s.data.findings) assert.equal(keys(f), "age files from high id kind low moved rejected say show stale stamp stands trust unit value why");
+  for (const d of s.data.datasets) assert.equal(keys(d), "cleaned cols columns contract from id issues level looked name rows state tables");
+  assert.equal(keys(s.data.findings.find((f) => f.from).from), "file in old out steps");
+  assert.deepEqual([...new Set(s.data.findings.map((f) => f.stamp))], ["Data changed since", "Holds up", "Association only", "Shaky", "Fell apart"], "all five, and what needs a look first");
+  assert.ok(s.data.datasets.some((d) => d.columns.some((c) => /^\d{16}$/.test(c.wrong) && c.twice)));
+  assert.equal(s.data.datasets.find((d) => d.name === "orders_raw.csv").cleaned, "orders.csv");
+});
+test("a finding goes back to the raw file, and says when that has a newer version", () => {
+  const lineage = [{ id: "l", inputs: [{ path: "C:/x/raw.csv", sha256: "R" }], output: { path: P, sha256: "A" }, steps: [{}, {}], rows_in: 9, rows_out: 7 }], stats = { [P]: { size: 5, mtime: 7, sha: "A" }, "C:/x/raw.csv": { size: 1, mtime: 1, sha: "NEW" } };
+  assert.deepEqual(see({ lineage, stats }).findings[0].from, { file: "raw.csv", steps: 2, in: 9, out: 7, old: true });
+});
+test("example data an earlier version loaded goes, and only that", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dd-old-")), old = path.join(dir, "demo");
+  try {
+    fs.mkdirSync(old); fs.writeFileSync(path.join(old, "mine.csv"), "a"); dropExample(dir);
+    assert.ok(fs.existsSync(old), "without the mark it stays");
+    fs.writeFileSync(path.join(old, "demo.json"), "{}"); fs.mkdirSync(path.join(dir, "datasets")); dropExample(dir);
+    assert.deepEqual(fs.readdirSync(dir), ["datasets"]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test("stays small, clean and alive with too much and with nonsense", () => {
   const long = "x\u0000\u202e ".repeat(500), stats = { [P]: { gone: true } };
-  const v = view({ now: NOW, stats, datasets: Array.from({ length: 300 }, (_, i) => set({ id: `d${i}`, name: long, issues: Array(20).fill({ level: "bad", text: long }) })), findings: Array.from({ length: 300 }, () => find({ say: long, why: Array(9).fill(long) })),
+  const v = view({ now: NOW, stats, datasets: Array.from({ length: 300 }, (_, i) => set({ columns: Array(200).fill({ name: long, level: "bad", empty: "9".repeat(16), wrong: "<b>", twice: "1".repeat(16) }), id: `d${i}`, name: long, issues: Array(20).fill({ level: "bad", text: long }) })), findings: Array.from({ length: 300 }, () => find({ say: long, why: Array(9).fill(long) })),
     ledger: Array.from({ length: 5000 }, (_, i) => line(`k${i}`, 0.5, { question: long })), lineage: Array.from({ length: 50 }, () => ({ id: "l", inputs: [{ path: P }], steps: Array(40).fill({ do: long, did: long }), output: { path: long } })) });
-  const s = together(v, v);
+  const s = report(v);
   assert.ok(Buffer.byteLength(JSON.stringify(s.data)) < 50000, String(Buffer.byteLength(JSON.stringify(s.data))));
   assert.ok(s.text.length <= 200 && !/[\u0000\u202e]/.test(JSON.stringify(s)));
   view({ now: NOW, datasets: [{}, set({ issues: 3, tables: null })], findings: [{}, find({ inputs: null, trust: "surely" })], ledger: [{}, { key: "a" }], lineage: [{}], checks: [{}] });

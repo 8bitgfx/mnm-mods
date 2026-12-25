@@ -1,245 +1,473 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <style>
-  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --fill: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --mem: #2f6fde; --load: #c2571a; --paper: #fff;
-    --c0: #2f6fde; --c1: #c2571a; --c2: #11804f; --c3: #9a45b8; --c4: #a07a00; --c5: #0b8291; --c6: #c23a6b; --c7: #5d6b7a; }
-  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --fill: rgb(255 255 255 / 0.06); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --mem: #72a7ff; --load: #ff9f66; --paper: #17171a;
-    --c0: #72a7ff; --c1: #ff9f66; --c2: #46c98b; --c3: #cf8be6; --c4: #e3c04f; --c5: #4fc3d1; --c6: #ff86ac; --c7: #a5b3c2; }
-  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
-  p, h2, h3 { margin: 0; overflow-wrap: anywhere; }
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
-  button:focus-visible { outline: 2px solid var(--mem); outline-offset: 2px; border-radius: 6px; }
-  i.dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone, var(--dim)); }
-  .small { font-size: 13px; color: var(--dim); }
-  .banner { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 7px 10px; border-radius: 8px; background: var(--fill); font-size: 13px; color: var(--dim); }
-  .link { flex: none; color: var(--mem); font-size: 13px; }
-  .all { display: grid; gap: 18px; }
-  .list { display: grid; align-content: start; gap: 1px; }
-  .list button { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 1px 9px; padding: 7px 9px; border-radius: 8px; }
-  .list button:hover, .list button[aria-current="true"] { background: var(--fill); }
-  .list b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .list button[aria-current="true"] b { font-weight: 600; }
-  .list em { font-style: normal; font-size: 13px; color: var(--tone, var(--dim)); font-variant-numeric: tabular-nums; }
-  .list button:not([data-tone="ok"]) em { color: var(--tone); }
-  .one { min-width: 0; }
-  h2 { font-size: 17px; font-weight: 600; }
-  h3 { margin: 22px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
-  .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 8px; }
-  .big strong { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .big span { color: var(--tone, var(--dim)); font-weight: 500; }
-  .facts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
-  .facts b { color: var(--ink); font-weight: 500; }
-  .note { margin-top: 10px; padding-left: 11px; border-left: 3px solid var(--tone, var(--line)); }
-  .note p + p { margin-top: 2px; }
-  svg { display: block; width: 100%; height: auto; overflow: visible; }
-  svg text { fill: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
-  svg .on { fill: var(--ink); }
-  .chart { margin-top: 14px; }
-  .key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 13px; color: var(--dim); }
-  .key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 3px; background: var(--c); }
-  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; margin-top: 9px; }
-  .row b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
-  .row + .small, .bar + .small { margin-top: 6px; }
-  .row .bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; }
-  .row .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--mem)); }
-  ul { margin: 6px 0 0; padding: 0; list-style: none; }
-  li { padding: 5px 0 5px 14px; position: relative; overflow-wrap: anywhere; }
-  li::before { content: ""; position: absolute; left: 1px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: var(--tone, var(--dim)); }
-  .scroll { overflow-x: auto; }
-  table { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
-  th { font-weight: 500; color: var(--dim); padding: 2px 4px; text-align: center; }
-  th[scope="row"] { text-align: left; color: var(--ink); white-space: nowrap; padding-right: 8px; position: sticky; left: 0; background: var(--paper); }
-  td { min-width: 34px; height: 24px; padding: 0 5px; text-align: center; border-radius: 5px; background: var(--fill); white-space: nowrap; }
-  @media (max-width: 480px) { th { padding: 2px 1px; } td { min-width: 24px; padding: 0 3px; } table { border-spacing: 1px; } }
-  td.has { background: color-mix(in srgb, var(--c) 24%, transparent); }
-  .two { display: grid; gap: 0 28px; }
-  footer { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; }
-  .empty { max-width: 56ch; }
-  .empty p + p { margin-top: 10px; }
-  @media (min-width: 720px) { .all.many { grid-template-columns: 236px minmax(0, 1fr); gap: 26px; } .two { grid-template-columns: 1fr 1fr; } }
+/* kit:css */
+/* MnM's own look: the colours, type, lists and controls of its panel (swarm/panel/src/mnm.css there). A pack brings its layout and its drawing, never a theme.
+   Each colour means one thing: accent is a link or what is picked or going on, done is proven, fail is broken, wait is waiting or not sure. Four sizes of text: 26, 17, 15 and 13. */
+:root {
+  color-scheme: light;
+  --m-bg: #f5f5f7; --m-text: #1d1d1f; --m-card: #fff; --m-on: #fff;
+  --m-accent: #0071e3; --m-on-accent: #fff; --m-done: #11804f; --m-fail: #c8321f; --m-wait: #a35f00;
+  --m-r: 12px; --m-r-in: 10px; --m-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --m-bg: #141416; --m-text: #f5f5f7; --m-card: color-mix(in srgb, var(--m-bg) 92%, #fff); --m-on: color-mix(in srgb, var(--m-bg) 80%, #fff);
+  --m-accent: #2997ff; --m-on-accent: #001226; --m-done: #46c98b; --m-fail: #ff7f6e; --m-wait: #f2b54a;
+}
+body {
+  --m-fill: color-mix(in srgb, var(--m-text) 7%, transparent); --m-line: color-mix(in srgb, var(--m-text) 12%, transparent); --m-dim: color-mix(in srgb, var(--m-text) 62%, var(--m-bg)); --m-quiet: color-mix(in srgb, var(--m-text) 28%, var(--m-card));
+  --tone: var(--m-dim); margin: 0; color: var(--m-text); font: 15px/1.4 -apple-system, "SF Pro Text", "Segoe UI Variable Text", system-ui, sans-serif; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+html { margin: 0; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; user-select: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+button:active:not(:disabled) { opacity: 0.7; }
+:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
+[data-tone="ok"] { --tone: var(--m-done); } [data-tone="warn"] { --tone: var(--m-wait); } [data-tone="bad"] { --tone: var(--m-fail); } [data-tone="now"] { --tone: var(--m-accent); } [data-tone="off"] { --tone: var(--m-quiet); } [data-tone="text"] { --tone: var(--m-text); }
+.dim { color: var(--m-dim); } .toned { color: var(--tone); } .num { font-variant-numeric: tabular-nums; }
+code { font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+/* Where things are. In full view only the open tab scrolls. */
+body[data-view="full"] { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+body[data-view="full"] > .k-head, body[data-view="full"] > .k-tabs { flex: none; }
+body[data-view="full"] > .k-stage { flex: 1; min-height: 0; display: grid; }
+body[data-view="full"] .k-view, body[data-view="full"] > .k-alone { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--m-line) transparent; scrollbar-gutter: stable; }
+body[data-view="full"] > .k-alone { flex: 1; }
+body[data-alone] > .k-head, body[data-alone] > .k-tabs, body[data-alone] > .k-stage, body:not([data-alone]) > .k-alone { display: none !important; }
+.k-view { min-width: 0; outline: none; }
+.k-head { padding: 4px 16px 12px; }
+.k-view, body:not([data-view="small"]) > .k-alone { padding: 8px 16px 32px; box-sizing: border-box; }
+body[data-view="small"] > .k-alone { padding: 12px 16px; }
+
+/* The tabs: MnM's segmented control. */
+.k-tabs { display: flex; gap: 2px; margin: 4px 16px 8px; padding: 2px; border-radius: var(--m-r); background: var(--m-fill); overflow-x: auto; scrollbar-width: none; }
+.k-tabs > button { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--m-r-in); background: none; color: var(--m-dim); font-size: 14px; font-weight: 550; white-space: nowrap; transition: color 0.2s; }
+.k-tabs > [aria-selected="true"] { background: var(--m-on); color: var(--m-text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.k-tabs > button:focus-visible { outline-offset: -2px; }
+.k-badge { min-width: 8px; height: 8px; border-radius: 4px; background: var(--tone); }
+.k-badge:not(:empty) { height: auto; background: none; color: var(--tone); font-variant-numeric: tabular-nums; }
+
+/* title() */
+.m-top { padding: 8px 0 16px; }
+.m-top h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.m-top p { margin-top: 4px; color: var(--m-dim); text-wrap: pretty; }
+.m-top + .m-part { margin-top: 0; }
+/* group(): a name above a rounded list. row() goes in it. */
+.m-part { margin-top: 24px; }
+.m-part > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 16px 8px; color: var(--m-dim); font-size: 14px; }
+.m-part > header h2 { font: inherit; font-weight: 600; }
+.m-part > header > span { font-variant-numeric: tabular-nums; }
+.m-part > footer { margin: 8px 16px 0; color: var(--m-dim); font-size: 13px; }
+.m-list, .m-card { border-radius: var(--m-r); background: var(--m-card); overflow: hidden; }
+.m-card { padding: 16px; }
+.m-part + .m-card { margin-top: 12px; }
+.m-card + .m-card, .m-card + .m-list, .m-list + .m-card, .m-list + .m-list { margin-top: 12px; }
+.m-list > * { position: relative; }
+.m-list > * + *::before { content: ""; position: absolute; z-index: 1; top: 0; right: 0; left: 16px; height: 1px; background: var(--m-line); }
+.m-row { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; background: none; text-align: left; }
+.m-row:is(button):focus-visible { outline-offset: -2px; border-radius: var(--m-r); }
+.m-row > .grow { flex: 1; min-width: 0; }
+.m-row small { display: block; font-size: 14px; color: var(--m-dim); }
+.m-row > .end { flex: none; max-width: 50%; text-align: right; font-variant-numeric: tabular-nums; }
+.m-row > .chev { flex: none; width: 16px; height: 16px; color: var(--m-dim); transition: rotate 0.25s var(--m-ease); }
+[aria-expanded="true"] > .chev { rotate: 90deg; }
+.m-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.end > .m-dot { display: block; }
+.m-dot[data-tone="off"] { background: none; box-shadow: inset 0 0 0 1.5px var(--m-dim); }
+.m-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.35s var(--m-ease), visibility 0.35s; }
+.m-fold[data-open] { grid-template-rows: 1fr; visibility: visible; }
+.m-fold > div { min-height: 0; overflow: hidden; }
+.m-fold > div > .in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 16px 16px; }
+/* ask(): what to say to an agent */
+.m-ask { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--m-r-in); background: var(--m-fill); font-size: 14px; }
+.m-ask > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--m-dim); }
+.m-ask + .m-ask { margin-top: 6px; }
+/* facts(): name and value */
+.m-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 14px; }
+.m-facts dt { color: var(--m-dim); } .m-facts dd { text-align: right; font-variant-numeric: tabular-nums; }
+/* meter(): an amount, with a mark for its limit */
+.m-meter > p { display: flex; justify-content: space-between; gap: 12px; }
+.m-meter b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; } .m-meter b > span { font-weight: 400; color: var(--m-dim); }
+.m-meter > div { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--m-fill); overflow: hidden; }
+.m-meter > div > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--tone); transition: width 0.4s var(--m-ease); }
+.m-meter > div > u { position: absolute; inset: 0 auto 0; width: 2px; margin-left: -1px; background: var(--m-text); }
+.m-meter + .m-meter { margin-top: 16px; }
+/* act(): the only button a screen may need */
+.m-btn { display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--m-fill); font-weight: 550; }
+.m-btn.main { background: var(--m-accent); color: var(--m-on-accent); }
+.m-link { flex: none; min-height: 44px; margin: -8px 0; padding: 8px 0; border: 0; background: none; color: var(--m-accent); }
+/* chart(): straight lines, with what the ends mean below */
+.m-chart { position: relative; display: block; width: 100%; overflow: visible; }
+.m-chart path, .m-chart line { fill: none; stroke: var(--tone); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.m-chart .rule { stroke: var(--m-line); stroke-width: 1; } .m-chart .mark { stroke-width: 1.5; stroke-dasharray: 4 4; }
+.m-chart .area { fill: var(--tone); fill-opacity: 0.12; stroke: none; }
+.m-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--m-dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.m-spark { flex: none; width: 64px; height: 24px; }
+.m-spark path { stroke-width: 1.5; }
+/* The small view beside a job */
+.m-glance { display: flex; align-items: center; gap: 14px; }
+.m-glance > .grow { flex: 1; min-width: 0; } .m-glance > svg { flex: none; }
+.m-glance b { display: block; font-weight: 600; } .m-glance p + p { margin-top: 2px; }
+@media (min-width: 760px) { .m-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; } .m-top + .m-two { margin-top: -24px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* end kit:css */
+  /* The plan, drawn. Its colours tell routes, jobs and shifts apart: all are turns of the accent, away from the green, amber and red that mean something. */
+  body {
+    --c0: var(--m-accent); --c1: oklch(from var(--m-accent) l calc(c * 0.8) calc(h + 55)); --c2: oklch(from var(--m-accent) l calc(c * 0.65) calc(h - 50)); --c3: oklch(from var(--m-accent) l calc(c * 0.8) calc(h + 95));
+    --c4: color-mix(in srgb, var(--m-text) 55%, var(--m-card)); --c5: color-mix(in srgb, var(--c0) 60%, var(--m-text)); --c6: color-mix(in srgb, var(--c1) 60%, var(--m-text)); --c7: color-mix(in srgb, var(--c2) 60%, var(--m-text));
+  }
+  .draw { display: block; max-width: 100%; user-select: none; }
+  .draw text { fill: var(--m-text); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .draw .soft { fill: var(--m-dim); } .draw .big { font-weight: 600; } .draw .in { fill: var(--m-on-accent); font-weight: 600; }
+  .draw .halo { paint-order: stroke; stroke: var(--m-card); stroke-width: 4px; stroke-linejoin: round; }
+  .draw [data-dim] { opacity: 0.18; } .draw g, .draw path { transition: opacity 0.2s; }
+  .plan { padding: 12px; }
+  .said { margin: 10px 4px 0; min-height: 21px; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 4px 0; font-size: 13px; }
+  .key > span { display: inline-flex; align-items: center; gap: 6px; } .key i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .about h2 { display: flex; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 600; } .about h2 + p { margin-top: -8px; }
+  .work { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .fine { margin: 24px 16px 0; color: var(--m-dim); font-size: 13px; } .fine p + p { margin-top: 4px; }
+  .m-top + .m-card, .v-all > .m-part { margin-top: 0; } .m-ask { overflow-wrap: anywhere; } .m-card + .m-part { margin-top: 24px; }
 </style>
-<main><p>Looking</p></main>
+<body>
 <script>
-  const say = (message) => parent.postMessage(message, "*");
-  const main = document.querySelector("main");
-  const el = (tag, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
-  const box = (tag, className, ...kids) => { const e = el(tag, "", className); e.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== "")); return e; };
-  const svg = (tag, set, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids.flat().filter(Boolean)); return e; };
-  const tone = (e, level) => { e.style.setProperty("--tone", `var(--${level})`); e.dataset.tone = level; return e; };
-  const color = (i) => `var(--c${i % 8})`;
-  const num = (v, digits = 6) => (v === null || v === undefined ? "none" : Number(v.toPrecision(digits)).toLocaleString("en-US", { maximumFractionDigits: 6 }));
-  const share = (g) => (g === 0 ? "0%" : g < 0.001 ? "less than 0.1%" : `${Number((100 * g).toPrecision(2))}%`);
-  const span = (s) => (s < 1 ? "under a second" : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 130000 ? `${Math.round(s / 3600)} hours` : `${Math.round(s / 86400)} days`);
-  const short = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
-  const text = (x, y, t, more = {}) => { const e = svg("text", { x, y, ...more }); e.textContent = t; return e; };
-  const tip = (e, t) => { const n = svg("title", {}); n.textContent = t; e.append(n); return e; };
-  const link = (t, go) => { const b = el("button", t, "link"); b.type = "button"; b.onclick = go; return b; };
-  const act = (t, action) => { const b = link(t, () => { b.disabled = true; b.textContent = "Working"; say({ type: "mnm-act", action }); setTimeout(() => { b.disabled = false; b.textContent = t; }, 8000); }); return b; };
-  const width = () => Math.max(260, (document.querySelector(".one")?.clientWidth || main.clientWidth || 600));
+// kit:js
+// The engine of a pack's screen (goes in a script inside <body>): tabs that stay where they are, updates in place, a small view beside a job. And MnM's own parts (their looks are in screen.css), so that a pack only brings its layout and its drawing.
+const say = (message) => parent.postMessage(message, "*");
+const add = (e, kids) => { for (const k of kids.flat(Infinity)) if (k !== null && k !== undefined && k !== false && k !== "") e.append(k instanceof Node ? k : String(k)); return e; };
+/** el("p", { class: "dim", onclick }, "text", node). Text stays text. `key` names a thing in a list, so it keeps its node when the order changes. */
+const put = (e, set) => { for (const [k, v] of Object.entries(set ?? {})) { if (v === null || v === undefined || v === false) continue; if (k.startsWith("on")) e[k] = v; else if (k === "style" && typeof v === "object") for (const [n, x] of Object.entries(v)) e.style.setProperty(n, x); else if (k === "key") e.dataset.key = v; else e.setAttribute(k, v === true ? "" : v); } return e; };
+const el = (tag, set, ...kids) => add(put(document.createElement(tag), set), kids);
+const svg = (tag, set, ...kids) => add(put(document.createElementNS("http://www.w3.org/2000/svg", tag), set), kids);
 
-  const KINDS = { jobshop: "job shop", pack2d: "packing", bins: "bins and cutting", assign: "assignment", match: "pairs", facility: "locations", blend: "mix", flow: "network", model: "own model", written: "own model" };
-  /** What stands in the list, in two words. */
-  const brief = (p) => ({ running: p.gap !== null ? `${share(p.gap)} open` : "running", best: p.noGoal ? "fits" : "proven", found: p.gap !== null ? `within ${share(p.gap)}` : "found", impossible: "impossible", wrong: "wrong", stuck: "stuck", dead: "ended", failed: "error", endless: "no limit", none: "no plan" })[p.state] ?? p.state;
-  const words = (p) => {
-    const open = p.gap !== null && p.gap > 1e-6 ? `at most ${share(p.gap)} better is possible` : "";
-    if (p.state === "wrong") return ["bad", "don't use this plan"];
-    if (p.state === "best") return ["ok", p.noGoal ? "a plan that keeps every rule" : "proven best"];
-    if (p.state === "found") return [open ? "ok" : "warn", `${p.stopped ? "stopped by you, " : ""}${open || "not proven, and no limit is known"}`];
-    if (p.state === "running") return ["mem", `best so far${open ? `, ${open}` : ""}`];
-    return [p.level, p.value === null ? "" : `best so far${open ? `, ${open}` : ""}`];
-  };
+const EVENTS = ["onclick", "oninput", "onchange", "onkeydown", "onpointermove", "onpointerleave", "onpointerenter"];
+/** Makes `old` look like `now` and keeps every node that can stay, with its focus and scroll. */
+function morph(old, now) {
+  if (old.nodeType !== now.nodeType || old.nodeName !== now.nodeName || old.dataset?.key !== now.dataset?.key) { old.replaceWith(now); return; }
+  if (old.nodeType === 3) { if (old.data !== now.data) old.data = now.data; return; }
+  for (const { name } of [...old.attributes]) if (!now.hasAttribute(name) && !(name === "open" && old.nodeName === "DETAILS")) old.removeAttribute(name);
+  for (const { name, value } of now.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  for (const e of EVENTS) if (old[e] !== now[e]) old[e] = now[e];
+  children(old, [...now.childNodes]);
+}
+function children(box, next) {
+  const named = new Map([...box.children].filter((c) => c.dataset.key).map((c) => [c.dataset.key, c]));
+  next.forEach((n, i) => {
+    const at = box.childNodes[i], key = n.dataset?.key, mine = key && named.get(key);
+    if (mine && mine.parentNode === box) { if (mine !== at) box.insertBefore(mine, at ?? null); morph(mine, n); }
+    else if (!at) box.append(n);
+    else if (key || at.dataset?.key) box.insertBefore(n, at);
+    else morph(at, n);
+  });
+  while (box.childNodes.length > next.length) box.lastChild.remove();
+}
 
-  // ---------- charts ----------
-  /** The best answer and the proven limit coming together over time. */
-  function closing(p) {
-    const h = p.history.filter((x) => x[1] !== null || x[2] !== null);
-    if (h.length < 3 || (p.ago !== null && p.took < 2)) return null; // nothing to see in a second
-    const W = width(), H = 132, L = 4, R = 4, T = 10, B = 20, end = Math.max(p.ago === null ? p.ran : p.took, h.at(-1)[0], 0.1);
-    // Limits from the first moment are far off; the scale is that of the later ones.
-    const v = h.map((x) => x[1]).filter((x) => x !== null), last = [p.value, p.bound].filter((x) => x !== null), lim = h.map((x) => x[2]).filter((x) => x !== null);
-    const near = lim.slice(Math.floor(lim.length / 3)), all = [...v.slice(Math.min(v.length - 1, Math.floor(v.length / 5))), ...near, ...last];
-    let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo || Math.abs(hi) * 0.02 || 1) * 0.08; lo -= pad; hi += pad;
-    const x = (t) => L + (t / end) * (W - L - R), y = (n) => T + (1 - (Math.max(lo, Math.min(hi, n)) - lo) / (hi - lo)) * (H - T - B);
-    const line = (k) => { let d = "", before = null; for (const s of h) if (s[k] !== null && s[k] !== before) { d += d ? `H${x(s[0]).toFixed(1)}V${y(s[k]).toFixed(1)}` : `M${x(s[0]).toFixed(1)} ${y(s[k]).toFixed(1)}`; before = s[k]; } return d && `${d}H${x(end).toFixed(1)}`; };
-    const a = line(1), b = line(2), from = h.find((s) => s[1] !== null && s[2] !== null);
-    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Best answer ${num(p.value)} and proven limit ${num(p.bound)} over time` });
-    if (a && b && from) { // the room that is left between them
-      const pts = h.filter((s) => s[0] >= from[0] && s[1] !== null && s[2] !== null); let up = `M${x(pts[0][0])} ${y(pts[0][1])}`, down = "";
-      pts.forEach((s, i) => { const nx = x(pts[i + 1]?.[0] ?? end); up += `V${y(s[1])}H${nx}`; });
-      for (let i = pts.length - 1; i >= 0; i--) { const nx = x(pts[i + 1]?.[0] ?? end); down += `${i === pts.length - 1 ? `L${nx} ${y(pts[i][2])}` : `V${y(pts[i][2])}`}H${x(pts[i][0])}`; }
-      g.append(svg("path", { d: `${up}${down}Z`, fill: "var(--fill)" }));
-    }
-    g.append(svg("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "var(--line)" }));
-    if (b) g.append(svg("path", { d: b, fill: "none", stroke: "var(--load)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
-    if (a) g.append(svg("path", { d: a, fill: "none", stroke: "var(--mem)", "stroke-width": 2 }));
-    g.append(text(L, H - 5, "start"), text(W - R, H - 5, span(end), { "text-anchor": "end" }));
-    const key = box("div", "key"); for (const [c, t] of [["var(--mem)", `best answer${p.value !== null ? ` ${num(p.value)}` : ""}`], ["var(--load)", p.bound !== null ? `proven limit ${num(p.bound)}` : "no limit yet"]]) { const s = box("span", "", el("i"), t); s.style.setProperty("--c", c); key.append(s); }
-    return box("div", "chart", g, key);
-  }
+// MnM's parts. A tone is "ok", "warn", "bad", "now" (going on, or picked), "off", "text" or nothing (grey).
+let redrawn = () => {};
+const chevron = () => svg("svg", { class: "chev", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, svg("path", { d: "m9 18 6-6-6-6" }));
+const dot = (tone) => el("i", { class: "m-dot", "data-tone": tone });
+/** What this screen has to say, in one sentence, and one more in grey. */
+const title = (text, ...sub) => el("header", { class: "m-top" }, el("h1", {}, text), sub.flat().filter(Boolean).map((s) => el("p", {}, s)));
+/** A name above a list. `end`: something short on the right of the name; `foot`: a note below. Without a name only the list. */
+const group = (name, { end, foot, key } = {}, ...rows) => el("section", { class: "m-part", key: key ?? name }, name ? el("header", {}, el("h2", {}, name), end ? el("span", {}, end) : null) : null, el("div", { class: "m-list" }, rows), foot ? el("footer", {}, foot) : null);
+const opened = new Map();
+/** A row in a list: { key, tone (a dot), lead (a drawing instead), title, sub, end, onclick, open }. With `open` (nodes, or a function that makes them) a tap unfolds it; `out: true` starts it open. */
+function row({ key, tone, lead, title, sub, end, onclick, open, out = false }) {
+  const is = opened.get(key) ?? out, tap = open ? () => { opened.set(key, !is); redrawn(); } : onclick;
+  const line = el(tap ? "button" : "div", { class: "m-row", type: tap ? "button" : null, onclick: tap, "aria-expanded": open ? String(is) : null, key: open ? null : key }, lead ?? (tone ? dot(tone) : null), el("span", { class: "grow" }, title, sub ? el("small", {}, sub) : null), end !== null && end !== undefined && end !== "" ? el("span", { class: "end" }, end) : null, tap ? chevron() : null);
+  return open ? el("div", { key }, line, el("div", { class: "m-fold", "data-open": is }, el("div", {}, el("div", { class: "in" }, is || opened.has(key) ? (typeof open === "function" ? open() : open) : null)))) : line;
+}
+const card = (...kids) => el("div", { class: "m-card" }, kids);
+/** What the user can say to an agent about this. */
+const ask = (text) => el("p", { class: "m-ask", title: "Say this to an agent" }, svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", role: "img", "aria-label": "Tell an agent:" }, svg("path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z" })), el("span", {}, text));
+const facts = (...pairs) => el("dl", { class: "m-facts" }, pairs.filter((p) => p && p[1] !== null && p[1] !== undefined && p[1] !== "").map(([k, ...v]) => [el("dt", {}, k), el("dd", {}, v)]));
+/** An amount as a bar: `share` 0 to 1, `mark` 0 to 1 is where its limit is. */
+const meter = (name, value, share, { of, tone = "now", mark } = {}) => el("div", { class: "m-meter", "data-tone": tone, key: `meter-${name}` }, el("p", {}, el("span", {}, name), el("b", {}, value, of ? el("span", {}, ` ${of}`) : null)), el("div", {}, el("i", { style: { width: `${Math.max(0, Math.min(1, share || 0)) * 100}%` } }), mark !== undefined ? el("u", { style: { left: `${mark * 100}%` } }) : null));
+/**
+ * Lines over a common ground. lines: [{ points: [[x, y | null], ...], tone, area }], marks: [{ y, tone }] are dashed. The ends of y come from the data, or from `low` and `high`. `axis`: texts below, left to right. `at(x)`: called while a pointer is over it, and with null after; `here`: the x to point out.
+ */
+function chart({ lines, marks = [], low, high, height = 140, axis, label, at, here, spark = false }) {
+  const all = lines.flatMap((l) => l.points).filter((p) => Number.isFinite(p[1])), xs = all.map((p) => p[0]), ys = [...all.map((p) => p[1]), ...marks.map((m) => m.y)], x0 = Math.min(...xs), x1 = Math.max(...xs), lo = low ?? Math.min(...ys), hi = high ?? Math.max(...ys), pad = 3, H = 100;
+  const px = (x) => (x1 === x0 ? 50 : ((x - x0) / (x1 - x0)) * 100).toFixed(2), py = (y) => (hi === lo ? H / 2 : H - pad - ((Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo)) * (H - 2 * pad)).toFixed(2);
+  const draw = ({ points, tone = "now", area }) => { let d = "", on = false, first = null, last = null; for (const [x, y] of points) { if (!Number.isFinite(y)) { on = false; continue; } d += `${on ? "L" : "M"}${px(x)} ${py(y)}`; on = true; first ??= x; last = x; } return svg("g", { "data-tone": tone }, area && d.lastIndexOf("M") === 0 ? svg("path", { class: "area", d: `${d}L${px(last)} ${H}L${px(first)} ${H}z` }) : null, svg("path", { d: d || "M0 0" })); };
+  const seek = at ? (e) => { const r = e.currentTarget.getBoundingClientRect(); at(x0 + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (x1 - x0)); } : null;
+  const pic = svg("svg", { class: spark ? "m-chart m-spark" : "m-chart", viewBox: `0 0 100 ${H}`, preserveAspectRatio: "none", style: spark ? null : { height: `${height}px` }, role: "img", "aria-label": label, onpointermove: seek, onpointerleave: at ? () => at(null) : null },
+    spark ? null : svg("line", { class: "rule", x1: 0, x2: 100, y1: H, y2: H }), marks.map((m) => svg("line", { class: "mark", "data-tone": m.tone, x1: 0, x2: 100, y1: py(m.y), y2: py(m.y) })), all.length ? lines.map(draw) : null, here !== null && here !== undefined ? svg("line", { class: "rule", "data-tone": "text", x1: px(here), x2: px(here), y1: 0, y2: H }) : null);
+  return axis ? el("div", {}, pic, el("p", { class: "m-axis" }, axis.map((a) => el("span", {}, a)))) : pic;
+}
+/** The small view: a drawing (or a tone for a dot), what stands out, and one more line. */
+const small = (lead, text, sub) => el("div", { class: "m-glance" }, typeof lead === "string" ? dot(lead) : lead, el("div", { class: "grow" }, el("p", {}, el("b", {}, text)), sub ? el("p", { class: "dim" }, sub) : null));
 
-  function front(q) {
-    if (q.names.length < 2) return null;
-    const W = Math.min(560, width()), H = 230, L = 52, B = 34, R = 10, T = 10, xs = q.points.map((p) => p[0]), ys = q.points.map((p) => p[1]);
-    const scale = (v, a, b, flip) => { const lo = Math.min(...v), hi = Math.max(...v), d = hi - lo || 1; return [(n) => a + ((flip ? hi - n : n - lo) / d) * (b - a), lo, hi]; };
-    const [x, x0, x1] = scale(xs, L + 8, W - R - 8), [y, y0, y1] = scale(ys, T + 6, H - B - 8, true);
-    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Trade-off between ${q.names.join(" and ")}` });
-    g.append(svg("path", { d: `M${L} ${T}V${H - B}H${W - R}`, fill: "none", stroke: "var(--line)" }));
-    if (q.names.length === 2) g.append(svg("path", { d: [...q.points].sort((a, b) => a[0] - b[0]).map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(""), fill: "none", stroke: "var(--line)", "stroke-width": 1.5 }));
-    q.points.forEach((p, i) => g.append(tip(svg("circle", { cx: x(p[0]), cy: y(p[1]), r: i === q.knee ? 6 : 4, fill: i === q.knee ? "var(--load)" : "var(--mem)" }), q.names.map((n, k) => `${n} ${num(p[k])}`).join(", "))));
-    g.append(text(L, H - B + 14, num(x0, 4)), text(W - R, H - B + 14, num(x1, 4), { "text-anchor": "end" }), text((L + W) / 2, H - 4, `${q.names[0]}, ${q.up[0] ? "more" : "less"} is better`, { "text-anchor": "middle" }), text(L - 6, T + 9, num(y1, 4), { "text-anchor": "end" }), text(L - 6, H - B, num(y0, 4), { "text-anchor": "end" }));
-    const k = q.knee !== null && q.points[q.knee];
-    return [el("p", `${q.names[1]} upwards, ${q.up[1] ? "more" : "less"} is better. ${q.names[2] ? `The third goal, ${q.names[2]}, is in the dot's label. ` : ""}`, "small"), g,
-      el("p", `${q.points.length} plans that nothing beats${q.complete ? ", and there are no others" : ""}.${k ? ` The orange one is the bend: ${q.names.map((n, i) => `${n} ${num(k[i])}`).join(", ")}.` : ""}`, "small")];
-  }
-
-  // ---------- drawings ----------
-  const DRAW = {
-    routes(d) {
-      const pts = [d.depot, ...d.routes.flatMap((r) => r.stops.map((s) => [s[1], s[2]])), ...d.skipped.map((s) => [s[1], s[2]])], xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-      const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1, W = Math.min(560, width()), k = Math.min((W - 32) / w, 380 / h), H = h * k + 32;
-      const x = (v) => (W - w * k) / 2 + (v - x0) * k, y = (v) => H - 16 - (v - y0) * k, few = pts.length < 32 && W > 380;
-      const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Map of ${d.routes.length} routes` }), key = box("div", "key");
-      d.routes.forEach((r, i) => { g.append(svg("path", { d: `M${x(d.depot[0])} ${y(d.depot[1])}${r.stops.map((s) => `L${x(s[1]).toFixed(1)} ${y(s[2]).toFixed(1)}`).join("")}Z`, fill: "none", stroke: color(i), "stroke-width": 1.8, "stroke-linejoin": "round", opacity: 0.85 })); const s = box("span", "", el("i"), `${r.name}, ${r.stops.length} stop${r.stops.length === 1 ? "" : "s"}`); s.style.setProperty("--c", color(i)); key.append(s); });
-      const put = pts.map((q) => [x(q[0]) - 5, y(q[1]) - 5, 10, 10]); // names that would lie over a dot or another name are left out; pointing at the dot shows them
-      const label = (n, a, b) => { const w = n.length * 6.3; for (const [q, more] of [[a + 7, {}], [a - 7, { "text-anchor": "end" }]]) { const r = [more["text-anchor"] ? q - w : q, b - 5, w, 10]; if (r[0] < 0 || r[0] + w > W || put.some((o) => r[0] < o[0] + o[2] && o[0] < r[0] + r[2] && r[1] < o[1] + o[3] && o[1] < r[1] + r[3])) continue; put.push(r); return text(q, b + 4, n, more); } return null; };
-      d.routes.forEach((r, i) => r.stops.forEach((s, n) => { g.append(tip(svg("circle", { cx: x(s[1]), cy: y(s[2]), r: 4, fill: color(i), stroke: "var(--paper)", "stroke-width": 1.5 }), `${s[0]}: ${r.name}, stop ${n + 1}`)); const t = few && label(short(s[0], 14), x(s[1]), y(s[2])); if (t) g.append(t); }));
-      d.skipped.forEach((s) => g.append(tip(svg("circle", { cx: x(s[1]), cy: y(s[2]), r: 4, fill: "none", stroke: "var(--dim)" }), `${s[0]}: skipped`)));
-      g.append(tip(svg("rect", { x: x(d.depot[0]) - 6, y: y(d.depot[1]) - 6, width: 12, height: 12, rx: 2, fill: "var(--ink)", stroke: "var(--paper)", "stroke-width": 1.5 }), "Start"));
-      if (d.skipped.length) key.append(el("span", `${d.skipped.length} skipped`));
-      return ["The routes", g, key];
-    },
-    gantt(d) {
-      const W = width(), L = Math.min(110, W * 0.26), R = 8, row = 26, end = Math.max(...d.bars.map((b) => b[2]), 1), jobs = [...new Set(d.bars.map((b) => b[3]))], same = d.rows.every((r) => jobs.includes(r)), H = d.rows.length * row + 22, x = (t) => L + (t / end) * (W - L - R);
-      const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Schedule" });
-      d.rows.forEach((r, i) => { g.append(svg("line", { x1: L, x2: W - R, y1: (i + 1) * row, y2: (i + 1) * row, stroke: "var(--line)" }), text(0, i * row + 17, short(r, Math.floor(L / 6.6)), { class: "on" })); });
-      for (const [r, a, b, j] of d.bars) { const i = d.rows.indexOf(r); if (i < 0) continue; const w = Math.max(1.5, x(b) - x(a) - 1); g.append(tip(svg("rect", { x: x(a), y: i * row + 4, width: w, height: row - 8, rx: 4, fill: `color-mix(in srgb, ${color(same ? 0 : jobs.indexOf(j))} 34%, transparent)`, stroke: color(same ? 0 : jobs.indexOf(j)) }), `${j}: ${num(a)} to ${num(b)}`)); if (!same && w > 26) g.append(text(x(a) + 5, i * row + 17, short(j, Math.floor((w - 6) / 6.4)), { class: "on" })); }
-      g.append(text(L, H - 5, "0"), text(W - R, H - 5, num(end), { "text-anchor": "end" }));
-      return ["The schedule", g];
-    },
-    roster(d) {
-      const t = el("table"), head = box("tr", "", el("th"), d.days.map((x) => el("th", width() < 520 && d.days.every((y) => !/\d/.test(y)) ? x.slice(0, 2) : x)), el("th", "")); t.append(box("thead", "", head)); const body = el("tbody"), one = new Set(d.shifts.map((s) => s[0])).size === d.shifts.length;
-      for (const [who, days] of d.people) { const n = el("th", who); n.scope = "row"; body.append(box("tr", "", n, days.map((s) => { const c = el("td", s ? (width() < 520 && one ? s[0] : s) : ""); if (s) { c.className = "has"; c.style.setProperty("--c", color(d.shifts.indexOf(s))); c.title = s; } return c; }), el("th", String(days.filter(Boolean).length)))); }
-      t.append(body);
-      const key = box("div", "key"); d.shifts.forEach((s, i) => { const k = box("span", "", el("i"), s); k.style.setProperty("--c", color(i)); key.append(k); });
-      return ["The roster", box("div", "scroll", t), key];
-    },
-    boxes(d) {
-      const W = Math.min(440, width()), k = Math.min(W / d.width, 420 / d.height), names = [...new Set(d.boxes.map((b) => b[0]))], g = svg("svg", { viewBox: `0 0 ${W} ${d.height * k + 2}`, role: "img", "aria-label": "Packing", style: `max-width:${W}px` });
-      g.append(svg("rect", { x: 1, y: 1, width: d.width * k - 2, height: d.height * k, fill: "none", stroke: "var(--dim)", "stroke-dasharray": "3 3" }));
-      for (const [n, x, y, w, h] of d.boxes) { const c = color(names.indexOf(n)); g.append(tip(svg("rect", { x: x * k + 1, y: (d.height - y - h) * k + 1, width: Math.max(1, w * k - 2), height: Math.max(1, h * k - 2), rx: 2, fill: `color-mix(in srgb, ${c} 28%, transparent)`, stroke: c }), `${n}: ${num(w)} by ${num(h)}`)); if (w * k > 30 && h * k > 15) g.append(text(x * k + 6, (d.height - y - h) * k + 15, short(n, Math.floor((w * k - 8) / 6.4)), { class: "on" })); }
-      const used = d.boxes.reduce((s, b) => s + b[3] * b[4], 0) / (d.width * d.height);
-      return ["The packing", g, el("p", `${num(d.width)} wide, ${num(d.height)} high, ${share(used)} filled`, "small")];
-    },
-    bins(d) {
-      const names = [...new Set(d.bins.flatMap((b) => b[2].map((i) => i[0])))], W = width(), most = Math.max(...d.bins.map((b) => b[1])), H = d.bins.length * 22, g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Bins" }), key = box("div", "key");
-      d.bins.forEach(([n, size, items], i) => { let at = 0; g.append(svg("rect", { x: 0.5, y: i * 22 + 2, width: (size / most) * (W - 1), height: 17, rx: 3, fill: "var(--fill)" })); for (const [name, s, k] of items) for (let q = 0; q < k; q++) { const w = (s / most) * (W - 1); g.append(tip(svg("rect", { x: at + 0.5, y: i * 22 + 2, width: Math.max(1, w - 1.5), height: 17, rx: 3, fill: `color-mix(in srgb, ${color(names.indexOf(name))} 55%, transparent)` }), `${name}: ${num(s)}`)); if (w > 24) g.append(text(at + 5, i * 22 + 14.5, short(name, Math.floor(w / 7)), { class: "on" })); at += w; } });
-      return [`The ${d.bins.length + d.more} bins`, g, d.more ? el("p", `${d.more} more aren't drawn`, "small") : null];
-    },
-    bars(d) {
-      const most = Math.max(...d.bars.map((b) => b[1]), 1e-9), used = d.bars.reduce((s, b) => s + b[1], 0);
-      return ["What is chosen", ...d.bars.map(([n, a, v]) => { const f = el("i"); f.style.width = `${(100 * a) / most}%`; return box("div", "row", el("span", n), el("b", `${num(a)}${v ? `, worth ${num(v)}` : ""}`), box("div", "bar", f)); }), el("p", `${num(used)}${d.most !== null ? ` of ${num(d.most)}` : ""} ${d.unit}`, "small")];
-    },
-    links(d) {
-      const from = [...new Set(d.links.map((l) => l[0]))];
-      return ["Who goes with whom", ...from.map((f) => { const mine = d.links.filter((l) => l[0] === f); return box("div", "row", el("span", f), el("b", mine.map((l) => `${l[1]}${l[2] !== null ? ` (${num(l[2])})` : ""}`).join(", "))); }), d.off.length ? el("p", `Not used: ${d.off.join(", ")}`, "small") : null];
-    },
-    list: (d) => ["The plan", ...d.rows.map(([k, v]) => box("div", "row", el("span", k), el("b", v)))],
-  };
-
-  const part = (title, ...kids) => (kids.flat().some(Boolean) ? box("section", "", el("h3", title), ...kids) : null);
-  function costs(p) {
-    if (!p.costly.length) return null;
-    const most = Math.max(...p.costly.map((c) => c.without ?? 0), 1e-9);
-    return part("What the rules cost", p.costly.map((c) => { const f = el("i"); f.style.width = `${c.endless ? 100 : Math.max(2, (100 * c.without) / most)}%`; f.style.background = "var(--load)"; return box("div", "row", el("span", c.rule), el("b", c.endless ? "without it, no end" : `${num(c.without, 4)}${c.sure ? "" : " or more"}`), box("div", "bar", f), c.looser ? el("p", `${num(c.by)} looser gives ${num(c.looser, 4)}`, "small") : null); }), el("p", "How much better the answer would be without that one rule.", "small"));
-  }
-  const helps = (p) => p.levers.length ? part("What would help", p.levers.map((l) => { const b = el("b", l.none ? "impossible" : l.value === null ? "not known" : Math.abs(l.better) < 1e-9 ? "no difference" : `${num(Math.abs(l.better), 4)} ${l.better > 0 ? "better" : "worse"}${l.sure ? "" : ", about"}`); if (l.better > 1e-9) b.style.color = "var(--ok)"; else if (l.none || l.better < -1e-9) b.style.color = "var(--dim)"; return box("div", "row", el("span", l.what), b); })) : null;
-  function clash(c) {
-    if (!c) return null;
-    const rules = tone(box("ul", "", c.rules.map((r) => el("li", r)), c.more ? el("li", `and ${c.more} more`) : null), "warn");
-    return box("section", "", part("These rules can't hold together", c.rules.length ? rules : el("p", c.why), c.rules.length && c.minimal ? el("p", "Take away any one of them and there is a plan.", "small") : null),
-      c.give.length ? part(`The least that has to give${c.proven ? ", proven" : ""}`, c.give.map((g) => box("div", "row", el("span", g.rule), el("b", g.to !== null ? `to ${num(g.to)}` : `by ${num(g.by)}`)))) : null);
-  }
-  function check(p) {
-    const c = p.check; if (!c) return null;
-    return tone(box("div", "note", el("p", c.ok && c.cases ? `${p.value === null ? "" : "Checked. "}${c.text}.` : `${c.text}.`), c.problems.map((x) => el("p", x)), c.ok && c.cases ? el("p", `Tested on ${c.cases} tiny cases by trying everything: right on ${c.agreed}.`, "small") : null), c.level);
-  }
-
-  function detail(p) {
-    const [level, state] = words(p), one = box("div", "one", el("h2", p.name), el("p", [KINDS[p.kind] ?? p.kind, p.size, p.ago === null ? "running now" : p.demo ? "" : `${span(p.ago)} ago`].filter(Boolean).join(", "), "small"));
-    const now = document.querySelector(".one"); if (!now) main.append(one); // so that the drawings know how wide they can be
-    if (p.value !== null) one.append(tone(box("div", "big", p.noGoal ? null : el("strong", num(p.value)), el("span", state)), level));
-    if (["impossible", "none", "dead", "failed", "endless", "stuck"].includes(p.state) || (p.state === "running" && p.value === null)) one.append(tone(box("div", "note", el("p", p.text[0].toUpperCase() + p.text.slice(1) + ".")), p.level));
-    if (p.goals.length > 1) one.append(box("div", "facts", p.goals.map(([k, v]) => box("span", "", `${k} `, el("b", num(v))))));
-    one.append(check(p) ?? "");
-    const drawn = p.picture && DRAW[p.picture.type]?.(p.picture);
-    one.append(closing(p) ?? "", clash(p.conflict) ?? "", drawn ? part(...drawn) : p.cut ? part("The plan", el("p", "It is too big to draw here. Ask your agent for it.", "small")) : "");
-    const a = costs(p), b = helps(p); one.append(box("div", a && b ? "two" : "", a, b));
-    if (p.pareto) one.append(part(`Trade-off: ${p.pareto.names.join(" against ")}`, front(p.pareto)));
-    const n = p.noise; if (n) one.append(part(`If the numbers are up to ${num(n.by)}% off`, el("p", `This plan keeps every rule in ${share(n.share)} of the tries.`), n.share < 1 && n.breaks ? el("p", `What goes wrong first: ${n.breaks}.`, "small") : null, n.safe ? el("p", `A safer plan holds in ${share(n.safe.share)} and comes to ${num(n.safe.value)}.`) : null));
-    const r = p.repair; if (r) one.append(part("Repairing the old plan", el("p", `At least ${r.least} of ${r.of} old choices have to change.`), r.rows.map((x) => box("div", "row", el("span", `Up to ${x[0]} changes`), el("b", `${num(x[1])}${x[2] ? "" : ", not proven"}`)))));
-    if (p.solver) one.append(part("How it was solved", el("p", `${p.solver}, ${span(p.took)}. ${p.why}`, "small"), p.notes.map((t) => el("p", t, "small"))));
-    return one;
-  }
-
-  let last = null, picked = null, look = false;
+/**
+ * views: [{ id, name, draw(data, status), badge?(data), when?(data) }]: without `when` a tab is always there. `empty(data, status)`: what to show instead of all that, or null. `head(data, status)`: above the tabs, always in sight. `glance(data, status)`: the small view.
+ * Returns { redraw, go(id), act(action, label, set) }.
+ */
+function start({ views, head, empty, glance }) {
+  const top = el("header", { class: "k-head" }), nav = el("nav", { class: "k-tabs", role: "tablist" }), stage = el("main", { class: "k-stage" }), alone = el("main", { class: "k-alone" });
+  const tabs = views.map((v) => el("button", { type: "button", role: "tab", onclick: () => go(v.id) })), boxes = views.map((v) => el("section", { class: `k-view v-${v.id}`, role: "tabpanel", "aria-label": v.name, tabindex: "-1" }));
+  nav.append(...tabs); stage.append(...boxes); document.body.append(top, nav, stage, alone);
+  let status = null, view = "tall", now = views[0].id, held = false, late = false;
+  const busy = new Map();
+  const list = (x) => add(document.createElement("div"), [x ?? []]).childNodes;
+  const fill = (box, x) => children(box, [...list(x)]);
+  const there = (v) => !v.when || !!v.when(status?.data ?? null);
   function draw() {
-    const { status, theme } = last; document.documentElement.dataset.theme = theme;
     if (!status) return;
-    if (!status.data?.problems) return main.replaceChildren(tone(box("p", "top", status.text), status.level));
-    const all = status.data.problems, own = all.filter((p) => !p.demo), demo = all.filter((p) => p.demo), showDemo = demo.length && (look || !own.length), list = showDemo ? demo : own;
-    if (!list.length) return main.replaceChildren(box("div", "empty", el("h2", "Nothing planned yet"), el("p", "Tell an agent what has to be planned and where the numbers are, for example: \"Plan Monday's delivery routes from stops.csv, three vans of 800 kg, everybody served before noon.\""), el("p", "You get the best plan with a proof, or how much better it could still be. Every plan is checked by a second program before you see it.", "small"), box("footer", "", act("Load the demo", "demo"))));
-    const p = list.find((x) => x.id === picked) ?? list[0], kids = [];
-    if (showDemo) kids.push(box("div", "banner", el("span", "Demo: made-up problems, solved for real"), own.length ? link("Back to mine", () => { look = false; draw(); }) : act("Remove the demo", "undemo")));
-    const names = box("nav", "list", list.map((x) => { const b = tone(box("button", "", el("i", "", "dot"), el("b", x.name), el("em", brief(x))), x.state === "running" ? "mem" : x.level); b.type = "button"; b.setAttribute("aria-current", String(x === p)); b.onclick = () => { picked = x.id; draw(); }; return b; }));
-    if (status.data.more) names.append(el("p", `${status.data.more} older not shown`, "small"));
-    const frame = box("div", `all${list.length > 1 ? " many" : ""}`, list.length > 1 ? names : null, box("div", "one"));
-    main.replaceChildren(...kids, frame);
-    const one = detail(p); frame.lastChild.replaceWith(one);
-    const foot = box("footer", "", list.some((x) => x.state === "running" || x.state === "stuck") && !showDemo ? act("Stop what is running", "stop") : null, !showDemo && list.some((x) => x.ago !== null) ? act("Clear the finished ones", "clear") : null, !showDemo && demo.length ? link("Look at the demo", () => { look = true; picked = null; draw(); }) : null);
-    if (foot.childElementCount) main.append(foot);
+    if (held) { late = true; return; } // nothing moves under a finger
+    const d = status.data ?? null, none = view !== "small" && empty?.(d, status), single = view === "small" || none;
+    document.body.dataset.view = view; document.body.toggleAttribute("data-alone", !!single);
+    if (single) return fill(alone, none || glance(d, status));
+    fill(top, head?.(d, status)); top.hidden = !top.childNodes.length; if (!there(views.find((v) => v.id === now))) now = views.find(there).id;
+    nav.hidden = views.filter(there).length < 2;
+    views.forEach((v, i) => {
+      const on = v.id === now, b = v.badge?.(d);
+      tabs[i].hidden = !there(v); tabs[i].setAttribute("aria-selected", String(on)); tabs[i].tabIndex = on ? 0 : -1; boxes[i].hidden = !on;
+      children(tabs[i], [...list([v.name, b ? el("span", { class: "k-badge", "data-tone": b.tone }, b.text ?? "") : null])]);
+      if (on) fill(boxes[i], v.draw(d, status));
+    });
   }
-  addEventListener("message", ({ source, data }) => { if (source !== parent || data?.type !== "mnm-state") return; last = data; draw(); });
-  let before = 0; addEventListener("resize", () => { if (last && innerWidth !== before) { before = innerWidth; draw(); } });
-  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  function go(id) {
+    if (id === now || !views.some((v) => v.id === id && there(v))) return;
+    // Where the page itself scrolls, it must not get shorter under the tabs.
+    if (view === "tall") stage.style.minHeight = `${Math.max(stage.offsetHeight, parseFloat(stage.style.minHeight) || 0)}px`;
+    now = id; draw();
+  }
+  nav.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    const all = views.filter(there), v = all[(all.findIndex((x) => x.id === now) + step + all.length) % all.length]; go(v.id); tabs[views.indexOf(v)].focus(); e.preventDefault();
+  });
+  /** A button that asks MnM to run one of the mod's actions. It says so until the next report. */
+  const act = (action, label, set = {}) => el("button", { type: "button", class: "m-btn", ...set, disabled: busy.has(action), onclick: () => { say({ type: "mnm-act", action }); clearTimeout(busy.get(action)); busy.set(action, setTimeout(() => { busy.delete(action); draw(); }, 6000)); setTimeout(draw); } }, label);
+  addEventListener("pointerdown", () => { held = true; }, true);
+  for (const e of ["click", "pointercancel", "blur"]) addEventListener(e, () => { held = false; if (late) { late = false; draw(); } }, true);
+  addEventListener("pointerup", () => setTimeout(() => { held = false; if (late) { late = false; draw(); } }, 60), true);
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    // The colours of the panel around it, which follow the user's own theme.
+    for (const [k, v] of Object.entries(data.look ?? {})) if (/^--m-[a-z-]+$/.test(k) && typeof v === "string" && CSS.supports("color", v)) document.documentElement.style.setProperty(k, v);
+    view = data.view ?? "tall";
+    if (data.status) { status = data.status; for (const t of busy.values()) clearTimeout(t); busy.clear(); }
+    draw(); size();
+  });
+  let told = 0;
+  const size = () => { if (view === "full") return; const px = Math.ceil([...document.body.children].reduce((n, c) => n + (c.hidden ? 0 : c.offsetHeight), 0)); if (px && px !== told) { told = px; say({ type: "mnm-height", px }); } };
+  const watch = new ResizeObserver(size); for (const x of [top, nav, stage, alone]) watch.observe(x);
+  redrawn = draw;
   say({ type: "mnm-ready" });
+  return { redraw: draw, go, act };
+}
+// end kit:js
+
+const num = (v, digits = Math.abs(v) >= 1e5 ? 9 : 6) => (v === null || v === undefined ? "none" : Number(v.toPrecision(digits)).toLocaleString("en-US", { maximumFractionDigits: 6 }));
+const share = (g) => (g === 0 ? "0%" : g < 0.001 ? "less than 0.1%" : `${Number((100 * g).toPrecision(2))}%`);
+const count = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+const span = (s) => (s < 1.5 ? "a second" : s < 90 ? `${Math.round(s)} seconds` : s < 5400 ? `${Math.round(s / 60)} minutes` : s < 130000 ? `${Math.round(s / 3600)} hours` : `${Math.round(s / 86400)} days`);
+const cap = (t) => t && t[0].toUpperCase() + t.slice(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), f1 = (v) => Number(v.toFixed(1)), color = (i) => `var(--c${i % 8})`;
+const pen = document.createElement("canvas").getContext("2d"), lengths = new Map();
+const long = (t, bold) => { const k = `${bold ? 1 : 0}${t}`; if (!lengths.has(k)) { if (lengths.size > 4000) lengths.clear(); pen.font = `${bold ? 600 : 400} 13px ${getComputedStyle(document.body).fontFamily}`; lengths.set(k, pen.measureText(t).width); } return lengths.get(k); };
+const fit = (t, room, bold) => { if (long(t, bold) <= room) return t; let n = t.length; while (n > 1 && long(`${t.slice(0, n)}…`, bold) > room) n--; return n > 1 ? `${t.slice(0, n).trimEnd()}…` : ""; };
+
+let picked = null, tip = null, W = 360; // which plan, what is pointed at in its drawing, and how wide a drawing may be
+
+// ---------- the plan itself. Pointing at a part says what it is on the line below ----------
+const point = (t) => () => { if (tip?.text !== t.text) { tip = t; ui.redraw(); } };
+/** `k`: the route or job it belongs to; the others step back while it is pointed at. */
+const mark = (text, k, ...kids) => svg("g", { onpointerenter: point({ text, k }), "data-dim": tip && tip.k !== undefined && k !== undefined && tip.k !== k }, kids);
+const board = (h, label, ...kids) => svg("svg", { class: "draw", width: W, height: Math.round(h), viewBox: `0 0 ${W} ${Math.round(h)}`, role: "img", "aria-label": label, onpointerleave: (e) => { if (e.pointerType !== "touch" && tip) { tip = null; ui.redraw(); } } }, kids);
+const block = (x, y, w, h, k) => svg("rect", { x: f1(x), y: f1(y), width: f1(Math.max(1, w)), height: f1(Math.max(1, h)), rx: Math.min(5, Math.max(1, w) / 2), fill: color(k) });
+const word = (x, y, text, set) => svg("text", { x: f1(x), y: f1(y), ...set }, text);
+const legend = (names) => el("p", { class: "key" }, names.slice(0, 10).map((n, i) => el("span", { style: { "--c": color(i) } }, el("i"), n)), names.length > 10 ? el("span", { class: "dim" }, `and ${names.length - 10} more`) : null);
+const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return p * [1, 2, 5, 10].find((m) => m * p >= v * 0.999); };
+
+/** Each gives { pic, say: what the line below says until something is pointed at, key }, or null when there is nothing to draw. */
+const DRAW = {
+  routes(d) {
+    if (!d.routes.some((r) => r.stops.length)) return null;
+    const all = [d.depot.length === 2 ? d.depot : [0, 0], ...d.routes.flatMap((r) => r.stops.map((s) => [s[1], s[2]])), ...d.skipped.map((s) => [s[1], s[2]])], xs = all.map((p) => p[0]), ys = all.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, n = all.length;
+    const H = n < 4 ? 180 : clamp(((W - 40) * (h || 1)) / (w || 1), 260, W > 600 ? 420 : 340), at = (x, y) => [f1(w ? 20 + ((x - x0) / w) * (W - 40) : W / 2), f1(h ? H - 20 - ((y - y0) / h) * (H - 40) : H / 2)], hub = at(...all[0]), r = n > 150 ? 2.5 : n > 60 ? 3.5 : 5;
+    const lines = d.routes.map((x) => x.stops.map((s) => at(s[1], s[2]))), dots = lines.flat(), off = d.skipped.map((s) => at(s[1], s[2])), onto = [];
+    for (const l of lines) if (l.length) [hub, ...l, hub].forEach((b, i, p) => { if (!i) return; const a = p[i - 1], m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6); for (let z = 0; z < m; z++) onto.push([a[0] + ((b[0] - a[0]) * z) / m, a[1] + ((b[1] - a[1]) * z) / m]); });
+    // Names go where they cover nothing. One that fits nowhere shows when its stop is pointed at.
+    const boxes = [...dots, ...off].map((p) => [p[0] - r - 1, p[1] - r - 1, 2 * r + 2, 2 * r + 2]); boxes.push([hub[0] - 9, hub[1] - 9, 18, 18]);
+    const names = n > 80 ? [] : [...d.routes.flatMap((x, k) => x.stops.map((s, i) => [s[0], lines[k][i], k])), ...d.skipped.map((s, i) => [s[0], off[i]])].flatMap(([name, [x, y], k]) => {
+      const t = fit(name, 96), tw = long(t) + 2, e = r + 4; let best = null, cost = 6;
+      for (const [bx, by, extra] of [[x + e, y - 7, 0], [x - e - tw, y - 7, 0.1], [x - tw / 2, y - e - 13, 0.3], [x - tw / 2, y + e - 1, 0.3]]) {
+        if (bx < 1 || by < 1 || bx + tw > W - 1 || by + 14 > H - 1 || boxes.some((q) => bx < q[0] + q[2] && q[0] < bx + tw && by < q[1] + q[3] && q[1] < by + 14)) continue;
+        const v = extra + onto.reduce((a, q) => a + (q[0] > bx - 2 && q[0] < bx + tw + 2 && q[1] > by - 1 && q[1] < by + 15), 0); if (v < cost) { cost = v; best = [bx, by]; }
+      }
+      if (!best) return []; boxes.push([best[0], best[1], tw, 14]); return [word(best[0] + 1, best[1] + 11.5, t, { class: "halo", "data-dim": tip?.k !== undefined && tip.k !== k })];
+    });
+    return { pic: board(H, `Map of ${count(d.routes.length, "route")}`,
+      lines.map((l, k) => l.length ? mark(`${d.routes[k].name || `Route ${k + 1}`}: ${count(l.length, "stop")}`, k, svg("path", { d: `M${[hub, ...l].map((p) => p.join(" ")).join("L")}z`, fill: "none", stroke: color(k), "stroke-width": n > 150 ? 2 : 3, "stroke-linejoin": "round", "pointer-events": "stroke" })) : null),
+      lines.map((l, k) => l.map(([x, y], i) => mark(`${d.routes[k].stops[i][0]}: ${d.routes[k].name || "route"}, stop ${i + 1} of ${l.length}`, k, svg("circle", { cx: x, cy: y, r: 12, fill: "transparent" }), svg("circle", { cx: x, cy: y, r, fill: "var(--m-card)", stroke: color(k), "stroke-width": r / 2 })))),
+      off.map(([x, y], i) => mark(`${d.skipped[i][0]}: nobody goes there`, undefined, svg("circle", { cx: x, cy: y, r: 12, fill: "transparent" }), svg("path", { d: `M${x - 4} ${y - 4}l8 8m0 -8l-8 8`, stroke: "var(--m-fail)", "stroke-width": 2.5, "stroke-linecap": "round" }))), names,
+      mark("Every route starts and ends here", undefined, svg("rect", { x: hub[0] - 8, y: hub[1] - 8, width: 16, height: 16, rx: 5, fill: "var(--m-text)", stroke: "var(--m-card)", "stroke-width": 3 }))),
+    say: d.skipped.length ? el("span", { class: "toned", "data-tone": "bad" }, `${count(d.skipped.length, "stop")} left out`) : `${count(dots.length, "stop")} on ${count(d.routes.length, "route")}`, key: legend(d.routes.map((x, i) => x.name || `Route ${i + 1}`)) };
+  },
+  gantt(d) {
+    if (!d.rows.length || !d.bars.length) return null;
+    const row = d.rows.length > 16 ? 24 : 38, own = d.bars.every((b) => b[0] === b[3]), L = Math.min(Math.max(...d.rows.map((r) => long(r))) + 14, W * 0.3), end = Math.max(...d.bars.map((b) => b[2]), 1e-9), x = (t) => L + (t / end) * (W - L - 2), jobs = [...new Set(d.bars.map((b) => b[3]))], H = d.rows.length * row + 24, step = nice(end / Math.max(2, Math.floor((W - L) / 80))), at = new Map(d.rows.map((r, i) => [r, i]));
+    return { pic: board(H, `Schedule on ${count(d.rows.length, "row")}, ends at ${num(end)}`,
+      Array.from({ length: Math.floor(end / step + 1e-6) + 1 }, (_, i) => i * step).map((t) => [svg("path", { d: `M${f1(x(t))} 0V${H - 20}`, stroke: "var(--m-line)" }), x(end) - x(t) > 60 ? word(x(t), H - 5, num(t), { class: "soft", "text-anchor": t ? "middle" : "start" }) : null]),
+      d.rows.map((r, i) => word(4, i * row + row / 2 + 4.5, fit(r, L - 12))),
+      d.bars.map(([r, a, b, j]) => { const i = at.get(r); if (i === undefined) return null; const k = own ? 0 : jobs.indexOf(j), w = Math.max(2, x(b) - x(a) - 1.5), t = !own && w > 24 ? fit(j, w - 10, true) : ""; return mark(`${j}: ${num(a)} to ${num(b)}`, own ? undefined : k, block(x(a), i * row + 3, w, row - 6, k), t.length > 4 || (t && t === j) ? word(x(a) + 6, i * row + row / 2 + 4.5, t, { class: "in" }) : null); }),
+      word(W - 2, H - 5, num(end), { class: "big", "text-anchor": "end" })), say: `Everything is finished at ${num(end)}`, key: own ? null : legend(jobs) };
+  },
+  roster(d) {
+    if (!d.people.length || !d.days.length) return null;
+    const row = d.people.length > 16 ? 24 : 34, L = Math.min(Math.max(...d.people.map((p) => long(p[0]))) + 14, W * 0.3), R = 26, cell = (W - L - R) / d.days.length, H = d.people.length * row + 22, each = Math.ceil(30 / cell), first = new Set(d.shifts.map((x) => x[0])).size === d.shifts.length;
+    return { pic: board(H, `Shifts of ${count(d.people.length, "person", "people")} on ${count(d.days.length, "day")}`,
+      d.days.map((x, i) => i % each === 0 ? word(L + (i + 0.5) * cell, 13, fit(x, cell * each - 2), { class: "soft", "text-anchor": "middle" }) : null),
+      d.people.map(([who, days], p) => {
+        const y = 22 + p * row, runs = []; days.forEach((x, i) => { if (x === null) return; const l = runs.at(-1); if (l && l.x === x && l.to === i - 1) l.to = i; else runs.push({ x, from: i, to: i }); });
+        return [svg("path", { d: `M${L} ${y + row / 2}H${W - R}`, stroke: "var(--m-line)" }), word(4, y + row / 2 + 4.5, fit(who, L - 12)),
+          runs.map((q) => { const k = Math.max(0, d.shifts.indexOf(q.x)), x = L + q.from * cell + 1, w = (q.to - q.from + 1) * cell - 2, t = fit(q.x, w - 8, true), text = t === q.x ? t : first && w > 13 ? q.x[0] : ""; return mark(`${who}, ${d.days[q.from]}${q.to > q.from ? ` to ${d.days[q.to]}` : ""}: ${q.x}`, k, block(x, y + 3, w, row - 6, k), text ? word(x + w / 2, y + row / 2 + 4.5, text, { class: "in", "text-anchor": "middle" }) : null); }),
+          word(W - 4, y + row / 2 + 4.5, String(days.filter(Boolean).length), { "text-anchor": "end" })];
+      })), say: "On the right: how many days each works", key: legend(d.shifts) };
+  },
+  boxes(d) {
+    if (!d.boxes.length || !(d.width > 0) || !(d.height > 0)) return null;
+    const turn = d.height > d.width, w = turn ? d.height : d.width, h = turn ? d.width : d.height, k = Math.min(W / w, 420 / h), x0 = (W - w * k) / 2, kind = (n) => n.replace(/[\s#-]*\d+$/, "") || n, names = [...new Set(d.boxes.map((b) => kind(b[0])))], used = d.boxes.reduce((t, b) => t + b[3] * b[4], 0) / (w * h);
+    return { pic: board(h * k, `Packed sheet, ${num(d.width)} by ${num(d.height)}`, svg("rect", { x: x0, y: 0, width: f1(w * k), height: f1(h * k), rx: 6, fill: "var(--m-fill)" }),
+      d.boxes.map(([n, a, b, bw, bh]) => { const [px, py, pw, ph] = turn ? [b, a, bh, bw] : [a, d.height - b - bh, bw, bh], c = names.indexOf(kind(n)), x = x0 + px * k + 1, y = py * k + 1, rw = pw * k - 2, rh = ph * k - 2, t = rh > 17 && rw > 22 ? fit(n, rw - 10, true) : ""; return mark(`${n}: ${num(bw)} by ${num(bh)}`, c, block(x, y, rw, rh, c), t.length > 2 || (t && t === n) ? word(x + 6, y + 16, t, { class: "in" }) : null); })),
+    say: `${num(w)} by ${num(h)}, ${share(used)} filled` };
+  },
+  bins(d) {
+    if (!d.bins.length) return null;
+    const row = d.bins.length > 12 ? 26 : 34, names = [...new Set(d.bins.flatMap((b) => b[2].map((i) => i[0])))], most = Math.max(...d.bins.map((b) => b[1]), 1e-9), label = (b, i) => b[0] || String(i + 1), L = Math.min(Math.max(...d.bins.map((b, i) => long(label(b, i)))) + 14, W * 0.26), k = (W - L) / most;
+    return { pic: board(d.bins.length * row, `${d.bins.length} filled one by one`, d.bins.map((b, i) => { let at = 0; const y = i * row; return [word(4, y + row / 2 + 4.5, fit(label(b, i), L - 12)), svg("rect", { x: L, y: y + 3, width: f1(b[1] * k), height: row - 6, rx: 5, fill: "var(--m-fill)" }),
+      b[2].map(([n, size, times]) => Array.from({ length: clamp(times, 0, 40) }, () => { const c = names.indexOf(n), x = L + at * k + 1, w = Math.max(1, size * k - 2); at += size; const t = w > 24 ? fit(n, w - 10, true) : ""; return mark(`${n}: ${num(size)}`, c, block(x, y + 3, w, row - 6, c), t.length > 2 || (t && t === n) ? word(x + 5, y + row / 2 + 4.5, t, { class: "in" }) : null); }))]; })),
+    say: `${d.bins.length + Math.max(0, d.more || 0)} filled${d.more > 0 ? `, ${d.more} of them not drawn` : ""}`, key: legend(names) };
+  },
+  bars(d) {
+    const some = d.bars.filter((b) => b[1] > 0), used = some.reduce((t, b) => t + b[1], 0); if (!used) return null;
+    const all = Math.max(used, d.most ?? 0), left = all - used, row = 34, L = Math.min(Math.max(...some.map((b) => long(b[0]))) + 14, W * 0.36), R = Math.max(...some.map((b) => long(num(b[1]), true))) + 10, k = (W - L - R) / Math.max(...some.map((b) => b[1]));
+    return { pic: board(some.length * row, `${num(used)}${d.most === null ? "" : ` of ${num(d.most)}`} ${d.unit}`, some.map(([n, a, v], i) => mark(`${n}: ${num(a)}${v ? `, worth ${num(v)}` : ""}`, i, word(4, i * row + row / 2 + 4.5, fit(n, L - 12)), svg("rect", { x: 0, y: i * row, width: W, height: row, fill: "transparent" }), block(L, i * row + 5, a * k, row - 10, 0), word(L + a * k + 6, i * row + row / 2 + 4.5, num(a), { class: "big" })))),
+      say: `${num(used)}${d.most === null || d.most === undefined ? "" : ` of ${num(d.most)}`} ${d.unit}${left > all * 1e-6 ? `, ${num(left)} left over` : ""}` };
+  },
+  links(d) {
+    if (!d.links.length) return null;
+    const left = [...new Set(d.links.map((l) => l[0]))], mean = new Map(); for (const [a, b] of d.links) mean.set(b, [...(mean.get(b) ?? []), left.indexOf(a)]);
+    const right = [...mean].map(([n, v]) => [n, v.reduce((x, y) => x + y, 0) / v.length]).sort((a, b) => a[1] - b[1]).map((x) => x[0]), rows = Math.max(left.length, right.length), H = rows * (rows > 20 ? 22 : 32), wide = (l) => Math.min(Math.max(...l.map((t) => long(t))) + 16, W * 0.36), xl = wide(left), xr = W - wide(right), y = (i, n) => f1(((i + 0.5) * H) / n);
+    const yl = new Map(left.map((n, i) => [n, y(i, left.length)])), yr = new Map(right.map((n, i) => [n, y(i, right.length)])), end = (cx, cy, k) => svg("circle", { cx, cy, r: 4, fill: k === undefined ? "var(--m-quiet)" : color(k) });
+    return { pic: board(H, `${count(d.links.length, "pair")} of who goes with whom`,
+      d.links.map(([a, b, v]) => { const i = left.indexOf(a); return mark(`${a} and ${b}${v === null ? "" : `: ${num(v)}`}`, i, svg("path", { d: `M${f1(xl)} ${yl.get(a)}L${f1(xr)} ${yr.get(b)}`, fill: "none", stroke: color(i), "stroke-width": rows > 20 ? 2 : 3, "stroke-linecap": "round" }), svg("path", { d: `M${f1(xl)} ${yl.get(a)}L${f1(xr)} ${yr.get(b)}`, stroke: "transparent", "stroke-width": 14 })); }),
+      left.map((n, i) => [word(xl - 10, yl.get(n) + 4.5, fit(n, xl - 14), { "text-anchor": "end" }), end(xl, yl.get(n), i)]), right.map((n) => [word(xr + 10, yr.get(n) + 4.5, fit(n, W - xr - 12)), end(xr, yr.get(n))])),
+    say: d.off.length ? `Not used: ${d.off.join(", ")}` : count(d.links.length, "pair") };
+  },
+};
+function plan(p) {
+  if (p.picture?.type === "list") return p.picture.rows.length ? group(p.state === "wrong" ? "The plan that failed" : "The plan", { key: "plan" }, p.picture.rows.map(([k, v]) => (v.length < 20 ? row({ key: k, title: k, end: v }) : row({ key: k, title: k, sub: v })))) : null;
+  const d = p.picture && DRAW[p.picture.type]?.(p.picture);
+  if (!d) return p.cut ? el("div", { class: "m-card", key: "plan" }, el("p", null, "This plan is too big to draw here."), ask(`Show me the plan of ${p.name}.`)) : null;
+  return el("div", { class: "m-card plan", key: "plan" }, d.pic, el("p", { class: "said" }, tip?.text ?? d.say), d.key);
+}
+
+// ---------- how good it is ----------
+const live = (p) => p.state === "running" || p.state === "stuck", closed = (p) => p.gap !== null && p.gap <= 1e-6 && p.value !== null;
+const MAIN = { distance: "distance", "vans' cost": "cost of the vans", end: "finished at", late: "time too late", height: "length of the sheet", pay: "pay", wishes: "wishes not met", unfair: "unfairness", longest: "longest route", skipped: "price of stops left out", spend: "spent", value: "worth" };
+const label = (k) => MAIN[k] ?? k;
+const headline = (p) => (p.noGoal ? "It keeps every rule" : closed(p) || (p.state === "best" && p.gap === null) ? "Proven best" : p.value === null ? "Looking for a first plan" : p.gap === null ? "How much better is unknown" : `At most ${share(p.gap)} better is possible`);
+const clock = (p) => (p.limit ? (p.ran > p.limit ? `Checking it, ${span(p.ran)} so far` : `${cap(span(p.ran))} of at most ${span(p.limit)}`) : `Working for ${span(p.ran)}`);
+const halt = (d) => ui.act("stop", (d.running ?? 1) > 1 ? `Stop all ${d.running}` : "Stop", { class: "m-link" });
+function good(p, d) {
+  if (!live(p) && (p.value === null || p.state === "wrong" || p.state === "failed")) return null;
+  const parts = p.goals.filter((g) => g[1] !== null), one = p.goals.length === 1 ? cap(label(p.goals[0][0])) : "This plan";
+  const say = p.noGoal ? "There was nothing to make smaller or bigger, only rules to keep." : closed(p) ? "Under your rules, no plan can beat it." : p.value === null ? "Nothing keeps every rule yet." : p.gap === null ? "It is the best one found, but nothing proves how good it is." : null;
+  return el("div", { class: "m-card about", key: "good" }, el("h2", null, dot(live(p) ? "now" : p.noGoal || closed(p) ? "ok" : null), headline(p)), say ? el("p", { class: "dim" }, say) : null,
+    p.noGoal || p.value === null ? null : p.gap === null ? facts([one, num(p.value)]) : meter(one, num(p.value), 1 - p.gap, { of: closed(p) || p.bound === null ? null : `limit ${num(p.bound)}`, tone: closed(p) ? "ok" : "now" }),
+    parts.length > 1 ? facts(...parts.map(([k, v]) => [cap(label(k)), num(v)])) : null,
+    live(p) ? el("div", { class: "work" }, el("p", { class: "dim num" }, clock(p)), halt(d)) : null);
+}
+
+// ---------- what somebody has to know first ----------
+function alarm(p) {
+  const say = {
+    wrong: ["Don't use this plan", "A second program checked it and found this:", `The check of ${p.name} failed. Mend the model and solve it again.`],
+    impossible: [p.conflict?.count > 1 ? `These ${p.conflict.count} rules can't all hold` : "No plan can keep every rule", p.conflict?.give.length ? "" : p.conflict?.why || "Which rules clash isn't known.", p.conflict?.give.length ? "" : `Which rules of ${p.name} clash, and what is the least that has to give?`],
+    stuck: [p.value === null ? "Still no plan" : "It got stuck", `${cap(p.text)}.`, ""],
+    dead: ["The solve ended without a word", p.value === null ? "There was no plan yet." : "The best plan up to then is kept, and drawn here.", `Solve ${p.name} again${p.value === null ? "" : ", and go on from the last plan"}.`],
+    failed: ["It stopped with an error", cap(p.text.replace(/^it stopped with an error: /, "")), `Why did ${p.name} stop with an error?`],
+    endless: ["A limit is missing", "The goal can get better without end, so there is no best plan. Tell your agent what can't grow for ever.", ""],
+    none: ["No plan found in time", p.bound !== null ? `No plan can be better than ${num(p.bound)}. Whether there is one at all isn't known.` : "", `Give ${p.name} more time.`],
+  }[p.state]; if (!say) return null;
+  return el("div", { class: "m-card about", key: "alarm", role: "note" }, el("h2", null, dot(p.level === "ok" ? "warn" : p.level), say[0]), say[1] ? el("p", { class: "dim" }, say[1]) : null, p.state === "wrong" ? p.check?.problems.map((x) => el("p", null, `${cap(x)}.`)) : null, say[2] ? ask(say[2]) : null);
+}
+function clash(c) {
+  if (!c) return null;
+  const rest = c.rules.filter((r) => !c.give.some((g) => g.rule === r));
+  return [c.give.length ? group("The least that has to give", { end: c.proven ? "Proven" : null }, c.give.map((g) => row({ key: g.rule, tone: "warn", title: g.rule, sub: g.to !== null ? `Make that ${num(g.to)}, and there is a plan` : `Give it ${num(g.by)} more room, and there is a plan` }))) : null,
+    rest.length ? group(c.give.length ? "It clashes with" : "The rules that clash", { foot: c.minimal ? "Dropping any one of these rules would also do." : null }, rest.map((r) => row({ key: r, title: r })), c.more > 0 ? row({ key: "more", title: el("span", { class: "dim" }, `And ${c.more} more`) }) : null) : null];
+}
+
+// ---------- what it costs, what could break ----------
+const DOES = { end: ["sooner", "later"], height: ["shorter", "longer"] };
+function levers(p) {
+  const words = (p.goals.length === 1 && DOES[p.goals[0][0]]) || (p.up ? ["more", "less"] : ["saved", "more"]), rows = p.levers.filter((l) => l.none || l.value !== null).sort((a, b) => Math.abs(b.better ?? 0) - Math.abs(a.better ?? 0));
+  if (!rows.length) return null;
+  return group("What if", {}, rows.slice(0, 6).map((l) => { const v = Math.abs(l.better ?? 0); return row({ key: l.what, title: l.what, end: l.none ? el("span", { class: "dim" }, "no plan possible") : v <= 1e-9 ? el("span", { class: "dim" }, "no difference") : [l.sure ? "" : "about ", el("b", { class: l.better > 0 ? "toned" : null, "data-tone": l.better > 0 ? "ok" : null }, num(v, 4)), ` ${words[l.better > 0 ? 0 : 1]}`] }); }));
+}
+function costly(p) {
+  if (!p.costly.length) return null;
+  const rows = [...p.costly].sort((a, b) => b.endless - a.endless || b.without - a.without);
+  return group("What each rule costs", { foot: p.costly.some((c) => c.endless) ? "Without the first rule the goal grows without end." : null }, rows.slice(0, 5).map((c) => row({ key: c.rule, title: c.rule, end: c.endless ? el("span", { class: "dim" }, "needed") : [c.sure ? "" : "at least ", el("b", null, num(c.without, 4))] })));
+}
+function breaks(p) {
+  const n = p.noise, r = p.repair, of = (s) => `${s < 0.005 ? "0" : Math.floor(s * 100 + 1e-6)} of 100 times`;
+  return [n ? group(`If the numbers are up to ${num(n.by)}% off`, { key: "noise" }, row({ key: "holds", tone: n.share >= 0.9995 ? "ok" : n.share < 0.5 ? "warn" : null, title: "This plan still works", sub: n.share < 1 && n.breaks ? `First to go: ${n.breaks}` : null, end: of(n.share) }),
+      n.safe && n.safe.value !== null ? row({ key: "safe", title: "A safer plan", sub: `Comes to ${num(n.safe.value)}${p.value === null ? "" : ` instead of ${num(p.value)}`}`, end: of(n.safe.share) }) : null) : null,
+    r ? group("Mending the old plan", { foot: `At least ${r.least} of its ${r.of} choices have to change.` }, r.rows.map((x) => row({ key: `r${x[0]}`, title: `Changing ${x[0]}`, sub: x[2] ? null : "Not proven", end: num(x[1]) }))) : null];
+}
+function curve(p) {
+  const q = p.pareto; if (!q || q.names.length < 2 || q.points.length < 3 || q.points.some((x) => x[0] === null || x[1] === null)) return null;
+  const H = 210, T = 26, B = H - 28, xs = q.points.map((v) => v[0]), ys = q.points.map((v) => v[1]), scale = (v, a, b) => { const lo = Math.min(...v), d = Math.max(...v) - lo || 1; return (n) => f1(a + ((n - lo) / d) * (b - a)); }, y = scale(xs, B, T), x = scale(ys, 10, W - 10), k = q.knee !== null ? q.points[q.knee] : null, line = [...q.points].sort((a, b) => a[1] - b[1]), here = q.points.findIndex((v) => p.goals.some((g) => g[0] === q.names[0] && g[1] === v[0])), said = (v) => q.names.map((n, i) => `${label(n)} ${num(v[i])}`).join(", ");
+  return el("section", { class: "m-part", key: "curve" }, el("header", null, el("h2", null, `${q.up[0] ? "More" : "Less"} ${label(q.names[0])}, or ${q.up[1] ? "more" : "less"} ${label(q.names[1])}?`)),
+    el("div", { class: "m-card plan" }, board(H, `${q.points.length} plans, ${label(q.names[0])} against ${label(q.names[1])}`, svg("path", { d: `M0 ${B + 10}H${W}`, stroke: "var(--m-line)" }), svg("path", { d: `M${line.map((v) => `${x(v[1])} ${y(v[0])}`).join("L")}`, fill: "none", stroke: "var(--m-accent)", "stroke-width": 2, "stroke-linejoin": "round" }),
+      q.points.map((v, i) => mark(cap(said(v)), undefined, svg("circle", { cx: x(v[1]), cy: y(v[0]), r: 14, fill: "transparent" }), svg("circle", { cx: x(v[1]), cy: y(v[0]), r: i === q.knee || i === here ? 6 : 4, fill: i === here ? "var(--m-text)" : i === q.knee ? "var(--m-accent)" : "var(--m-card)", stroke: i === here ? "var(--m-text)" : "var(--m-accent)", "stroke-width": 2 }))),
+      word(4, 13, `${cap(label(q.names[0]))}, up to ${num(Math.max(...xs))}`, { class: "soft" }), word(4, H - 3, num(Math.min(...ys)), { class: "soft" }), word(W - 4, H - 3, `${cap(label(q.names[1]))} ${num(Math.max(...ys))}`, { class: "soft", "text-anchor": "end" })),
+      el("p", { class: "said" }, tip && tip.k === undefined ? tip.text : k ? `A good middle: ${said(k)}` : `${q.points.length} plans that nothing beats`), here >= 0 && here !== q.knee ? el("p", { class: "key dim" }, `Yours: ${said(q.points[here])}`) : null));
+}
+function trust(p) {
+  const c = p.check, none = c && c.level === "warn", out = [];
+  if (c?.ok && p.state !== "wrong") out.push(`${p.value === null ? "A second program tested the rules" : "A second program checked every rule in this plan"}${c.cases ? `, and ${c.cases} small cases where everything can be tried: ${c.agreed === c.cases ? "all" : c.agreed} right` : ""}.`);
+  if (p.solver && p.ago !== null) out.push(`Solved with ${p.solver} in ${span(p.took)}${p.stopped ? ", then stopped by you" : ""}.`);
+  return [none ? el("div", { class: "m-card about", key: "unchecked", style: "margin-top:24px" }, el("h2", null, dot("warn"), "The rules themselves weren't checked"), ask(`Write a checker for ${p.name}.`)) : null, out.length || p.notes.length ? el("div", { class: "fine", key: "fine" }, [...out, ...p.notes].map((t) => el("p", null, t))) : null];
+}
+
+// ---------- the page ----------
+const ago = (p) => (p.ago === null ? "" : p.ago < 90 ? "done just now" : `done ${span(p.ago)} ago`);
+const size = (p) => [p.picture?.type === "routes" ? `${count(p.picture.routes.reduce((n, x) => n + x.stops.length, 0), "stop")} on ${count(p.picture.routes.length, "route")}` : p.size.replace(/, \d+ [^,]*(need|group)s?\b/g, ""), ago(p)].filter(Boolean).join(", ");
+const current = (d) => d.problems.find((x) => x.id === picked) ?? d.problems[0];
+function page(d) {
+  const p = current(d);
+  W = Math.max(240, (document.querySelector(".v-plan")?.clientWidth || innerWidth) - 56);
+  return el("article", { key: p.id }, title(p.name, size(p)), alarm(p), p.conflict ? clash(p.conflict) : [plan(p), good(p, d)], p.value !== null ? el("div", { class: "m-two" }, el("div", null, levers(p), costly(p)), el("div", null, breaks(p))) : null, curve(p), trust(p));
+}
+const tone = (p) => (live(p) ? (p.level === "ok" ? "now" : p.level) : p.level);
+const list = (d) => group(null, { key: "all" }, d.problems.map((p) => row({ key: p.id, tone: tone(p), title: p.name, sub: cap(p.text), onclick: () => { picked = p.id; tip = null; ui.go("plan"); const v = document.querySelector(".v-plan"); if (v) v.scrollTop = 0; } })));
+function empty(d, status) {
+  if (d?.problems?.length) return null;
+  if (!d) return title("The plans can't be read just now", status.text);
+  return [title("No plans yet", "The best plan for routes, shifts, schedules, budgets and packing, with proof that it is the best."), group("Ask an agent", { key: "hello", foot: d.old > 0 ? `${count(d.old, "older plan")} left this screen after a week. Your agent can still show ${d.old === 1 ? "it" : "them"}.` : null }, row({ title: "Plan Monday's deliveries from stops.csv: three vans of 800 kg, everybody served before noon." }), row({ title: "Make next week's roster from staff.xlsx, as fair as it can be." }))];
+}
+/** How near the proven limit, as a ring. */
+const ring = (p) => svg("svg", { width: 36, height: 36, viewBox: "0 0 36 36", "data-tone": closed(p) ? "ok" : "now", "aria-hidden": "true" }, svg("circle", { cx: 18, cy: 18, r: 15, fill: "none", stroke: "var(--m-fill)", "stroke-width": 5 }), p.gap === null || p.value === null ? null : svg("circle", { cx: 18, cy: 18, r: 15, fill: "none", stroke: "var(--tone)", "stroke-width": 5, pathLength: 100, "stroke-dasharray": `${f1(100 * (1 - clamp(p.gap, 0, 1)))} 100`, transform: "rotate(-90 18 18)" }));
+function glance(d, status) {
+  const all = d?.problems ?? [], p = all.find(live) ?? all[0]; if (!p) return small(null, d ? "No plan is being worked out" : status.text);
+  const bad = all.find((x) => x !== p && x.level === "bad" && x.ago !== null && x.ago < 86400), trouble = ["wrong", "impossible", "dead", "failed", "endless", "none"].includes(p.state);
+  const box = small(trouble || p.noGoal ? tone(p) : ring(p), trouble ? cap(p.text) : headline(p), [live(p) ? `${p.name}. ${clock(p)}` : p.name, bad ? `. ${bad.name}: ${bad.state === "wrong" ? "don't use this plan" : bad.text}` : ""]);
+  if (live(p)) box.append(halt(d));
+  return box;
+}
+const ui = start({ views: [{ id: "plan", name: "Plan", draw: page }, { id: "all", name: "All plans", draw: list, when: (d) => d?.problems?.length > 1, badge: (d) => { const n = d?.problems?.filter((p) => p !== current(d) && p.level !== "ok") ?? []; return n.length ? { tone: n.some((p) => p.level === "bad") ? "bad" : "warn" } : null; } }], empty, glance });
+let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; tip = null; ui.redraw(); } });
 </script>
+</body>
+</html>

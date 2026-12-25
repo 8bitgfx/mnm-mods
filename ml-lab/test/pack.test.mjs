@@ -1,4 +1,4 @@
-// The pack as a whole: a real job from start to ledger, the watch, the demo, and the texts that agents read.
+// The pack as a whole: a real job from start to ledger, the watch, its example, and the texts that agents read.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -8,6 +8,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { awakeSays, macBattery, windowsAnswer } from "../awake.mjs";
 import { sha } from "../skill/lib/store.mjs";
+import { example } from "../tests/example.mjs";
 
 const here = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mod lab pack "));
 const smi = path.join(tmp, "smi.mjs");
@@ -19,7 +20,7 @@ const lab = (...a) => node([path.join(here, "skill/lab.mjs"), ...a]), watch = ()
 
 test("an empty lab says so and stays quiet", () => {
   const s = watch();
-  assert.deepEqual([s.level, s.data.jobs, s.data.experiments, s.data.leases, s.data.demo], ["ok", [], [], [], undefined]);
+  assert.deepEqual([s.level, s.data.jobs, s.data.experiments, s.data.leases, s.data.trouble], ["ok", [], [], [], []]);
   assert.match(s.text, /No jobs yet/);
 });
 test("run: starts apart, waits, and writes commit-to-result in the ledger; a crash stays there too", () => {
@@ -55,15 +56,38 @@ test("wrong use is told in one line with exit code 1, and a no is a 2", () => {
   assert.equal(lab("compare", "--a", "0.8,0.81,0.79", "--b", "0.8,0.8,0.8").code, 2);
   assert.equal(lab("compare", "--a", "-0.8,-0.81,-0.79,-0.8", "--b", "-0.7,-0.71,-0.69,-0.705").code, 0, "negative numbers aren't options");
 });
-test("the demo stands beside the real records, and both fit", () => {
-  const before = watch();
-  assert.equal(act("demo-on").level, "ok");
+/** Each object's path with its keys, and each value's path with its type. Null says nothing about a type. */
+const shape = (x, at = "", all = { keys: new Map(), types: new Map() }) => {
+  if (Array.isArray(x)) for (const y of x) shape(y, `${at}[]`, all);
+  else if (x && typeof x === "object") { all.keys.set(at, new Set([...(all.keys.get(at) ?? []), ...Object.keys(x)])); for (const [k, v] of Object.entries(x)) shape(v, `${at}.${k}`, all); }
+  else if (x !== null) all.types.set(at, typeof x);
+  return all;
+};
+test("the example has the watch's shape, so the pictures and the screen are true", () => {
+  const colab = path.join(tmp, "colab.mjs");
+  fs.writeFileSync(colab, `const s = "[eval] end-1 | Hardware: T4 | Shape: Standard | Variant: GPU"; console.log({ sessions: s, status: s + " | Status: BUSY", usage: "Current balance: 80 compute units\\nUsage rate: 1.76/hr\\nActive assignments: 1" }[process.argv[2]]);`);
+  for (const v of ["0.81", "0.82", "0.83"]) assert.equal(lab("exp", "add", "t1", "--value", v, "--seed", v.slice(3)).code, 0);
+  assert.equal(lab("lease", "take", "--gb", "2", "--who", "a test", "--for", "10").code, 0);
+  assert.equal(lab("budget", "--usd", "35").code, 0);
+  env.MNM_LAB_COLAB = colab;
+  const real = watch(), made = example(), a = shape(real), b = shape(made);
+  env.MNM_LAB_COLAB = "off"; fs.rmSync(path.join(tmp, "data", "cloud.json")); lab("budget", "--off");
+  assert.ok(real.data.colab?.data && real.data.leases.length && real.data.experiments[0].values.length >= 3, JSON.stringify(real.data.colab));
+  // The watch has no pod, no sweep and no comparison here, so only what both have is compared.
+  for (const [k, keys] of a.keys) if (b.keys.has(k)) assert.deepEqual([...b.keys.get(k)].sort(), [...keys].sort(), k || "the whole line");
+  for (const [k, type] of a.types) if (b.types.has(k)) assert.equal(b.types.get(k), type, k);
+  for (const k of ["", ".data", ".data.jobs[]", ".data.gpus[]", ".data.leases[]", ".data.rooms[]", ".data.experiments[]", ".data.colab.data.sessions[]", ".data.money.budget", ".data.awake"]) assert.ok(a.keys.has(k) && b.keys.has(k), k);
+  assert.ok(Buffer.byteLength(JSON.stringify(made)) < 50000);
+});
+test("the example data of version 1.0.0 goes by itself and never mixes with real records", () => {
+  const old = path.join(tmp, "data", "demo.json"), before = watch(); fs.writeFileSync(old, `{"on":1}`);
   const s = watch();
-  assert.deepEqual([s.data.jobs.length, s.data.experiments.length, s.level], [before.data.jobs.length, 1, before.level]);
-  assert.ok(s.data.demo.jobs.length >= 3 && s.data.demo.experiments.length >= 3);
-  assert.ok(Buffer.byteLength(JSON.stringify(s)) < 50000);
-  act("demo-off");
-  assert.equal(watch().data.demo, undefined);
+  assert.equal(s.data.demo, undefined); assert.equal(fs.existsSync(old), false); assert.equal(s.data.jobs.length, before.data.jobs.length);
+});
+test("the screen asks for exactly the buttons that the mod has", () => {
+  const page = fs.readFileSync(path.join(here, "panel.html"), "utf8"), mod = JSON.parse(fs.readFileSync(path.join(here, "mod.json"), "utf8"));
+  assert.deepEqual(mod.actions.map((a) => a.id), ["stop-idle", "stop-all", "awake-on", "awake-off"]);
+  for (const a of mod.actions) { assert.ok(page.includes(`"${a.id}"`), a.id); assert.equal(!!a.confirm, a.id.startsWith("stop")); }
 });
 test("staying awake is off until the user turns it on", () => {
   assert.equal(watch().data.awake.on, false);
@@ -76,7 +100,7 @@ test("what agents read is short, true to the tool, and holds nobody's folders", 
   const mod = JSON.parse(fs.readFileSync(path.join(here, "mod.json"), "utf8")), all = fs.readdirSync(here, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(here, f)).isFile());
   assert.ok(all.length <= 200 && mod.about.length <= 200 && mod.needs.every((n) => n.optional) && mod.team.experts.every((e) => e.eyes.length <= 240));
   assert.ok(fs.statSync(path.join(here, "skill/SKILL.md")).size < 6000 && fs.statSync(path.join(here, mod.team.rules)).size < 3000);
-  const books = all.filter((f) => f.endsWith(".md")), known = new Set([...lab("--help").out.matchAll(/^(\w+)/gm)].map((m) => m[1]).concat("demo", "list", "lease"));
+  const books = all.filter((f) => f.endsWith(".md")), known = new Set([...lab("--help").out.matchAll(/^(\w+)/gm)].map((m) => m[1]).concat("list", "lease"));
   for (const f of books) {
     const text = fs.readFileSync(path.join(here, f), "utf8");
     for (const [, c] of text.matchAll(/LAB ([a-z]+)/g)) assert.ok(known.has(c), `${f}: LAB ${c}`);

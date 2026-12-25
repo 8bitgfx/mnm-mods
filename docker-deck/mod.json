@@ -2,17 +2,16 @@
   "id": "docker-deck",
   "name": "Docker Deck",
   "about": "Finds why a container is broken, runs code in sealed sandboxes, starts throwaway databases, checks images and compose. Warns of crash loops; never touches your own containers.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "watch": { "run": "node watch.mjs", "every": 60 },
   "panel": "panel.html",
+  "app": true,
+  "icon": "icon.svg",
   "skill": "skill",
   "needs": [{ "cli": "docker", "why": "Everything here goes through Docker", "url": "https://docs.docker.com/get-started/get-docker/", "install": "winget install Docker.DockerDesktop" }],
   "actions": [
-    { "id": "clean", "label": "Clean expired MnM sandboxes", "run": "node act.mjs clean" },
-    { "id": "tidy", "label": "Remove old leftovers", "run": "node act.mjs tidy", "confirm": "Remove every image without a name that no container uses (yours too; old builds are gone for good), and build cache unused for a week? Containers, volumes and named images stay." },
-    { "id": "stop", "label": "Stop everything MnM made", "run": "node act.mjs stop", "confirm": "Stop and remove all sandboxes and throwaway databases that MnM made, with the data in them? Agents that use them now will fail. Your own containers stay as they are." },
-    { "id": "demo", "label": "Load the demo", "run": "node act.mjs demo" },
-    { "id": "undemo", "label": "Remove the demo", "run": "node act.mjs undemo" }
+    { "id": "tidy", "label": "Free up room in Docker", "run": "node act.mjs tidy", "confirm": "Remove every image without a name that no container uses (yours too; old builds are gone for good), and build cache unused for a week? Containers, volumes and named images stay." },
+    { "id": "stop", "label": "Stop MnM's sandboxes", "run": "node act.mjs stop", "confirm": "Stop and remove all sandboxes and throwaway databases that MnM made, with the data in them? Agents that use them now will fail. Your own containers stay as they are." }
   ],
   "team": {
     "signs": ["docker", "dockerfile", "docker compose", "docker-compose", "compose file", "container image", "containerize", "containerise", "docker image", "multi-stage build", "crashloop", "podman"],

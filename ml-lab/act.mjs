@@ -1,5 +1,4 @@
 // The buttons. Stopping pods and sessions happens only here, only when the user pressed and confirmed. Nothing is ever terminated or deleted.
-import fs from "node:fs";
 import * as cloud from "./skill/lib/cloud.mjs";
 import * as colab from "./skill/lib/colab.mjs";
 import * as api from "./skill/lib/runpod-api.mjs";
@@ -51,8 +50,6 @@ const DO = {
   "stop-all": () => stop(false),
   "awake-on": () => { settings({ awake: true }); return { level: "ok", text: "The computer stays awake while a job runs, unless its battery gets low." }; },
   "awake-off": () => { settings({ awake: false }); return { level: "ok", text: "The computer may fall asleep again, also during a job." }; },
-  "demo-on": () => { write(at("demo.json"), { on: Date.now() }); return { level: "ok", text: "The demo is loaded. Everything in it is made up." }; },
-  "demo-off": () => { fs.rmSync(at("demo.json"), { force: true }); return { level: "ok", text: "The demo is gone. Your own records were never touched." }; },
 };
 let said;
 try { said = await (DO[what] ?? (() => ({ level: "bad", text: "There is no such button" })))(); } catch (e) { said = { level: "bad", text: `It didn't work: ${plain(e.message, 150)}` }; }

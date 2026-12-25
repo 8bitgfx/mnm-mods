@@ -10,7 +10,7 @@ import { append, commitment, load, seal, START, state, verify } from "../skill/l
 import { chance, outcome, review, time, value } from "../skill/lib/questions.mjs";
 import { report, scoreOne } from "../skill/lib/score.mjs";
 import { caution, fromKalshi, fromManifold, fromPolymarket } from "../skill/lib/markets.mjs";
-import { demoEntries } from "../skill/lib/demo.mjs";
+import { example, exampleEntries, exampleSeries } from "./example.mjs";
 import { recheck } from "../skill/lib/evidence.mjs";
 import { judge } from "../judge.mjs";
 import { claims, judgeProject } from "../team/judge.mjs";
@@ -39,7 +39,7 @@ test("what somebody types", () => {
   assert.equal(outcome({ type: "date" }, "after"), "after"); assert.throws(() => outcome({ type: "yesno" }, "maybe"));
 });
 test("the chain: every change is seen, an honest book passes", () => {
-  const e = demoEntries(day(400)); assert.ok(verify(e).ok); const head = e.at(-1).hash;
+  const e = exampleEntries(day(400)); assert.ok(verify(e).ok); const head = e.at(-1).hash;
   const f = e.findIndex((x) => x.kind === "forecast"), caught = (list, h) => !verify(list, h).ok;
   assert.ok(caught(e.map((x, i) => (i === f ? { ...x, p: 0.99 } : x))), "a changed number");
   assert.ok(caught(e.filter((_, i) => i !== f)), "a removed line"); assert.ok(caught([...e.slice(0, f), e[f + 1], e[f], ...e.slice(f + 2)]), "two lines swapped");
@@ -112,14 +112,32 @@ test("the watch: calibration that slips is told, a steady one isn't", () => {
   const make = (bad) => { const l = []; for (let i = 0; i < 80; i++) { const yes = i % 10 < 8 ? 1 : 0; l.push([i, Q({ id: `Q${i}`, close: iso(i + 0.5), resolve: iso(i + 0.5) })], [i + 0.1, { kind: "forecast", q: `Q${i}`, by: "a", p: bad && i >= 40 ? (i % 2 ? 0.97 : 0.03) : 0.8 }], [i + 0.6, { kind: "resolve", q: `Q${i}`, outcome: yes }]); } return judge({ entries: chain(l), now: day(90) }).status; };
   assert.match(make(true).text, /lately been overconfident/); assert.equal(make(false).level, "ok");
 });
-test("the dashboard: demo apart from the real book, and never over 50 KB", () => {
-  const now = day(400), demo = demoEntries(now), s = judge({ entries: chain([[0, Q()], [1, { kind: "forecast", q: "Q1", by: "a", p: 0.4, why: "x" }]]), demo, now }).status; assert.ok(s.data.demo); assert.equal(s.data.own, 1); assert.match(s.text, /^Demo.*due/); assert.ok(!s.data.open.some((q) => q.text === "Will it happen by May?"));
+test("the screen's data is never over 50 KB", () => {
   const l = []; for (let i = 0; i < 300; i++) l.push([1, Q({ id: `Q${i}`, text: `Will ${"ü".repeat(280)}${i}?`, rules: "x".repeat(1900) })]); for (let k = 0; k < 10; k++) for (let i = 0; i < 300; i++) l.push([2 + k, { kind: "forecast", q: `Q${i}`, by: `m${k % 5}`, p: 0.1 + 0.05 * k, why: "ü".repeat(900) }]);
   const big = judge({ entries: chain(l), now: day(50) }).status; assert.ok(Buffer.byteLength(JSON.stringify(big.data)) < 50000); assert.ok(big.data.trimmed); assert.ok(big.text.length <= 200);
 });
-test("the buttons", () => {
-  const act = (a) => JSON.parse(execFileSync(process.execPath, [path.join(here, "../actions.mjs"), a], { env: env(), encoding: "utf8" })), watch = () => JSON.parse(execFileSync(process.execPath, [path.join(here, "../watch.mjs")], { env: env(), encoding: "utf8" }));
-  assert.equal(act("demo").level, "ok"); assert.ok(watch().data.demo); assert.equal(watch().data.series.length, 1); assert.equal(act("clear").level, "ok"); assert.ok(!watch().data.demo); assert.ok(!fs.existsSync(book())); assert.equal(act("check").level, "ok"); assert.equal(act("nothing").level, "bad");
+const watch = () => JSON.parse(execFileSync(process.execPath, [path.join(here, "../watch.mjs")], { env: env(), encoding: "utf8" }));
+/** Which fields there are, without their values: lists by all that their items have. */
+const shape = (x) => (Array.isArray(x) ? [...new Set(x.flatMap((y) => [shape(y)].flat()))].sort().map((s) => `[]${s}`) : x && typeof x === "object" ? Object.entries(x).flatMap(([k, v]) => [shape(v)].flat().map((s) => `.${k}${s}`)) : [""]);
+test("the example has the watch's shape, and the shape the screen was drawn for", () => {
+  const now = Date.now(); fs.writeFileSync(book(), exampleEntries(now).map((e) => `${JSON.stringify(e)}\n`).join("")); fs.mkdirSync(path.join(dir, "series")); fs.writeFileSync(path.join(dir, "series/a.json"), JSON.stringify(exampleSeries(now)));
+  const real = watch(), made = example("full", now); assert.deepEqual(shape(real), shape(made)); assert.equal(real.text, made.text);
+  assert.deepEqual(Object.keys(made.data), ["altered", "now", "asked", "open", "resolved", "needs", "whole", "people", "surprises", "decisions", "series"]);
+  assert.deepEqual(Object.keys(made.data.open[0]), ["id", "topic", "type", "text", "unit", "closed", "due", "late", "blind", "stale", "asked", "close", "answer", "rules", "source", "base", "market", "now", "why", "latest", "course"]);
+  assert.deepEqual(Object.keys(made.data.whole), ["by", "n", "gain", "low", "high", "verdict", "need", "judged", "calibration", "ranges", "slip", "bins"]); assert.deepEqual(Object.keys(made.data.decisions[0]), ["id", "title", "unit", "pick", "was", "verdict", "options", "flip", "info"]);
+});
+test("the course ends at today's number, and a blind round shows none", () => {
+  for (const q of example().data.open) { if (q.blind) assert.deepEqual([q.now, q.course, q.latest], [null, [], []]); else { assert.deepEqual(q.course.at(-1).slice(1, 2), q.now.v.slice(0, 1)); for (const [, v, lo, hi] of q.course) assert.ok(lo <= v && v <= hi); } }
+});
+test("too few answers: how many are missing, and no example for a verdict nobody has", () => {
+  const w = example("few").data.whole.calibration; assert.equal(w.says, null); assert.equal(w.n + w.need, 30); assert.deepEqual(example("full").data.whole.calibration.says[0], 0.8); assert.equal(example("empty").data.whole, null);
+});
+test("an old demo vanishes, and nothing else does", () => {
+  fs.mkdirSync(path.join(dir, "demo-series")); fs.writeFileSync(path.join(dir, "demo-series/demo.json"), JSON.stringify(exampleSeries(1))); fs.writeFileSync(path.join(dir, "demo-series/mine.json"), "{}"); fs.writeFileSync(path.join(dir, "demo-book.jsonl"), exampleEntries(day(400)).map((e) => `${JSON.stringify(e)}\n`).join("")); run(...ASK);
+  const s = watch(); assert.equal(s.data.asked, 1); assert.equal(s.data.series.length, 0); assert.ok(!fs.existsSync(path.join(dir, "demo-book.jsonl"))); assert.deepEqual(fs.readdirSync(path.join(dir, "demo-series")), ["mine.json"]); assert.ok(fs.existsSync(book()));
+});
+test("no buttons, no demo", () => {
+  const mod = JSON.parse(fs.readFileSync(path.join(here, "../mod.json"), "utf8")); assert.equal(mod.actions, undefined); assert.ok(mod.app); assert.equal(run("demo", "load").status, 1);
 });
 test("market answers are read, cleaned and doubted", () => {
   const p = fromPolymarket({ question: "Will\u202e it\n rain?", slug: "x", outcomes: '["Yes", "No"]', outcomePrices: '["0.27", "0.73"]', bestBid: 0.2, bestAsk: 0.34, volume: "12", closed: false }); assert.equal(p.p, 0.27); assert.equal(p.question, "Will it rain?"); assert.equal(caution(p).length, 3);

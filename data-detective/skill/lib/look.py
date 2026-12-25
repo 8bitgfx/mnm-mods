@@ -3,6 +3,7 @@ import math, re
 from collections import defaultdict
 from .common import LEVELS, answer, num, pct, plain
 from .files import MISSING, Workspace, lit, q
+from .film import film
 
 ID = re.compile(r"(^|[_\s])(id|uuid|guid|key|sku|ean|isbn|code|nr|no|number|ref)$|(?<=[a-z])(Id|ID|Key)$|^id[_\s]", re.I)
 PEOPLE = [("email", r"e-?mail"), ("phone number", r"phone|mobile|telefon|\btel\b|fax"), ("name of a person", r"(first|last|full|sur|given|family|middle|customer|patient|user|contact|employee)[_\s]?name|^names?$|surname"),
@@ -36,10 +37,14 @@ class Seen:
     """What is known of one table while looking."""
 
     def __init__(self, t):
-        self.t, self.issues, self.stats, self.keys, self.people, self.time = t, [], {}, [], {}, None
+        self.t, self.issues, self.stats, self.keys, self.people, self.time, self.marks = t, [], {}, [], {}, None, []
 
     def say(self, level, code, text, where=None):
         self.issues.append({"level": level, "code": code, "table": self.t.name, "column": where, "text": plain(text, 260)})
+
+    def mark(self, kind, where, cond):
+        """Which rows it is about, for the x-ray on the dashboard. kind: wrong or twice; where: a column, or None for the whole row."""
+        self.marks.append((kind, where, cond))
 
 
 def look_at(ws, t):
@@ -147,15 +152,18 @@ def formats_(ws, t, s):
             s.say("bad", "mixed-dates", f"{name}: two ways to write dates ({r['iso']:,} like 2024-01-31, {r['slash']:,} with day and month first); kept as text", name)
         elif 0.5 * n < dates < n:
             s.say("bad", "mixed-dates", f"{name}: {n - dates:,} of {n:,} are no dates, such as {example(ws, t, s, c, f'''TRY_CAST({v} AS TIMESTAMP) IS NULL AND NOT regexp_matches({v}, '^[0-9]+[/.-][0-9]')''')}; kept as text", name)
+            s.mark("wrong", name, f"{v} IS NOT NULL AND TRY_CAST({v} AS TIMESTAMP) IS NULL AND NOT regexp_matches({v}, '^[0-9]+[/.-][0-9]')")
         if c.type == "VARCHAR" and dates < 0.5 * n:
             if r["sci"] and (ID.search(name) or r["sci"] > 0.2 * n):
                 s.say("bad", "excel-numbers", f"{name}: {r['sci']:,} like 1.23E+11: Excel cut off the last digits, and they can't be brought back", name)
             elif r["num"] >= 0.5 * n and r["num"] + r["dressed"] < n and not r["zero"]:
                 other = n - r["num"]
                 s.say("bad", "mixed-numbers", f"{name}: numbers, but {other:,} of {n:,} are something else, such as {example(ws, t, s, c, f'TRY_CAST({v} AS DOUBLE) IS NULL')}; kept as text", name)
+                s.mark("wrong", name, f"{v} IS NOT NULL AND TRY_CAST({v} AS DOUBLE) IS NULL")
             elif nums >= 0.5 * n and r["dressed"]:
                 eu = " (decimal commas?)" if r["comma"] > 0.5 * r["dressed"] else ""
                 s.say("warn", "dressed-numbers", f"{name}: numbers written with signs or separators{eu}, such as {example(ws, t, s, c, f'TRY_CAST({v} AS DOUBLE) IS NULL')}; kept as text", name)
+                s.mark("wrong", name, f"{v} IS NOT NULL AND TRY_CAST({v} AS DOUBLE) IS NULL")
             elif r["zero"] and r["int"] == n:
                 s.say("note", "leading-zeros", f"{name}: digits with leading zeros, kept as text so they aren't lost", name)
         if r["long"] and r["int"] + r["long"] >= 0.9 * n and c.type == "DOUBLE":
@@ -173,6 +181,7 @@ def keys(ws, t, s):
                 s.keys.append(c.name)
             elif idlike and exact < st["filled"] and t.rows > 20 and exact >= 0.95 * st["filled"]:
                 s.say("bad", "key-twice", f"{c.name} looks like the key, but {st['filled'] - exact:,} row(s) repeat one", c.name)
+                s.mark("twice", c.name, f"{q(c.name)} IN (SELECT {q(c.name)} FROM {n} WHERE {q(c.name)} IS NOT NULL GROUP BY 1 HAVING count(*) > 1)")
             if idlike and exact == st["filled"] and st["filled"] < t.rows and st["filled"] > 0.9 * t.rows:
                 s.say("warn", "key-empty", f"{c.name} looks like the key, but is empty in {t.rows - st['filled']:,} row(s)", c.name)
     s.keys.sort(key=lambda k: (not ID.search(k), [c.name for c in t.cols].index(k)))
@@ -189,6 +198,9 @@ def keys(ws, t, s):
             few = twice <= 10 * t.rows**2 / 2 / math.prod(max(1, s.stats[c.name]["different"]) for c in t.cols)
             named = any(ID.search(c.name) and s.stats[c.name]["different"] >= 0.5 * s.stats[c.name]["filled"] for c in t.cols)  # with an id in it, a copy is a copy
             s.say("note" if few else "bad" if named else "warn", "same-rows", f"{twice:,} row(s) ({pct(twice / t.rows)}) are exact copies of another" + (", which can be normal with so few different values" if few else "" if named else ". Without a key nobody can tell whether they are the same thing twice"))
+            if not few:
+                every = ", ".join(q(c.name) for c in t.cols)
+                s.mark("twice", None, f"hash({every}) IN (SELECT hash({every}) FROM {n} GROUP BY 1 HAVING count(*) > 1)")
         elif s.keys and not twice:
             rest = [c.name for c in t.cols if c.name not in s.keys]
             if len(rest) >= 3 and " + " not in s.keys[0] and any(s.stats[c]["different"] > 50 for c in rest):
@@ -259,6 +271,7 @@ def numbers(ws, t, s):
             if outside:
                 found.append(v)
                 s.say("bad", "code-for-unknown", f"{name}: {num(v)} appears {times:,} times, far from the rest ({num(near[0])} to {num(near[1])}): surely a code for 'unknown'. It ruins every mean", name)
+                s.mark("wrong", name, f"{k} = {v!r}")
         rest = f"{k} NOT IN ({', '.join(map(str, found))}) AND isfinite({k})" if found else f"isfinite({k})"
         if ID.search(name):
             continue
@@ -273,6 +286,7 @@ def numbers(ws, t, s):
                 near = min((10, 100, 1000, 1e6), key=lambda x: abs(math.log(f / x)))
                 if min(nl, nh) >= max(3, 0.005 * (nl + nh)) and abs(math.log(f / near)) < 0.25:
                     s.say("bad", "two-units", f"{name}: two separate groups of values about {near:,.0f} times apart (around {num(float(low))} and {num(float(high))}; the smaller group has {min(nl, nh):,} rows): two units in one column?", name)
+                    s.mark("wrong", name, f"{k} {'<=' if nl <= nh else '>'} {cut!r} AND {k} > 0 AND {rest}")
                     continue
         a, b, lo_v, hi_v = ws.one(f"SELECT approx_quantile({k}, 0.25), approx_quantile({k}, 0.75), min({k}), max({k}) FROM {n} WHERE {rest}")
         wide = b - a
@@ -304,14 +318,17 @@ def limits(ws, t, s):
                     m = ws.one(f"SELECT count(*) FILTER ({k} < {lo if lo > -math.inf else '-1e308'}), count(*) FILTER ({k} > {hi if hi < math.inf else '1e308'}), min({k}), max({k}) FROM {n} WHERE isfinite({k}::DOUBLE)")
                     if m[0] + m[1] and m[0] + m[1] < 0.5 * t.rows:
                         s.say("bad", "impossible", f"{c.name}: {m[0] + m[1]:,} impossible value(s) for {what} (from {num(float(m[2]))} to {num(float(m[3]))})" if "never" not in what else f"{c.name}: {m[0]:,} value(s) below zero (lowest {num(float(m[2]))}): refunds, or mistakes?", c.name)
+                        s.mark("wrong", c.name, f"isfinite({k}::DOUBLE) AND ({k} < {lo if lo > -math.inf else '-1e308'} OR {k} > {hi if hi < math.inf else '1e308'})")
                         break
         if c.time:
             k = q(c.name)
             m = ws.one(f"SELECT count(*) FILTER ({k} IN (DATE '1970-01-01', DATE '1900-01-01', DATE '1899-12-30', DATE '1899-12-31')), count(*) FILTER ({k} > current_date + 1), count(*) FILTER ({k} >= DATE '2099-01-01') FROM {n}")
             if m[0] >= 2:
                 s.say("bad", "empty-dates", f"{c.name}: {m[0]:,} times 1970-01-01 or 1900: an empty date that was turned into a real one", c.name)
+                s.mark("wrong", c.name, f"{k} IN (DATE '1970-01-01', DATE '1900-01-01', DATE '1899-12-30', DATE '1899-12-31')")
             if m[2] or (m[1] and re.search(r"birth|creat|order|sign|sold|paid|date|visit|at$", w) and not re.search(r"due|expir|end|plan|valid|until|next|forecast|deliver", w)):
                 s.say("warn", "future", f"{c.name}: {m[2] or m[1]:,} date(s) in the {'far ' if m[2] else ''}future", c.name)
+                s.mark("wrong", c.name, f"{k} >= DATE '2099-01-01'" if m[2] else f"{k} > current_date + 1")
     when = [c for c in t.cols if c.time]
     for a in when:
         for b in when:
@@ -319,6 +336,7 @@ def limits(ws, t, s):
                 m = ws.one(f"SELECT count(*) FROM {n} WHERE {q(b.name)}::DATE < {q(a.name)}::DATE")[0]
                 if m and m < 0.5 * t.rows:
                     s.say("bad", "end-before-start", f"{b.name} is before {a.name} in {m:,} row(s)", b.name)
+                    s.mark("wrong", b.name, f"{q(b.name)}::DATE < {q(a.name)}::DATE")
 
 
 def categories(ws, t, s):
@@ -332,11 +350,13 @@ def categories(ws, t, s):
         if got:
             eg = "values hidden" if c.name in s.people else " = ".join(f"'{plain(x, 20)}'" for x in got[0][1][:4])
             s.say("bad", "messy-categories", f"{c.name}: {len(got)} group(s) written in several ways ({eg}); {int(sum(g[2] for g in got)):,} rows would land in the wrong group", c.name)
+            s.mark("wrong", c.name, f"{k} IN ({', '.join(lit(x) for g in got[:50] for x in g[1][1:20])})")
         elif c.raw and c.raw["space"]:
             s.say("note", "spaces", f"{c.name}: {c.raw['space']:,} value(s) with spaces around them (ignored here, not in other tools)", c.name)
         total = ws.one(f"SELECT count(*) FROM {n} WHERE lower({k}) IN ('total', 'grand total', 'sum', 'subtotal', 'gesamt', 'all')")[0]
         if total and total <= max(3, 0.05 * t.rows):
             s.say("bad", "total-row", f"{c.name}: {total} row(s) called 'total' or similar: a sum over the column would count everything twice", c.name)
+            s.mark("wrong", c.name, f"lower({k}) IN ('total', 'grand total', 'sum', 'subtotal', 'gesamt', 'all')")
 
 
 def times(ws, t, s):
@@ -485,7 +505,7 @@ def tell(ws, seen, joins, args):
         for f in ws.hashes()[:20]:
             mine = [s for s in seen if s.t.path == f["path"]]
             own = [i for i in issues if i["table"] in {s.t.name for s in mine}]
-            save_dataset(f["path"], f, next((l for l in ("bad", "warn") if any(i["level"] == l for i in own)), "ok"), [{k: i[k] for k in ("level", "code", "column", "text")} for i in own if i["level"] != "note"], [{"name": s.t.name, "rows": s.t.rows, "cols": len(s.t.cols)} for s in mine], args.fresh_hours)
+            save_dataset(f["path"], f, next((l for l in ("bad", "warn") if any(i["level"] == l for i in own)), "ok"), [{k: i[k] for k in ("level", "code", "column", "text")} for i in own if i["level"] != "note"], [{"name": s.t.name, "rows": s.t.rows, "cols": len(s.t.cols)} for s in mine], args.fresh_hours, film(ws, mine[0].t, mine[0].marks, [i for i in own if i["table"] == mine[0].t.name]) if mine else [])
     bad, warn = sum(i["level"] == "bad" for i in issues), sum(i["level"] == "warn" for i in issues)
     verdict = "Clean enough to work with: nothing found that would change an answer" if worst == "ok" else f"{bad} thing(s) would make answers wrong" + (f", {warn} more to know about" if warn else "") if bad else f"Usable with care: {warn} thing(s) to know about"
     first = next((i for i in issues if i["level"] == "bad"), None)

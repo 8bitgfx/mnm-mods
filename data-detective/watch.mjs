@@ -2,8 +2,8 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { together, view } from "./judge.mjs";
-import { demoRoot, json, load, look, root, save } from "./store.mjs";
+import { report, view } from "./judge.mjs";
+import { dropExample, json, load, look, root, save } from "./store.mjs";
 
 const start = Date.now(), memory = path.join(root, "watch.json");
 const tool = fileURLToPath(new URL("./skill/detective.py", import.meta.url));
@@ -12,6 +12,7 @@ const python = (args, timeout) => new Promise((done) => execFile("uv", ["run", "
 
 let status;
 try {
+  dropExample();
   const before = json(memory) ?? {}, see = async (from, cache, until) => { const records = load(from); return { records, ...(await look(records, cache ?? {}, until)) }; };
   let mine = await see(root, before.files, start + 20000), tried = before.tried ?? {};
   // One dataset whose content is new and that has a contract is checked again each time. The rest waits for the next round.
@@ -22,9 +23,7 @@ try {
     await python(["contract", "check", due.path, "--contract", c.contract, "--json"], 30000);
     mine = { ...mine, records: load(root) };
   }
-  const demo = await see(demoRoot, before.demo, start + 40000);
-  save(memory, { files: mine.cache, demo: demo.cache, tried });
-  const now = Date.now();
-  status = together(view({ ...mine.records, stats: mine.stats, now }), view({ ...demo.records, stats: demo.stats, now }));
+  save(memory, { files: mine.cache, tried });
+  status = report(view({ ...mine.records, stats: mine.stats, now: Date.now() }));
 } catch (e) { status = { level: "bad", text: `Data Detective couldn't look: ${e.message}`.slice(0, 200) }; }
 console.log(JSON.stringify(status));

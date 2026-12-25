@@ -8,7 +8,7 @@ export function experimentRows(all, most = 40) {
   const by = new Map(all.map((x) => [x.id, x]));
   return L.board(all.slice(0, 200)).slice(0, most).map(({ x, ...f }) => {
     const base = x.baseline && by.get(x.baseline), c = base && L.good(base).length && L.good(x).length ? L.against(base, x, { all }) : null;
-    return { id: x.id, name: plain(x.name, 50), project: plain(x.project, 40), hypothesis: plain(x.hypothesis || x.change, 160), metric: plain(x.metric, 30), goal: x.goal, n: f.seeds, mean: round(f.mean, 5), lo: round(f.lo, 5), hi: round(f.hi, 5), failed: f.failed, hours: round(f.hours, 3), usd: f.usd ? round(f.usd, 3) : null,
+    return { id: x.id, name: plain(x.name, 50), project: plain(x.project, 40), hypothesis: plain(x.hypothesis || x.change, 160), metric: plain(x.metric, 30), goal: x.goal, n: f.seeds, values: L.good(x).slice(0, 12).map((r) => round(r.value, 5)), mean: round(f.mean, 5), lo: round(f.lo, 5), hi: round(f.hi, 5), failed: f.failed, hours: round(f.hours, 3), usd: f.usd ? round(f.usd, 3) : null,
       verdict: x.verdict, note: plain(x.note, 120), baseline: base ? plain(base.name, 50) : null, isBase: all.some((o) => o.baseline === x.id), against: c && { verdict: c.verdict, effect: round(c.effect, 3), lo: round(c.lo, 3), hi: round(c.hi, 3), need: c.need ?? null }, at: x.at };
   });
 }
