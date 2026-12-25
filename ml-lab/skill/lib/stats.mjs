@@ -99,8 +99,11 @@ const MANY = 50, sig = (x) => String(Number(x.toPrecision(3)));
  * verdict: "real", "small" (real, but less than useful), "worse", "noise" or "more" (with `need`: seeds to add on each side).
  */
 export function compare({ a, b, goal = "max", useful, variants = 1, looks = 1, alpha = 0.05 }) {
-  const sign = goal === "min" ? -1 : 1, clean = (all) => all.filter((r) => Number.isFinite(r.value)), A = clean(a), B = clean(b);
-  const lost = a.length + b.length - A.length - B.length;
+  const sign = goal === "min" ? -1 : 1, clean = (all) => all.filter((r) => Number.isFinite(r.value));
+  const lost = a.length + b.length - clean(a).length - clean(b).length;
+  // The same seed run three times is one draw of luck, not three: it counts once, with its mean.
+  const once = (all) => { const by = new Map(); clean(all).forEach((r, i) => { const k = r.seed == null ? `none ${i}` : `seed ${r.seed}`; by.set(k, [...(by.get(k) ?? []), r]); }); return [...by.values()].map((rs) => ({ seed: rs[0].seed, value: mean(rs.map((r) => r.value)) })); };
+  const A = once(a), B = once(b);
   const bySeed = new Map(A.filter((r) => r.seed !== null && r.seed !== undefined).map((r) => [String(r.seed), r.value])), used = new Set();
   const pairs = B.flatMap((r) => { const s = String(r.seed); if (r.seed == null || !bySeed.has(s) || used.has(s)) return []; used.add(s); return [{ seed: s, a: bySeed.get(s), b: r.value }]; });
   const isPaired = pairs.length >= 3 && pairs.length >= 0.6 * Math.min(A.length, B.length);

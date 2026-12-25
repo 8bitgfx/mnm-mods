@@ -91,8 +91,10 @@ def run(args):
     if source == dropped:
         raise Trouble("The output's file for dropped rows would be the source. Choose another output")
     old = {r["output"]["sha256"] for r in map(lambda f: read_json(f, {}), (data_dir() / "lineage").glob("*.json")) if r and r.get("output")}
-    if output.exists() and not args.force and sha_file(output) not in old:
-        raise Trouble(f"{output.name} is there and wasn't made by a recipe. --force writes over it")
+    ours = output.exists() and sha_file(output) in old  # then the dropped rows beside it are ours too
+    for p in (output, dropped):
+        if p.exists() and not args.force and not ours:
+            raise Trouble(f"{p.name} is there and wasn't made by a recipe. --force writes over it")
     with Workspace([source], tables=[recipe["table"]] if recipe.get("table") else None, lock=False) as ws:
         tmp = {p: p.with_name(f"{p.stem}.making{p.suffix}") for p in (output, dropped)}
         output.parent.mkdir(parents=True, exist_ok=True)

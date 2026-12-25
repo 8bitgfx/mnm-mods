@@ -19,14 +19,16 @@ const put = (file, obj) => { const t = `${file}.${process.pid}.tmp`; fs.writeFil
 
 function load() {
   const demo = JSON.parse(fs.readFileSync(path.join(here, "demo.json"), "utf8")), now = Date.now() / 1000;
+  let kept = 0;
   for (const { record: r, input, plan } of demo) {
     const dir = path.join(folder(), r.id), long = (r.ended ?? r.beat) - r.started, end = now - (r.ago ?? 0);
+    if (fs.existsSync(dir) && read(path.join(dir, "record.json"))?.demo !== true) { kept++; continue; } // somebody's own problem has this name
     fs.mkdirSync(dir, { recursive: true });
     put(path.join(dir, "input.json"), input);
     if (plan) put(path.join(dir, "plan.json"), plan);
     put(path.join(dir, "record.json"), { ...r, demo: true, pid: 0, started: end - long, beat: end, ...(r.ended ? { ended: end } : {}) });
   }
-  return `Loaded ${demo.length} example problems. Press "Remove the demo" when you have seen them.`;
+  return `Loaded ${demo.length - kept} example problems.${kept ? ` ${kept} left out: a problem of yours has that name.` : ""} Press "Remove the demo" when you have seen them.`;
 }
 function remove() {
   const all = records().filter((r) => r.record.demo === true && path.basename(r.dir).startsWith("demo-"));

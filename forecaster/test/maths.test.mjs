@@ -119,3 +119,10 @@ test("dislike of risk: the sure amount matches the formula, also for big losses"
   assert.equal(decide(d).pick, "bet"); const r = decide({ ...d, risk: 100 }); assert.equal(r.pick, "keep"); near(r.options[0].worth, -100 * Math.log(0.6 * Math.exp(-1) + 0.4 * Math.exp(1)));
   assert.ok(Number.isFinite(decide({ ...d, risk: 0.01 }).options[0].worth));
 });
+test("ten questions on one event are one piece of evidence, for calibration and ranges too", () => {
+  const items = Array.from({ length: 40 }, (_, i) => ({ group: `g${i % 4}`, covered: i % 2, pairs: [{ p: 0.9, raw: 0.9, o: i % 2, w: 1 }] }));
+  assert.deepEqual([calibration(items).n, calibration(items).verdict, coverage(items).n, coverage(items).verdict], [4, "too few", 4, "too few"]);
+  // Every question asked three times: the same verdict as asked once, no surer.
+  const once = past(random(3), { n: 80, slope: 2.5 }), a = calibration(once), b = calibration([...once, ...once, ...once]);
+  assert.equal(b.n, 80); near(b.pValue, a.pValue, 1e-9);
+});

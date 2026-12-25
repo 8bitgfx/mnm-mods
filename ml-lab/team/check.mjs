@@ -6,8 +6,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { hashPath } from "../skill/lib/record.mjs";
+import { quiet } from "../skill/lib/safegit.mjs";
 import { compare } from "../skill/lib/stats.mjs";
-import { sha } from "../skill/lib/store.mjs";
+import { program, sha } from "../skill/lib/store.mjs";
 
 const ML = /\b(?:accuracy|val(?:idation)?[_ -]?(?:acc|loss|score)|test[_ -]?(?:acc|loss|score)|top-?[15]\b|perplexity|f1(?:[- ]score)?|auroc|auc|mAP|bleu|rouge|fid|wer|cer|mse|rmse|mae|r2|loss)\b/i;
 const GAIN = /\b(?:improv(?:es?|ed|ement|ing)|better than|beats?|outperform(?:s|ed|ing)?|gains?|gained|higher than|lower than|state[- ]of[- ]the[- ]art|rais(?:es|ed)|increas(?:es|ed)|reduc(?:es|ed)|cuts?|drops?|dropped)\b/i;
@@ -50,11 +51,11 @@ export function judge({ files, lines, hashOf }) {
 
 /** Text lines this work added: against the main branch, and what isn't committed yet. Outside of git: the README and notes as they are. */
 function added(root) {
-  const git = (...a) => { try { return execFileSync("git", a, { cwd: root, encoding: "utf8", timeout: 15000, windowsHide: true, maxBuffer: 2e7, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; } }, only = ["--", "*.md", "*.txt", "*.rst"];
+  const env = quiet(root), git = (...a) => { try { return execFileSync(program("git"), a, { cwd: root, env, encoding: "utf8", timeout: 15000, windowsHide: true, maxBuffer: 2e7, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; } }, only = ["--", "*.md", "*.txt", "*.rst"];
   if (git("rev-parse", "--git-dir") !== null) {
     const base = ["origin/HEAD", "main", "master"].map((b) => git("merge-base", "HEAD", b)?.trim()).find(Boolean) ?? "HEAD";
     const fresh = (git("ls-files", "--others", "--exclude-standard", ...only) ?? "").split("\n").filter((f) => f && !f.startsWith("mnm-evidence/")).slice(0, 50);
-    return [...(git("diff", "--no-ext-diff", "--unified=0", base, ...only) ?? "").split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1)), ...fresh.flatMap((f) => read(path.join(root, f)))];
+    return [...(git("diff", "--no-ext-diff", "--no-textconv", "--unified=0", base, ...only) ?? "").split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1)), ...fresh.flatMap((f) => read(path.join(root, f)))];
   }
   return fs.readdirSync(root).filter((f) => /\.(?:md|txt|rst)$/i.test(f)).slice(0, 30).flatMap((f) => read(path.join(root, f)));
 }
@@ -65,7 +66,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const root = path.resolve(process.env.MNM_PROJECT || "."), dir = path.join(root, "mnm-evidence", "ml-lab");
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).slice(0, 100).map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]) : [];
-    const hashOf = (p) => { const f = path.resolve(root, p); return path.relative(root, f).startsWith("..") ? null : hashPath(f)?.hash ?? null; };
+    const hashOf = (p) => { const f = path.resolve(root, p), rel = path.relative(root, f); return rel.startsWith("..") || path.isAbsolute(rel) ? null : hashPath(f)?.hash ?? null; };
     said = judge({ files, lines: added(root), hashOf });
   } catch (e) { said = { level: "warn", text: `The evidence couldn't be checked: ${e.message}` }; }
   console.log(JSON.stringify({ ...said, text: said.text.slice(0, 200) }));

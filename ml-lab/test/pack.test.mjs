@@ -1,12 +1,13 @@
 // The pack as a whole: a real job from start to ledger, the watch, the demo, and the texts that agents read.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { awakeSays, macBattery, windowsAnswer } from "../awake.mjs";
+import { sha } from "../skill/lib/store.mjs";
 
 const here = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mod lab pack "));
 const smi = path.join(tmp, "smi.mjs");
@@ -35,6 +36,18 @@ test("run: starts apart, waits, and writes commit-to-result in the ledger; a cra
   assert.match(lab("gpu").out, /13\.3 GB/, "everything is given back");
   const s = watch();
   assert.equal(s.data.jobs.length, 3); assert.equal(s.data.jobs[0].state, "failed"); assert.equal(s.data.experiments[0].n, 2);
+});
+test("stop leaves a program alone that only has the number of an old job", async () => {
+  const other = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" }), old = Date.now() - 3600000;
+  fs.mkdirSync(path.join(tmp, "data", "jobs"), { recursive: true });
+  const file = path.join(tmp, "data", "jobs", `${sha("ghost").slice(0, 16)}.json`), job = { name: "ghost", log: path.join(tmp, "ghost.log"), own: true, pid: other.pid, added: old, started: old };
+  fs.writeFileSync(file, JSON.stringify(job));
+  const r = lab("stop", "ghost");
+  assert.equal(r.code, 1); assert.match(r.out + r.err, /another program now/); assert.equal(other.exitCode, null);
+  fs.writeFileSync(file, JSON.stringify({ ...job, started: Date.now(), added: Date.now() }));
+  const ended = new Promise((ok) => other.on("exit", ok));
+  assert.equal(lab("stop", "ghost").code, 0); await ended;
+  fs.rmSync(file);
 });
 test("wrong use is told in one line with exit code 1, and a no is a 2", () => {
   for (const a of [["nothing"], ["run", "--name", "x"], ["lease", "take"], ["exp", "add", "nope", "--value", "1"], ["add", "--name", "x", "--log", "l", "--host", "-oProxyCommand=x"], ["fit", "--params", "many"]]) { const r = lab(...a); assert.equal(r.code, 1, a.join(" ")); assert.ok(!/\n\s+at /.test(r.err + r.out), r.err); }

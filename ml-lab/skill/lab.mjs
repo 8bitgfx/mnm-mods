@@ -15,7 +15,7 @@ import { hostOk } from "./lib/remote.mjs";
 import * as R from "./lib/runner.mjs";
 import { askGpus } from "./lib/smi.mjs";
 import { compare, luck } from "./lib/stats.mjs";
-import { alive, append, at, lines, Plain, plain, read, round, sha, sleep, stop, write } from "./lib/store.mjs";
+import { alive, append, at, lines, Plain, plain, read, round, sha, sleep, stop, unkeyed, write } from "./lib/store.mjs";
 
 const TOOL = fileURLToPath(import.meta.url), SHOWN = TOOL.replaceAll("\\", "/"), ME = `node ${SHOWN.includes(" ") ? `"${SHOWN}"` : SHOWN}`; // forward slashes work in every shell
 const HELP = {
@@ -257,7 +257,7 @@ const DO = {
     stop(HELP.demo);
   },
 };
-const tailOf = (file, n) => (J.tail(file, 256 * 1024)?.text ?? "").replace(/\x1b\[[\d;?]*[A-Za-z]/g, "").split(/\r?\n|\r/).filter((l) => l.trim()).slice(-n).map((l) => l.slice(0, 400)).join("\n");
+const tailOf = (file, n) => unkeyed(J.tail(file, 256 * 1024)?.text).replace(/\x1b\[[\d;?]*[A-Za-z]/g, "").split(/\r?\n|\r/).filter((l) => l.trim()).slice(-n).map((l) => l.slice(0, 400)).join("\n");
 const range = (f) => (!f || f.mean === null || f.mean === undefined ? "no result" : f.lo === null ? `${g3(f.mean)} from one seed, so nobody knows how sure` : `${g3(f.mean)} (${g3(f.lo)} to ${g3(f.hi)}, ${f.n} seeds)`);
 const likeLines = (like) => (like.length ? ["TRIED BEFORE, or something like it:", ...like.map((s) => `  ${s.x.id} ${s.x.name} (${s.x.verdict}): ${range(L.facts(s.x))}${s.x.note ? `. ${s.x.note}` : ""}`)] : []);
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });

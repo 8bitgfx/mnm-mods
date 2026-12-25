@@ -145,4 +145,5 @@ test("the script for another computer: size, process and the end of the log", { 
 test("a host can't be an option, and a log can't be a command", () => {
   for (const bad of ["-oProxyCommand=x", "a b", "a;b", ""]) assert.throws(() => hostOk(bad));
   assert.ok(script("/x'; rm -rf /; '", "1; reboot").includes("'/x'\\''; rm -rf /; '\\'''") && !script("/x", "1; reboot").includes("reboot"));
+  assert.match(script("-f", 1), /tail -c \d+ < "\$f"/); // else the log's name would be an option
 });

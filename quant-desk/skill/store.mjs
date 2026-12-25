@@ -3,7 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const home = () => process.env.MNM_MOD_DATA ?? path.join(process.env.MNM_HOME ?? path.join(os.homedir(), ".mnm"), "mods-data", "quant-desk");
+// An empty setting counts as none: as a path it would mean the folder somebody happens to work in.
+export const home = () => process.env.MNM_MOD_DATA || path.join(process.env.MNM_HOME || path.join(os.homedir(), ".mnm"), "mods-data", "quant-desk");
 export const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "x";
 export const read = (file, fallback = null) => { try { return JSON.parse(fs.readFileSync(file, "utf8").replace(/^\ufeff/, "")); } catch { return fallback; } };
 export const list = (dir, end = ".json") => { try { return fs.readdirSync(dir).filter((f) => f.endsWith(end)).sort(); } catch { return []; } };

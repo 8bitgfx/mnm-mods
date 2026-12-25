@@ -19,7 +19,7 @@ function inside(name) {
 function again(e) {
   const input = e.input && inside(e.input.path), plan = e.plan && inside(e.plan.path);
   if (!input || !plan || typeof e.value !== "number" || Date.now() - started > 40000 || ["model", "written"].includes(e.kind)) return null;
-  const r = spawnSync("uv", ["run", "--quiet", "--locked", "--script", path.join(here, "..", "skill", "check.py"), "verify", input, plan, "--claim", String(e.value), "--json"], { encoding: "utf8", timeout: 15000, windowsHide: true, maxBuffer: MOST });
+  const r = spawnSync("uv", ["run", "--quiet", "--locked", "--script", path.join(here, "..", "skill", "check.py"), "verify", input, plan, `--claim=${e.value}`, "--json"], { encoding: "utf8", timeout: 15000, windowsHide: true, maxBuffer: MOST });
   try { return JSON.parse(r.stdout.trim().split("\n").at(-1)); } catch { return null; }
 }
 /** A Python file here that uses a solver, or null. Looks at 300 files at most. */
@@ -50,7 +50,9 @@ try {
     let e = {}; try { e = JSON.parse(text) ?? {}; } catch {}
     for (const x of [...(Array.isArray(e.inputs) ? e.inputs : []), e.input, e.plan]) if (typeof x?.path === "string" && !x.outside) { const p = inside(x.path); hashes[x.path] = p && sha(fs.readFileSync(p)); }
     const now = judge({ file, text, hashes });
-    return [now.level === "bad" || e.rejected ? now : judge({ file, text, hashes, again: again(e) })];
+    if (now.level === "bad" || e.rejected) return [now];
+    const redone = again(e);
+    return [{ ...judge({ file, text, hashes, again: redone }), again: !!redone }];
   });
   status = together(all, all.length ? null : uses());
 } catch (e) { status = { level: "bad", text: `The check of the plans couldn't run: ${String(e.message).slice(0, 120)}` }; }

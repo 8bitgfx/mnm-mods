@@ -82,6 +82,8 @@ test("proofs: sound ones pass, edited, stale, refused ones don't", () => {
   assert.match(wrong("ab12.json", proof({ trust: "not supported" }), { "a.csv": "A" }), /doesn't support/);
   assert.match(wrong("ab12.json", proof({ inputs: [] }), {}), /no data/);
   assert.match(wrong("ab12.json", null, {}), /no proof/);
+  for (const p of ["\\\\srv\\x.csv", "//srv/x.csv", "~///srv/x.csv", "\\??\\UNC\\srv\\x.csv"]) assert.match(wrong("ab12.json", proof({ inputs: [{ path: p, sha256: "A" }] }), {}), /network share/);
+  assert.match(wrong("ab12.json", proof({ argv: ["contract", "check", "a.csv", "--contract=//srv/x"] }), { "a.csv": "A" }), /network share/);
 });
 test("numbers in a report are held against their proof, as they are rounded there", () => {
   const known = new Map([["ab12", proof()], ["share", proof({ id: "share", value: 0.1234 })], ["big", proof({ id: "big", value: 1234567 })]]);

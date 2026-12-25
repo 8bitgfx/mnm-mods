@@ -94,7 +94,7 @@ def settings(text, sp):
 def end(p):
     """The whole tree: a training often starts loaders of its own."""
     if WIN:
-        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+        subprocess.run([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "taskkill.exe"), "/PID", str(p.pid), "/T", "/F"], capture_output=True)
     else:
         try:
             os.killpg(p.pid, signal.SIGKILL)

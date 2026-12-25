@@ -3,7 +3,7 @@
 Text files come in as text. A column gets a type only when every value that isn't empty fits it, so nothing turns
 into null unseen. The source is never written, and once the tables are there the engine is shut off from the disk.
 """
-import csv, datetime, io, os, re, shutil, sqlite3, tempfile, time
+import csv, datetime, io, json, os, re, shutil, sqlite3, tempfile, time
 from dataclasses import dataclass, field
 from pathlib import Path
 import duckdb
@@ -536,6 +536,9 @@ def decide(c):
     return "VARCHAR", expr
 
 
+READS = ("SELECT_NODE", "SET_OPERATION_NODE", "RECURSIVE_CTE_NODE", "CTE_NODE")
+
+
 def check_select(con, sql):
     """One reading statement, nothing else. The engine is shut off from files as well; this is the first of two doors."""
     try:
@@ -544,3 +547,15 @@ def check_select(con, sql):
         raise Trouble(f"SQL: {str(e).splitlines()[0][:300]}") from None
     if len(parts) != 1 or parts[0].type != duckdb.StatementType.SELECT:
         raise Trouble("Only one SELECT is allowed here. Nothing can be written, attached or set")
+    # WITH a AS (COPY ... TO 'data.parquet') SELECT 1 counts as a SELECT and writes; so may a query inside a string.
+    tree = json.loads(con.execute(f"SELECT json_serialize_sql({lit(sql)})").fetchone()[0])
+    todo = [tree]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, dict):
+            kind, call = str(x.get("type", "")), str(x.get("function_name", "")).lower()
+            if kind.endswith("_NODE") and kind not in READS or call in ("query", "json_execute_serialized_sql") or "external_resource" in call:
+                raise Trouble("Only reading is allowed here. A part of this SELECT writes, or runs SQL out of a text")
+        todo += x.values() if isinstance(x, dict) else x if isinstance(x, list) else ()
+    if tree.get("error"):
+        raise Trouble(f"SQL: {str(tree.get('error_message'))[:300]}")

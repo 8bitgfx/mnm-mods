@@ -13,11 +13,15 @@ export const seal = (record) => { const { seal: _, ...body } = record; return cr
 
 const plain = (t, most = 90) => { const s = String(t ?? "").replace(/[\p{Cc}\p{Cf}\u2028\u2029\s]+/gu, " ").trim(); return s.length > most ? `${s.slice(0, most - 3)}...` : s; };
 
+/** A proof comes with the project, so it may come from a stranger: opening \\their-server\x would send them this user's Windows sign-in. */
+export const afar = (r) => [...(Array.isArray(r?.inputs) ? r.inputs.map((i) => i?.path) : []), ...(Array.isArray(r?.argv) ? r.argv : [])].some((p) => /^(~\/|--[\w-]+=)?[\\/](\?\?)?[\\/]/.test(String(p)));
+
 /** What is wrong with one proof, or null. `hashes`: path as in the record -> sha256 now, null when the file is gone, undefined when nobody could look. */
 export function wrong(file, r, hashes) {
   const name = `${plain(r?.say, 70) || file}`;
   if (!r || typeof r !== "object" || typeof r.id !== "string" || !Array.isArray(r.inputs) || !Array.isArray(r.argv) || typeof r.seal !== "string") return `${file} is no proof this tool wrote`;
   if (file !== `${r.id}.json` || seal(r) !== r.seal) return `"${name}": its proof was changed by hand. Make it again with finding add --evidence`;
+  if (afar(r)) return `"${name}": its data is on a network share, which isn't opened for a check. Copy it into the project and make the finding again`;
   if (!r.inputs.length) return `"${name}": no data behind it`;
   for (const i of r.inputs) {
     if (hashes[i.path] === null) return `"${name}": ${plain(i.path)} is gone`;

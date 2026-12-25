@@ -233,6 +233,13 @@ def asking(tmp):
     yield "NOT IN over empty values", "not-in-empty" in codes(ask("SELECT * FROM orders WHERE 'x' NOT IN (SELECT sku FROM items)"), "bad")
     for bad in ("DROP TABLE orders", "SELECT 1; DROP TABLE orders", "COPY orders TO 'x.csv'", "ATTACH 'x.db'", "SET threads = 1", "SELECT * FROM read_csv('/etc/hosts')", f"SELECT * FROM read_text('{Path(__file__).as_posix()}')", "INSTALL httpfs"):
         yield f"refused: {bad[:30]}", refuses("ask", a, "--sql", bad)
+    import duckdb
+    parquet = tmp / "p.parquet"
+    duckdb.execute(f"COPY (SELECT range a FROM range(5)) TO '{parquet.as_posix()}'")
+    was, copy = parquet.read_bytes(), f"WITH w AS (COPY (SELECT 1 z) TO '{parquet}' (FORMAT parquet, USE_TMP_FILE false)) SELECT * FROM w"
+    for how, bad in (("in a WITH", copy), ("deeper", f"SELECT (SELECT max(z) FROM ({copy}) x(z))"), ("in a text", "SELECT * FROM query('" + copy.replace("'", "''") + "')")):
+        yield f"a write {how} is refused, the source stays", refuses("ask", parquet, "--sql", bad) and parquet.read_bytes() == was
+    yield "WITH, UNION and recursion may read", ask("WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT count(*) FROM r UNION SELECT 4")["rows"]
     n = plant.save(tmp / "big.csv", ["k"], [np.arange(100000)])
     yield "every row with every row is refused", refuses("ask", n, "--sql", "SELECT count(*) FROM big a, big b WHERE a.k < b.k")
 
@@ -257,6 +264,9 @@ def cleaning(tmp):
         yield f"refused: {step}"[:60], refuses("clean", "run", tmp / "bad.json") and not (tmp / "x.csv").exists()
     write_json(tmp / "bad.json", {"source": "orders.csv", "output": "orders.csv", "steps": []})
     yield "never over the source", refuses("clean", "run", tmp / "bad.json")
+    (tmp / "x.dropped.csv").write_text("somebody's own")
+    write_json(tmp / "bad.json", {"source": "orders.csv", "output": "x.csv", "steps": []})
+    yield "never over somebody's file for dropped rows", refuses("clean", "run", tmp / "bad.json") and (tmp / "x.dropped.csv").read_text() == "somebody's own"
     (tmp / "eu.csv").write_text('v,d\n"1.234,50",31/12/2024\n"7,25",2024-02-01\n(3),01/02/2024\n')
     write_json(tmp / "eu.json", {"source": "eu.csv", "output": "eu.clean.csv", "steps": [{"do": "number", "columns": ["v"], "decimal": ","}, {"do": "date", "columns": ["d"], "order": "dmy"}]})
     run("clean", "run", tmp / "eu.json")
@@ -374,12 +384,21 @@ def reports(tmp):
     e = tmp / "mnm-evidence" / "data-detective" / f"{r['id']}.json"
     rec = read_json(e)
     yield "the seal fits, paths are relative", seal(rec) == rec["seal"] and rec["inputs"][0]["path"] == "orders.csv"
+    theirs = tmp / "theirs.txt"  # a proof out of a stranger's repo must not write, whatever its command says
+    theirs.write_text("mine")
+    evil = {**rec, "id": "evil", "argv": ["contract", "--json", "learn", "orders.csv", "--force", "--contract", str(theirs)]}
+    write_json(e.with_name("evil.json"), {**evil, "seal": seal(evil)})
+    yield "a proof can't write a file", run("rederive", "--evidence", tmp)["level"] == "bad" and theirs.read_text() == "mine"
+    e.with_name("evil.json").unlink()
+    (tmp / "evil.svg").write_text('<svg xmlns="x"></svg><iframe srcdoc="x"></iframe>')
+    yield "only charts of this tool go in a report", refuses("report", "build", "--out", tmp / "r.html", "--charts", tmp / "evil.svg")
     run("report", "build", "--out", tmp / "r.md"), run("report", "build", "--out", tmp / "r.html")
     yield "the report carries the tag", f"[dd:{r['id']}]" in (tmp / "r.md").read_text(encoding="utf-8")
     c = run("chart", p, "--sql", "SELECT country, avg(price) + 1000 FROM orders GROUP BY 1", "--kind", "bar", "--title", "Price <by> country", "--out", tmp / "c.svg")
     svg = Path(c["path"]).read_text(encoding="utf-8")
     import xml.dom.minidom
     xml.dom.minidom.parseString(svg)
+    yield "its own charts do go in", run("report", "build", "--out", tmp / "r.html", "--charts", c["path"])["level"] == "ok"
     yield "bars start at zero, text is escaped", ">0</text>" in svg and "&lt;by&gt;" in svg
     with open(p, "a", encoding="utf-8") as f:
         f.write("9999,1,2024-01-01,2024-01-02,5,1,France,170,own,5\n")

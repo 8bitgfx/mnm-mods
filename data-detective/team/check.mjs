@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { hash } from "../store.mjs";
-import { tags, together, wrong } from "./evidence.mjs";
+import { afar, tags, together, wrong } from "./evidence.mjs";
 
 const start = Date.now(), project = process.env.MNM_PROJECT, done = (s) => console.log(JSON.stringify(s));
 const SKIP = new Set(["node_modules", ".git", "mnm-evidence", "mnm-notes", "dist", "build", ".venv", "venv"]);
@@ -30,7 +30,7 @@ try {
   for (const name of names) {
     let r = null;
     try { r = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); } catch {}
-    for (const i of Array.isArray(r?.inputs) ? r.inputs : []) if (typeof i?.path === "string" && !(i.path in hashes)) {
+    for (const i of Array.isArray(r?.inputs) && !afar(r) ? r.inputs : []) if (typeof i?.path === "string" && !(i.path in hashes)) {
       const file = i.path.startsWith("~/") ? path.join(os.homedir(), i.path.slice(2)) : path.resolve(project, i.path);
       hashes[i.path] = !fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? null : (await hash(file, start + 18000)) ?? undefined;
     }

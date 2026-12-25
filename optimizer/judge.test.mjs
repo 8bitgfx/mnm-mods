@@ -69,3 +69,12 @@ test("the demo goes in marked and comes out whole, and real ones stay", () => {
     assert.deepEqual(fs.readdirSync(path.join(dir, "problems")), []);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+test("a problem of the user's own that has a demo's name is left alone", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opt-demo-")), mine = path.join(dir, "problems", "demo-workshop"), files = { "record.json": '{"mine":1}', "plan.json": "{}" };
+  const go = (what) => JSON.parse(spawnSync(process.execPath, [path.join(here, "skill/demo.mjs"), what], { encoding: "utf8", env: { ...process.env, MNM_MOD_DATA: dir } }).stdout.trim().split("\n").at(-1));
+  try {
+    fs.mkdirSync(mine, { recursive: true }); for (const [f, t] of Object.entries(files)) fs.writeFileSync(path.join(mine, f), t);
+    assert.match(go("load").text, /^Loaded 7 .*1 left out/); assert.match(go("remove").text, /Removed 7/);
+    for (const [f, t] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(mine, f), "utf8"), t);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

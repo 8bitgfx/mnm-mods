@@ -36,8 +36,13 @@ export const sha = (text) => crypto.createHash("sha256").update(text).digest("he
 export const newId = (letter) => `${letter}${Date.now().toString(36).slice(-6)}${crypto.randomBytes(2).toString("hex")}`;
 export const alive = (pid) => { if (!pid) return null; try { process.kill(pid, 0); return true; } catch (e) { return e.code !== "ESRCH"; } }; // signal 0 only asks
 
+/** A program by its full path. Windows looks in the current folder first, and that is often somebody's project: a git.exe in there must not run. */
+export const program = (name) => (process.platform !== "win32" ? name : (process.env.PATH ?? "").split(path.delimiter).filter((d) => path.isAbsolute(d)).map((d) => path.join(d, `${name}.exe`)).find((f) => fs.existsSync(f)) ?? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", `${name}.exe`));
+
+/** Text without what looks like a key: a log can print one, and what is read here goes to the panel and into agents' chats. */
+export const unkeyed = (text) => String(text ?? "").replace(/\b(?:sk-(?=[\w-]*\d)[\w-]{20,}|(?:hf|rpa|gh[pousr]|github_pat)_\w{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}|xox[abeoprs]-[\w-]{10,})/g, "***");
 /** One plain line of text that came from a log, a file or a server. */
-export const plain = (text, most = 200) => String(text ?? "").replace(/[\p{Cc}\p{Cf}\u2028\u2029\s]+/gu, " ").trim().slice(0, most);
+export const plain = (text, most = 200) => unkeyed(text).replace(/[\p{Cc}\p{Cf}\u2028\u2029\s]+/gu, " ").trim().slice(0, most);
 export const round = (x, digits = 4) => (typeof x === "number" && Number.isFinite(x) ? Number(x.toPrecision(digits)) : null);
 /** A problem the user or agent can fix: told in one line, without a stack. */
 export class Plain extends Error {}

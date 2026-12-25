@@ -1,10 +1,17 @@
 // Example data for the dashboard, in a folder of its own, so that it never mixes with real records.
 import fs from "node:fs";
 import path from "node:path";
-import { digest, root, write } from "./store.mjs";
+import { digest, Problem, root, write } from "./store.mjs";
 
 export const home = () => path.join(root(), "demo");
-export const removeDemo = () => fs.rmSync(home(), { recursive: true, force: true });
+const MINE = new Set(["maps", "bounds", "found", "sequences", "activity.jsonl"]);
+/** Only a folder with nothing in it but the example is removed: the data folder can be set to any place. */
+export function removeDemo() {
+  let names = []; try { names = fs.readdirSync(home()); } catch {}
+  const other = names.find((n) => !MINE.has(n) && !/^\..+\.tmp$/.test(n));
+  if (other) throw new Problem(`${home()} has something in it that isn't the example (${other}), so it stays`);
+  fs.rmSync(home(), { recursive: true, force: true });
+}
 
 /** Example ages count back from `at`, so the example always looks fresh. */
 export function demo(at = Date.now()) {

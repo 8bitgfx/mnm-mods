@@ -3,15 +3,16 @@ import { execFile } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { plain, sha } from "./store.mjs";
+import { quiet } from "./safegit.mjs";
+import { plain, program, sha } from "./store.mjs";
 
-const run = (file, args, cwd, timeout = 20000) => new Promise((ok) => execFile(file, args, { cwd, timeout, windowsHide: true, maxBuffer: 32e6 }, (e, out) => ok(e ? null : out)));
+const run = (file, args, cwd, timeout = 20000, env = process.env) => new Promise((ok) => execFile(file, args, { cwd, timeout, env, windowsHide: true, maxBuffer: 32e6 }, (e, out) => ok(e ? null : out)));
 
 /** The commit, and what differs from it. Null outside of git. */
 export async function git(cwd) {
-  const commit = (await run("git", ["rev-parse", "HEAD"], cwd))?.trim();
+  const env = quiet(cwd), git = (...args) => run(program("git"), args, cwd, 20000, env), commit = (await git("rev-parse", "HEAD"))?.trim();
   if (!commit) return null;
-  const [branch, diff, status] = await Promise.all([run("git", ["rev-parse", "--abbrev-ref", "HEAD"], cwd), run("git", ["diff", "HEAD", "--no-ext-diff"], cwd), run("git", ["status", "--porcelain", "--untracked-files=normal"], cwd)]);
+  const [branch, diff, status] = await Promise.all([git("rev-parse", "--abbrev-ref", "HEAD"), git("diff", "HEAD", "--no-ext-diff", "--no-textconv"), git("status", "--porcelain", "--untracked-files=normal")]);
   const changes = (status ?? "").split("\n").filter(Boolean);
   return { info: { commit, branch: plain(branch, 80), dirty: !!diff, untracked: changes.filter((l) => l.startsWith("??")).length, ...(diff && { diff: sha(diff).slice(0, 16) }) }, diff: diff && diff.length < 1e6 ? diff : null };
 }

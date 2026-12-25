@@ -4,7 +4,7 @@ import { line } from "./mask.mjs";
 import { mine } from "./own.mjs";
 
 export const DAY = 864e5;
-/** The clean-up the button runs too: only what Docker makes again by itself. */
+/** The clean-up the button runs too: old builds without a name, the user's too, and old cache. An old build doesn't come back, so the button asks first. */
 export const TIDY = [["image", "prune", "-f"], ["builder", "prune", "-f", "--filter", "until=168h"]];
 
 /** d: `docker system df -v` as one object. It calls an image fetched by its digest nameless too, so what is really a leftover (loose) and the names come from Docker's own list. */
@@ -16,7 +16,7 @@ export function judgeRoom(d, { now = 0, ours = [], loose = new Set(), names = ne
   const volumes = (d.Volumes ?? []).map((v) => ({ name: line(v.Name, 80), bytes: bytes(v.Size), used: mount(v), named: !/^[0-9a-f]{64}$/.test(v.Name) })).sort((a, b) => b.bytes - a.bytes);
   const part = (id, what, n, b, verdict, why, command = "") => ({ id, what, count: n, bytes: b, verdict, why, command });
   return { volumes, parts: [
-    part("dangling", "Images without a name", dangling.length, sum(dangling, "UniqueSize"), "safe", "Leftovers of builds; no container uses them", "docker image prune"),
+    part("dangling", "Images without a name", dangling.length, sum(dangling, "UniqueSize"), "safe", "Older builds that lost their name to a newer one; no container uses them. They don't come back", "docker image prune"),
     part("oldcache", "Build cache not used for a week", old.length, sum(old, "Size"), "safe", "Docker makes it again; the next build is slower once", "docker builder prune --filter until=168h"),
     part("mnm", "MnM sandboxes and services past their time", ours.length, 0, "safe", "MnM made them to be thrown away", "deck.mjs clean"),
     part("cache", "Newer build cache", cache.length - old.length, Math.max(0, sum(cache, "Size") - sum(old, "Size")), "ask", "It keeps today's builds quick"),

@@ -13,7 +13,7 @@ import { errorOf, valuesOf } from "./lognumbers.mjs";
 import { locked } from "./lock.mjs";
 import * as record from "./record.mjs";
 import { askGpus } from "./smi.mjs";
-import { alive, at, newId, plain, read, round, sleep, stop, write } from "./store.mjs";
+import { alive, at, newId, plain, program, read, round, sleep, stop, write } from "./store.mjs";
 
 const EVERY = Number(process.env.MNM_LAB_EVERY ?? 10000), HOLD = 12 * 60; // minutes a lease holds without a sign of life, while its process seems to live
 
@@ -147,14 +147,23 @@ export function settle(job, state) {
   return true;
 }
 
+/** When a process began, or null when nobody can tell. */
+function born(pid) {
+  const win = process.platform === "win32", ps = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe");
+  const r = win ? spawnSync(ps, ["-NoProfile", "-NonInteractive", "-Command", `(Get-Process -Id ${Number(pid)}).StartTime.ToUniversalTime().ToString("o")`], { windowsHide: true, encoding: "utf8", timeout: 20000 }) : spawnSync("ps", ["-o", "lstart=", "-p", String(Number(pid))], { encoding: "utf8", timeout: 10000, env: { ...process.env, LC_ALL: "C" } });
+  return Date.parse((r.stdout ?? "").trim()) || null;
+}
+
 /** Ends a job that `run` started, with everything it started itself. Only for the agent's own job or on the user's word. */
 export function end(name) {
   const j = J.find(name);
   if (!j) stop(`There is no job "${name}"`);
   if (!j.own) stop(`"${name}" wasn't started with run, so this tool doesn't stop it`);
   if (Number.isInteger(j.exit) || !j.pid || !alive(j.pid)) stop(`"${name}" doesn't run any more`);
+  // After a restart of the computer the number can belong to another program, which must not be ended. A minute of slack for a keeper that was slow to start.
+  if (born(j.pid) > (j.waiting ? j.added : j.started ?? j.added) + 60000) stop(`"${name}" doesn't run any more: process ${j.pid} is another program now, and it stays`);
   J.update(name, { stopped: Date.now() });
-  if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(j.pid), "/T", "/F"], { windowsHide: true });
+  if (process.platform === "win32") spawnSync(program("taskkill"), ["/PID", String(j.pid), "/T", "/F"], { windowsHide: true });
   else try { process.kill(j.waiting ? j.pid : -j.pid, "SIGTERM"); } catch {}
   if (j.waiting) J.update(name, { exit: 96, ended: Date.now(), waiting: false }); // it was still in the queue: nobody is left to write this
 }

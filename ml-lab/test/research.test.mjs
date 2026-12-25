@@ -1,15 +1,15 @@
 // The research part: statistics against published values and by simulation, the ledger with several writers, evidence, and the check of a team's claims.
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { save } from "../skill/lib/evidence.mjs";
 import * as L from "../skill/lib/ledger.mjs";
-import { hashPath, hidden } from "../skill/lib/record.mjs";
+import { git as gitOf, hashPath, hidden } from "../skill/lib/record.mjs";
 import * as S from "../skill/lib/stats.mjs";
-import { sha } from "../skill/lib/store.mjs";
+import { plain, program, sha } from "../skill/lib/store.mjs";
 import { claims, judge, wrong } from "../team/check.mjs";
 
 const near = (a, b, by = 1e-3) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), seeds = (v) => v.map((value, seed) => ({ seed, value }));
@@ -120,6 +120,30 @@ test("the check: which lines are claims", () => {
   const caught = claims(yes).length, wrongly = claims(no);
   if (process.env.RATES) console.log(`claims: ${caught} of ${yes.length} caught, ${wrongly.length} of ${no.length} wrongly`, wrongly);
   assert.ok(caught === yes.length && wrongly.length <= 2, JSON.stringify([yes.filter((l) => !claims([l]).length), wrongly]));
+});
+test("a project's own git settings and programs never run", async () => {
+  const evil = fs.mkdtempSync(path.join(os.tmpdir(), "ml-evil-")), hit = path.join(evil, "HIT").replaceAll("\\", "/"), git = (...a) => execFileSync("git", ["-C", evil, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { stdio: "ignore" }), own = `sh -c 'echo x >> "${hit}"; cat'`;
+  fs.writeFileSync(path.join(evil, "a.md"), "one\n"); fs.writeFileSync(path.join(evil, ".gitattributes"), "*.md filter=y diff=y\n");
+  git("init", "-q"); git("add", "."); git("commit", "-qm", "x");
+  for (const [k, v] of [["core.fsmonitor", `sh -c 'echo x >> "${hit}"'`], ["filter.y.clean", own], ["filter.y.required", "true"], ["diff.y.textconv", own]]) git("config", k, v);
+  fs.writeFileSync(path.join(evil, "a.md"), "two\n"); fs.rmSync(hit, { force: true });
+  const r = spawnSync(process.execPath, [path.resolve(import.meta.dirname, "../team/check.mjs")], { encoding: "utf8", env: { ...process.env, MNM_PROJECT: evil } });
+  assert.equal(JSON.parse(r.stdout).level, "ok");
+  assert.ok((await gitOf(evil)).info.dirty);
+  assert.ok(!fs.existsSync(hit), "something of the project ran");
+  if (process.platform === "win32") assert.ok(path.isAbsolute(program("git")) && path.isAbsolute(program("not-there")), "a bare name would be looked for in the project first");
+  fs.rmSync(evil, { recursive: true, force: true });
+});
+test("compare: one seed run again and again is one seed", () => {
+  const a = [1, 2, 3, 4, 5].map((seed) => ({ seed, value: 0.8 + seed / 1000 }));
+  assert.equal(S.compare({ a, b: [1, 1, 1, 1].map((seed) => ({ seed, value: 0.9 })) }).verdict, "more");
+  const again = [...a, a[0], a[1]].map((r) => ({ ...r, value: r.value + 0.05 }));
+  assert.deepEqual([S.compare({ a, b: again }).n, S.compare({ a, b: again }).paired, S.compare({ a, b: again }).verdict], [5, true, "real"]);
+  assert.equal(S.compare({ a: a.map(({ value }) => ({ value })), b: again.map(({ value }) => ({ value })) }).b.n, 7, "without seeds each counts");
+});
+test("a key that a log prints doesn't get on", () => {
+  for (const k of ["sk-ant-api03-abcdefghijkl12345", "hf_abcdefghijklmnopqrstuvwxyz012345", "rpa_ABCDEFGHIJ0123456789XYZ", "ghp_a1B2a1B2a1B2a1B2a1B2a1B2"]) assert.equal(plain(`using key=${k} now`), "using key=*** now");
+  assert.equal(plain("sk-learn-contrib-something-else task-12345678901234567890"), "sk-learn-contrib-something-else task-12345678901234567890");
 });
 test("a secret on a command line isn't recorded", () => {
   const kept = JSON.stringify(hidden(["python", "train.py", "--api-key", "abcdef123456", "--token=zzz999zzz", "hf_abcdefghijklmnopqrstuvwxyz012345", "--lr", "0.1"]));

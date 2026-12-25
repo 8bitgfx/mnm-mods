@@ -105,3 +105,11 @@ test("nothing in the mod can send an order", () => {
   const files = fs.readdirSync(here, { recursive: true }).filter((f) => /\.(mjs|py)$/.test(f) && !/test\.mjs$/.test(f)).map((f) => fs.readFileSync(path.join(here, f), "utf8")).join("\n");
   assert.ok(!/api\/v3\/order|\/v5\/order|createOrder|create_order|place_order|X-MBX-APIKEY|CB-ACCESS|hmac/i.test(files)); assert.ok(!/method:\s*["'](POST|PUT|DELETE)/i.test(files));
 });
+test("demo: no setting makes it take somebody's folder", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qd-")), mine = path.join(dir, "demo", "app.js"), run = (what, env) => spawnSync(process.execPath, [path.join(here, "skill/demo.mjs"), what], { cwd: dir, encoding: "utf8", env: { ...process.env, ...env } }).status;
+  try {
+    fs.mkdirSync(path.dirname(mine)); fs.writeFileSync(mine, "x");
+    assert.equal(run("remove", { MNM_MOD_DATA: "", MNM_HOME: path.join(dir, "mnm") }), 0); assert.ok(fs.existsSync(mine));
+    for (const what of ["load", "remove"]) { assert.equal(run(what, { MNM_MOD_DATA: dir }), 1); assert.ok(fs.existsSync(mine)); }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

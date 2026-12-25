@@ -141,6 +141,10 @@ test("fit: eight measured runs it never saw", () => {
   if (process.env.RATES) console.log(off.map((o) => `${o.ratio.toFixed(2)}${o.inside ? "" : " outside"}`).join(", "));
   assert.ok(off.every((o) => o.ratio > 0.8 && o.ratio < 1.35), JSON.stringify(off));
 });
+test("fit: adamw8bit keeps two bytes for each number, also when the weights are 16 bit", () => {
+  const p = (dtype) => F.estimate({ mode: "train", shape: F.shapeOf({ params: 7e9 }), dtype, optimizer: "adamw8bit" }).parts["optimizer states"];
+  assert.ok(Math.abs(p("bf16") - 14e9 / 1024 ** 3) < 1e-9 && p("bf16") === p("fp32"));
+});
 test("fit: a line through peaks, the verdict and the biggest batch", () => {
   const m = F.measured([[8, 3.1], [16, 5.2]], 32);
   assert.ok(Math.abs(m.total - 9.4) < 1e-9);

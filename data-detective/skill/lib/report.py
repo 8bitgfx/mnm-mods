@@ -186,7 +186,7 @@ def rederive(args):
         if (datetime.datetime.now() - start).total_seconds() > args.seconds:
             out.append({"id": r["id"], "ok": None, "text": "not reached in the time given"})
             continue
-        if r.get("argv", [None])[0] not in CAN or r["argv"][:2] == ["contract", "learn"]:
+        if r.get("argv", [None])[0] not in CAN or r["argv"][0] == "contract" and r["argv"][1:2] != ["check"]:  # learn writes a file, wherever a record from a repo says
             out.append({"id": r["id"], "ok": False, "text": "its command isn't one of the tools"})
             continue
         if r.get("sealed") is False:
@@ -246,6 +246,9 @@ def chart(args):
     return answer("chart", "ok", f"Drawn from {len(r['rows']):,} rows: {out}", [], f"Put it in a report: report build --charts {out}", path=str(out))
 
 
+DRAWN = {x + t for t in ("svg", "rect", "text", "line", "path", "circle") for x in ("", "/")}  # all that charts.py writes
+
+
 def build(args):
     found = [r for r in records("findings") if not args.ids or r["id"] in args.ids]
     if not found:
@@ -265,7 +268,7 @@ def build(args):
     pics = []
     for c in args.charts or []:
         svg = Path(c).read_text(encoding="utf-8")
-        if not svg.startswith("<svg xmlns=") or re.search(r"<script|<foreignObject|\son\w+=|href", svg, re.I):
+        if not svg.startswith("<svg xmlns=") or set(re.findall(r"<([^\s>]*)", svg)) - DRAWN or re.search(r"\bon\w+\s*=|href", re.sub(r">[^<]*", ">", svg), re.I):
             raise Trouble(f"{c} isn't a chart made by this tool")
         pics.append(svg)
     html = out.suffix.lower() == ".html"

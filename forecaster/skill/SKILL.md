@@ -22,8 +22,8 @@ A chance without a record is an opinion. Everything here goes in one book: the e
 ```
 $F ask "Will Birch publish version 5.0 by 31 March 2027?" --rules "Yes if the release page shows a final 5.0, no preview, dated up to 31 March 2027 UTC" --source "birch.example/releases" --otherwise no --close 2027-03-31 --topic software --base 0.3 --base-why "12 of 40 dated releases in this project came on time"
 $F market search "Birch 5.0"
-$F forecast Q3 --by <your model>/<your role> --p 0.42 --why "Two of three blockers are closed, but the last two dates slipped"
-$F premortem Q3 --way "the security review takes longer=0.3" --way "a blocker comes back=0.2"
+$F forecast Q1 --by <your model>/<your role> --p 0.42 --why "Two of three blockers are closed, but the last two dates slipped"
+$F premortem Q1 --way "the security review takes longer=0.3" --way "a blocker comes back=0.2"
 ```
 
 `ask` ends with exit code 3 and a list when the question can't be resolved clearly. Repair the question; never loosen it to get it in.

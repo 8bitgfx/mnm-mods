@@ -4,14 +4,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { line } from "./mask.mjs";
 
-const onPath = (name) => (process.env.PATH ?? "").split(path.delimiter).filter(Boolean).some((d) => fs.existsSync(path.join(d, process.platform === "win32" ? `${name}.exe` : name)));
+/** The full path of a program. Windows looks in the current folder first, and that is often somebody's project: a docker.exe in there must not run. */
+export const onPath = (name) => (process.env.PATH ?? "").split(path.delimiter).filter((d) => path.isAbsolute(d)).map((d) => path.join(d, process.platform === "win32" ? `${name}.exe` : name)).find((f) => fs.existsSync(f));
 /** MNM_DECK_DOCKER names another program; a .mjs file is run with node, which the tests use. */
 export const program = () => process.env.MNM_DECK_DOCKER || (onPath("docker") || !onPath("podman") ? "docker" : "podman");
+const found = (bin) => (/[\\/]/.test(bin) ? bin : onPath(bin) ?? (process.platform === "win32" ? path.join(path.parse(process.execPath).root, `no-${bin}`) : bin)); // a path that isn't there gives ENOENT, which means "not installed"
 
 /** Start it. Values of `env` go to the program's own environment, so that a password is never in a command line. */
 export function start(args, { env = {}, stdio = ["ignore", "pipe", "pipe"], detached = false } = {}) {
   const bin = program(), script = bin.endsWith(".mjs");
-  return spawn(script ? process.execPath : bin, script ? [bin, ...args] : args, { env: { ...process.env, DOCKER_CLI_HINTS: "false", ...env }, stdio, windowsHide: true, detached });
+  return spawn(script ? process.execPath : found(bin), script ? [bin, ...args] : args, { env: { ...process.env, DOCKER_CLI_HINTS: "false", ...env }, stdio, windowsHide: true, detached });
 }
 /** Runs to the end. input: text or an open file; output: an open file. Keeps the last `max` characters of each stream. */
 export function docker(args, { env, timeout = 20000, input, output, max = 4e6 } = {}) {
@@ -48,6 +50,7 @@ export function rows(text) {
 }
 /** Gets the image if it isn't here. Only this step uses the internet. */
 export async function pull(image, say = () => {}) {
+  if (/^-|^$/.test(image)) throw new Trouble(`"${line(image, 60)}" is no image`, "", 2); // docker would take it for an option
   if ((await docker(["image", "inspect", "--format", "{{.Id}}", image])).ok) return false;
   say(`Getting the image ${line(image, 100)}`);
   const r = await docker(["pull", "-q", image], { timeout: 900000 });

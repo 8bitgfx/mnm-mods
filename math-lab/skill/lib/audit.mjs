@@ -3,9 +3,11 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { digest, okId, read, records, seal } from "./store.mjs";
+import { digest, okId, read, records, root, seal } from "./store.mjs";
 import { okName, outdated, RANK, settle, unstated } from "./graph.mjs";
 
+// Windows would otherwise take a uv.exe that lies in the project somebody works in.
+process.env.NoDefaultCurrentDirectoryInExePath = "1";
 const HERE = path.resolve(import.meta.dirname, "..");
 export const TOOLS = ["hunt.py", "duel.py", "certify.py", "seq.py", "logic.py"];
 
@@ -14,7 +16,7 @@ export function flaw(ev, project) {
   if (ev?.format !== 1 || ev.mod !== "math-lab" || !okId(ev.id)) return "it can't be read as evidence";
   if (seal(Object.fromEntries(Object.entries(ev).filter(([k]) => k !== "file"))) !== ev.seal) return "it was changed after it was made";
   for (const i of ev.inputs ?? []) {
-    if (!i?.path || path.isAbsolute(i.path) || i.path.split("/").includes("..")) continue; // a file from outside a project: its text is in the evidence
+    if (!i?.path || path.isAbsolute(i.path) || i.path.split(/[\\/]/).includes("..")) continue; // a file from outside a project: its text is in the evidence
     let dir = path.resolve(project), file = null; // the path counts from the top of the repo, which can be above the project
     for (;;) { const f = path.join(dir, i.path); if (fs.existsSync(f)) { file = f; break; } if (fs.existsSync(path.join(dir, ".git")) || path.dirname(dir) === dir) break; dir = path.dirname(dir); }
     if (!file) return `it was made from ${i.path}, which is gone`;
@@ -23,6 +25,12 @@ export function flaw(ev, project) {
   return "";
 }
 
+/** A claim of hunt.py and a Lean file are programs. One that comes with a project only runs when this computer made the same evidence itself. */
+export function stranger(ev) {
+  if (!["hunt.py", "lean"].includes(ev.tool)) return "";
+  const own = read(path.join(root(), "evidence", `${ev.id}.json`));
+  return own && own.seal === ev.seal ? "" : "this evidence came with the project, and doing it again would run the program in it. Read its request first; add --trust when it is harmless";
+}
 /** Does the work behind the evidence again. { same, why } */
 export function again(ev, { recheck, lean, seconds = 900 } = {}) {
   if (ev.tool === "extremal.mjs") return recheck(ev, Date.now() + seconds * 1000);

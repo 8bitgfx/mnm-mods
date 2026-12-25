@@ -10,7 +10,7 @@
 
 **The second method** is always printed: Monte Carlo with its error. If they disagree the command says so and exits with 1.
 
-**Before you use a table of quotes**: `option surface quotes.csv --spot`. Columns: kind, strike, T, bid, ask. It counts only what can be dealt: buying at ask, selling at bid. Breaks nearly always mean quotes taken at different times, or a strike nobody trades. Drop those before you fit or compare anything. With `--american` it leaves out parity and calendars, which don't hold exactly there. For parity and calendars `--rate` and `--div` must be right; a wrong dividend looks like an arbitrage in all strikes at once.
+**Before you use a table of quotes**: `option surface quotes.csv --spot`. Columns: kind, strike, T, bid, ask. It counts only what can be dealt: buying at ask, selling at bid. Breaks nearly always mean quotes taken at different times, or a strike nobody trades. Drop those before you fit or compare anything. With `--american` it leaves out parity, which doesn't hold exactly there. For parity and calendars `--rate` and `--div` must be right; a wrong dividend looks like an arbitrage in all strikes at once.
 
 **Greeks**: vega for 1 point of volatility, theta for a calendar day, rho for 1 point of rate, each for one unit of the asset. Multiply by the contract size (often 100).
 

@@ -46,6 +46,7 @@ export function projectFolder(given) {
   const p = path.resolve(given), real = fs.existsSync(p) ? fs.realpathSync(p) : null;
   if (!real || !fs.statSync(real).isDirectory()) throw new Trouble(`There is no folder ${given}`, "", 2);
   if (real === path.parse(real).root || `${os.homedir()}${path.sep}`.toLowerCase().startsWith(`${real}${path.sep}`.toLowerCase())) throw new Trouble("That folder holds far more than a project, and maybe keys", "Give the folder of the project itself", 2);
+  if (process.platform !== "win32" && /^\/(run|var\/run|proc|sys|dev|etc)(\/|$)/.test(real)) throw new Trouble("That folder belongs to the system: Docker's own socket can be in there, and a mount that is only read doesn't close it", "Give the folder of the project itself", 2);
   return real;
 }
 // The value is a line of CSV, so a comma or quote in a path needs quotes around it.
@@ -74,6 +75,8 @@ async function join(service) {
   if (!r.ok && !/already exists/i.test(r.err)) throw new Trouble(line(r.err));
   return net;
 }
+/** Names that would change Docker's own program when they stand in its environment: another PATH, another engine. They hold no secrets, so they go in the command line. */
+const CLIENT = /^(path|pathext|home|userprofile|homedrive|homepath|systemroot|windir|comspec|temp|tmp|tmpdir|appdata|localappdata|program\w*|\w*_proxy|(ld|dyld|docker|buildx|buildkit|compose|containers|ssl|ssh|xdg|go)_\w*|go(debug|gc|traceback|maxprocs|memlimit))$/i;
 /** The arguments of docker run for a sandbox. */
 export function plan(name, o) {
   const env = {}, args = ["run", "--rm", "--name", name, "--hostname", "lab", ...labels(name, o.kind ?? "lab", o.seconds + 60, { what: line(o.what ?? o.command.join(" "), 100), ...(o.project ? { project: line(path.basename(o.project), 60) } : {}) }), ...LOCKED, ...(o.setUp ? SETUP_CAPS : []), ...limits(o),
@@ -85,7 +88,7 @@ export function plan(name, o) {
     if (!o.withSecrets) for (const f of secretFiles(o.project)) args.push(...mount(o.blank, `/project/${f}`, true));
     if (o.copy) args.push("-e", `DECK_SKIP=${["./.git", ...(o.withModules ? [] : ["./node_modules", "./.venv"])].map((x) => `--exclude=${x}`).join(" ")}`);
   }
-  for (const e of o.env ?? []) { const i = e.indexOf("="), k = i < 0 ? e : e.slice(0, i); if (!/^[A-Za-z_]\w*$/.test(k)) throw new Trouble("--env NAME=value, or --env NAME for one that is set here", "", 2); if (i >= 0) env[k] = e.slice(i + 1); args.push("-e", k); }
+  for (const e of o.env ?? []) { const i = e.indexOf("="), k = i < 0 ? e : e.slice(0, i); if (!/^[A-Za-z_]\w*$/.test(k)) throw new Trouble("--env NAME=value, or --env NAME for one that is set here", "", 2); if (i >= 0 && CLIENT.test(k)) { args.push("-e", e); continue; } if (i >= 0) env[k] = e.slice(i + 1); args.push("-e", k); }
   if (o.direct) args.push(o.image, ...o.command);
   else args.push("--entrypoint", "sh", o.image, "-c", KEEPER, "mnm-lab", String(o.seconds), o.project && o.copy ? "copy" : o.keep ? "keep" : "plain", ...o.command);
   return { args, env };
@@ -137,7 +140,7 @@ async function prepareImage(o, name, place) {
   await docker(["rm", "-f", "-v", step]);
   return made.ok && !late ? { image, code: 0 } : { code: late ? 124 : r.code || 125, late, oom: false, ms: Date.now() - t0, stdout: r.out, stderr: made === r ? r.err : made.err, started: true };
 }
-/** Copies plain files out of a results folder: no links, not too much, and nothing that is there already unless told. */
+/** Copies plain files out of a results folder: no links, nothing for a .git folder (a hook in there would run on this computer), not too much, and nothing that is there already unless told. */
 export function takeOut(from, to, { force = false, maxFiles = 2000, maxBytes = 200e6 } = {}) {
   const done = { files: 0, bytes: 0, skipped: [] }, target = path.resolve(to);
   const walk = (dir, rel) => {
@@ -145,7 +148,7 @@ export function takeOut(from, to, { force = false, maxFiles = 2000, maxBytes = 2
       if (!rel && k.startsWith(".mnm-la")) continue;
       const src = path.join(dir, k), name = path.join(rel, k), dst = path.join(target, name), st = fs.lstatSync(src);
       if (st.isDirectory()) { walk(src, name); continue; }
-      const no = !st.isFile() ? "not a plain file" : !path.resolve(dst).startsWith(target + path.sep) ? "leads out of the folder" : done.files >= maxFiles ? "too many files" : done.bytes + st.size > maxBytes ? "too big" : fs.existsSync(dst) && !force ? "is there already" : null;
+      const no = !st.isFile() ? "not a plain file" : /(^|[\\/])\.git[. ]*([\\/]|$)/i.test(name) ? "git runs programs from there" : !path.resolve(dst).startsWith(target + path.sep) ? "leads out of the folder" : done.files >= maxFiles ? "too many files" : done.bytes + st.size > maxBytes ? "too big" : fs.existsSync(dst) && !force ? "is there already" : null;
       if (no) { if (done.skipped.length < 20) done.skipped.push(`${line(name, 80)}: ${no}`); continue; }
       try {
         // A link in the target folder must not carry the file elsewhere.

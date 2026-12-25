@@ -27,6 +27,7 @@ const HELP = `Proof maps: a claim split into lemmas that say honestly what they 
 
   lab.mjs lean proof.lean --theorem Name --claim "in words" [--folder <Lake project>]     compiles, refuses sorry and odd axioms
   lab.mjs verify <evidence id or file>          does the work again and says whether it still stands
+                                                --trust: also run a program that came with the project
   lab.mjs export <map> --evidence <project>     the map and its evidence into <project>/mnm-evidence/math-lab/, every proof run again. Before you hand in work
   lab.mjs reject <evidence id> --evidence <project> --why "..."     a claim that failed and was given up
   lab.mjs check <project>                       what the team's check would say
@@ -34,7 +35,7 @@ const HELP = `Proof maps: a claim split into lemmas that say honestly what they 
 
 options: --json   --by <your name>. Exit codes: 0 fine, 1 it doesn't stand or was refused by Lean, 2 not settled, 3 bad input.`;
 
-const opts = { needs: { type: "string" }, under: { type: "string" }, evidence: { type: "string" }, why: { type: "string" }, "why-file": { type: "string" }, match: { type: "string" }, by: { type: "string", default: "" }, json: { type: "boolean" }, yes: { type: "boolean" }, theorem: { type: "string" }, claim: { type: "string" }, folder: { type: "string" }, seconds: { type: "string", default: "300" }, remove: { type: "boolean" }, "no-record": { type: "boolean" }, help: { type: "boolean", short: "h" } };
+const opts = { needs: { type: "string" }, under: { type: "string" }, evidence: { type: "string" }, why: { type: "string" }, "why-file": { type: "string" }, match: { type: "string" }, by: { type: "string", default: "" }, json: { type: "boolean" }, yes: { type: "boolean" }, theorem: { type: "string" }, claim: { type: "string" }, folder: { type: "string" }, seconds: { type: "string", default: "300" }, remove: { type: "boolean" }, trust: { type: "boolean" }, "no-record": { type: "boolean" }, help: { type: "boolean", short: "h" } };
 const list = (t) => (t ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const say = (l) => console.log(l);
 
@@ -111,7 +112,9 @@ function runLean([file], v) {
 function verify([id], v) {
   const ev = findEvidence(id, v.evidence ?? process.cwd());
   if (!ev) throw new Problem(`there is no evidence ${id}`);
-  const wrong = audit.flaw(ev, v.evidence ?? process.cwd()), r = wrong ? { same: false, why: wrong } : audit.again(ev, { recheck, lean: leanAgain });
+  const wrong = audit.flaw(ev, v.evidence ?? process.cwd()), odd = !wrong && !v.trust && audit.stranger(ev);
+  if (odd) throw new Problem(odd);
+  const r = wrong ? { same: false, why: wrong } : audit.again(ev, { recheck, lean: leanAgain });
   if (v.json) say(JSON.stringify({ id: ev.id, stands: r.same, why: r.why ?? "" }));
   else say(r.same ? `${{ pass: "It stands", fail: "It stands that this is wrong or failed" }[ev.verdict] ?? "It stands as not settled"}: ${ev.claim}\nThe work was done again, with the same outcome (${ev.verdict}, ${ev.strength}).` : `It does not stand: ${r.why}\nNext: run the tool again and settle the lemma with the new evidence.`);
   return r.same ? 0 : 1;
@@ -129,10 +132,10 @@ function exportMap([name], v) {
     if (!l.evidence) continue;
     const ev = findEvidence(l.evidence.id, v.evidence);
     if (!ev) { say(`  ${id}: its evidence ${l.evidence.id} is gone`); bad++; continue; }
-    const wrong = audit.flaw(ev, v.evidence), r = wrong ? { same: false, why: wrong } : l.state === "proved" || l.state === "broken" ? audit.again(ev, { recheck, lean: leanAgain }) : { same: true };
+    const redo = l.state === "proved" || l.state === "broken", wrong = audit.flaw(ev, v.evidence) || (redo && !v.trust && audit.stranger(ev)), r = wrong ? { same: false, why: wrong } : redo ? audit.again(ev, { recheck, lean: leanAgain }) : { same: true };
     l.again = { ok: r.same, why: r.why ?? "", at: now() };
     if (!r.same) bad++;
-    say(`  ${id}: ${l.state === "proved" || l.state === "broken" ? (r.same ? "done again, same outcome" : `DOES NOT STAND: ${r.why}`) : "evidence is unchanged"}`);
+    say(`  ${id}: ${redo ? (r.same ? "done again, same outcome" : `DOES NOT STAND: ${r.why}`) : "evidence is unchanged"}`);
     const { file: _f, ...clean } = ev;
     write(path.join(dir, `${ev.id}.json`), JSON.stringify(clean, null, 1));
   }

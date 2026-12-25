@@ -6,6 +6,7 @@
 import sys
 sys.dont_write_bytecode = True  # a mod's files have to stay as the user approved them
 import ast, multiprocessing as mp, random, time
+from fractions import Fraction
 import mlab, things
 from mlab import FAIL, OPEN, PASS, Problem, result
 from things import Domain, Skip
@@ -62,10 +63,35 @@ def load(req):
     return doms, fns, said, rounds(trees, doms)
 
 
+def numbers(d):
+    """What a domain gives: "exact" fractions, "whole" numbers (and all that isn't a number), "rounded" ones."""
+    if isinstance(d, things.rationals):
+        return {"exact"}
+    if isinstance(d, things.matrices):
+        return numbers(d.flat)
+    if isinstance(d, things.lists):
+        return numbers(d.of)
+    if isinstance(d, (things.tuples, things.choice, list, tuple)):
+        return set().union(*map(numbers, d.of if isinstance(d, things.choice) else d.doms if isinstance(d, things.tuples) else d))
+    return {"exact" if isinstance(d, Fraction) else "rounded" if isinstance(d, (float, complex)) else "whole"}
+
+
 def rounds(trees, doms):
     """Whether the claim calculates with rounded numbers. Then a hit, or a pass, can be a rounding error."""
     why = set()
-    whole = not any(isinstance(d, (things.rationals, things.choice, things.tuples, things.lists, things.matrices)) for d in doms.values())
+    kinds = {name: numbers(d) for name, d in doms.items()}
+    if any("rounded" in k for k in kinds.values()):
+        why.add("decimal numbers in choice")
+    fractions = all(k == {"exact"} for k in kinds.values())  # then a name made inside the claim is taken for one too
+
+    def exact(t):
+        """Whether a fraction takes part, which keeps / and negative powers exact."""
+        return any(isinstance(x, ast.Name) and (x.id == "Fraction" or (kinds[x.id] == {"exact"} if x.id in kinds else fractions)) for x in ast.walk(t))
+
+    def below(t):
+        """Whether an exponent can be negative, as far as its text shows."""
+        return any(isinstance(x, ast.USub) for x in ast.walk(t)) or isinstance(t, ast.Name) and isinstance(doms.get(t.id), things.ints) and (doms[t.id].lo is None or doms[t.id].lo < 0)
+
     for t in trees:
         for n in ast.walk(t):
             if isinstance(n, ast.Constant) and isinstance(n.value, float):
@@ -74,8 +100,10 @@ def rounds(trees, doms):
                 why.add(n.id)
             elif isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in ("math", "cmath") and n.attr in things.ROUNDED | {"cbrt", "asin", "acos", "sinh", "cosh", "tanh", "hypot", "gamma", "lgamma", "inf", "nan"}:
                 why.add(f"math.{n.attr}")
-            elif isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div) and whole and not any(isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == "Fraction" for x in ast.walk(n)):
+            elif isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div) and not exact(n):
                 why.add("/ between whole numbers (use Fraction, or multiply it out)")
+            elif isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow) and below(n.right) and not exact(n.left):
+                why.add("a negative power of a whole number (use Fraction)")
     return sorted(why)
 
 
@@ -372,7 +400,11 @@ def selftest(req):
         alarms += r["verdict"] == FAIL
         if r["verdict"] != want:
             bad.append(f"wrong about: {claim} -> {r['headline']}")
-    odd = [("sqrt(n)**2==n", ["n=ints(0)"], None, "Maybe broken"), ("n>5", ["n=ints(0)"], "n<0", "No case met"), ("1//n>=0", ["n=ints(0)"], None, "The claim itself failed")]
+    odd = [("sqrt(n)**2==n", ["n=ints(0)"], None, "Maybe broken"), ("n>5", ["n=ints(0)"], "n<0", "No case met"), ("1//n>=0", ["n=ints(0)"], None, "The claim itself failed"),
+           ("x[0]/x[1]*x[1]==x[0]", ["x=lists(ints(1,60),2,2)"], None, "Maybe broken"), ("n*n**-1==1", ["n=ints(1,60)"], None, "Maybe broken"), ("x*3==y", ["x=choice(0.1)", "y=choice(0.3)"], None, "Maybe broken"), ("a/b*b==a+0*x", ["a=ints(1,60)", "b=ints(1,60)", "x=rationals()"], None, "Maybe broken")]
+    for claim, var in (("x/y*y==x and x*x**-1==1", ["x=rationals(1)", "y=rationals(1)"]), ("sum(x)/3*3==sum(x)", ["x=tuples(rationals(),3)"]), ("n*(x/n)==x", ["x=rationals()", "n=ints(1)"]), ("2**n>n", ["n=ints(0)"])):
+        if why := load({**base, "claim": claim, "var": var})[3]:
+            bad.append(f"{claim}: called rounded because of {why}")
     for claim, var, given, start in odd:
         r = run({**base, "claim": claim, "var": var, "given": given, "seconds": 2})
         if not r["headline"].startswith(start):

@@ -62,3 +62,8 @@ test("on a real project, with the checker run again", { skip: spawnSync("uv", ["
     assert.match(run().text, /in\.json changed since/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+test("it only says checked again of what ran again, and a checker that can't read it isn't a pass", () => {
+  assert.equal(say({}, { again: { verdict: "error", problems: ["no items"] } }).level, "bad");
+  assert.equal(together([{ level: "ok", text: "a", again: true }]).text, "1 answer checked again: a");
+  assert.equal(together([{ level: "ok", text: "a", again: true }, { level: "ok", text: "b", again: false }]).text, "2 answers checked, 1 of them run again just now: a");
+});

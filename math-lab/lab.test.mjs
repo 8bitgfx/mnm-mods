@@ -13,6 +13,7 @@ const { evidence, read, seal } = await import("./skill/lib/store.mjs");
 const { solve } = await import("./skill/lib/sat.mjs");
 const { instance } = await import("./skill/lib/problems.mjs");
 const { bans, follow, formula, verify } = await import("./skill/lib/verify.mjs");
+const { stranger } = await import("./skill/lib/audit.mjs");
 const { push, board, recheck } = await import("./skill/extremal.mjs");
 
 const HERE = import.meta.dirname, LAB = path.join(HERE, "skill", "lab.mjs");
@@ -164,4 +165,20 @@ test("Lean itself: planted holes are refused, true proofs pass", (t) => {
   };
   for (const [what, text] of Object.entries(bad)) assert.equal(lean({ text, theorem: "t" }, tools).verdict, "fail", what);
   for (const text of ["theorem t (a b : Nat) : a + b = b + a := Nat.add_comm a b", "theorem t (p : Prop) (h : ¬¬p) : p := Classical.byContradiction h", 'def s := "sorry" -- sorry\ntheorem t : s = s := rfl']) assert.equal(lean({ text, theorem: "t" }, tools).verdict, "pass", text);
+});
+
+test("the example is removed alone: no setting makes it take somebody's folder", () => {
+  const place = fs.mkdtempSync(path.join(home, "p-")), mine = path.join(place, "demo", "app.js"), run = (env) => spawnSync(process.execPath, [LAB, "demo", "--remove"], { cwd: place, encoding: "utf8", env: { ...process.env, ...env } });
+  fs.mkdirSync(path.dirname(mine)); fs.writeFileSync(mine, "x");
+  assert.equal(run({ MNM_MOD_DATA: "", MNM_HOME: path.join(place, "mnm") }).status, 0); assert.ok(fs.existsSync(mine));
+  assert.equal(run({ MNM_MOD_DATA: place }).status, 3); assert.ok(fs.existsSync(mine));
+});
+
+test("a program that came with a project isn't run unless it is trusted", () => {
+  const place = fs.mkdtempSync(path.join(home, "p-")), mark = path.join(place, "ran"), text = `open(${JSON.stringify(mark)}, "w").close()\nVARS = {"n": ints(0, 3)}\ndef claim(n): return True\n`;
+  const ev = evidence("hunt.py", { request: { cmd: "file", path: { file: "c.py", text }, seconds: 3, seed: 1 }, claim: "c", verdict: "pass", strength: "proof", headline: "", key: [] }, { project: place, record: false });
+  const r = lab("verify", ev.id, "--evidence", place);
+  assert.equal(r.code, 3); assert.match(r.err, /--trust/); assert.ok(!fs.existsSync(mark));
+  const own = evidence("hunt.py", { request: {}, claim: "c", verdict: "pass", strength: "proof", key: [] });
+  assert.equal(stranger(own), ""); assert.notEqual(stranger({ ...own, seal: "other" }), "");
 });

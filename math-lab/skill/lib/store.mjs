@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 
 export const VERSION = "1.0.0", MOD = "math-lab";
-export const root = () => process.env.MNM_MOD_DATA ?? path.join(process.env.MNM_HOME ?? path.join(os.homedir(), ".mnm"), "mods-data", MOD);
+// An empty setting counts as none: as a path it would mean the folder somebody happens to work in.
+export const root = () => process.env.MNM_MOD_DATA || path.join(process.env.MNM_HOME || path.join(os.homedir(), ".mnm"), "mods-data", MOD);
 export const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
 export class Problem extends Error {}
 

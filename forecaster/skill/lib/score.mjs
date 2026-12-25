@@ -121,16 +121,22 @@ export function fit(pairs, pull = 0.5) {
   }
   return { a, b };
 }
+/** How much each question counts: those of one group share one vote, or ten bets on one event look like ten proofs. */
+function votes(items) {
+  const size = new Map(), key = (x) => x.group ?? x;
+  for (const x of items) size.set(key(x), (size.get(key(x)) ?? 0) + 1);
+  return { n: size.size, of: (x) => 1 / size.get(key(x)) };
+}
 /** Do the percentages mean what they say? Curve, and a likelihood ratio test of a = 0 and b = 1 (two degrees of freedom). */
 export function calibration(items, key = "p") {
-  const yn = items.filter((x) => x.pairs), pairs = yn.flatMap((x) => x.pairs.map((r) => ({ ...r, p: r[key] })));
-  const n = yn.length, yes = yn.filter((x) => x.pairs[0].o).length, bins = [];
+  const yn = items.filter((x) => x.pairs), vote = votes(yn), pairs = yn.flatMap((x) => x.pairs.map((r) => ({ ...r, p: r[key], w: r.w * vote.of(x) })));
+  const n = vote.n, yes = sum(yn.filter((x) => x.pairs[0].o).map(vote.of)), bins = [];
   for (let i = 0; i < 10; i++) {
     const rows = pairs.filter((r) => Math.min(9, Math.floor(r.p * 10 + 1e-9)) === i), w = sum(rows.map((r) => r.w));
     if (w > 0) { const k = sum(rows.map((r) => r.w * r.o)); bins.push({ from: i / 10, said: sum(rows.map((r) => r.w * r.p)) / w, came: k / w, n: w, range: rateInterval(k, w) }); }
   }
   const out = { n, yes, bins, verdict: "too few", a: null, b: null, pValue: null, sharpness: n ? sum(pairs.map((r) => r.w * Math.abs(r.p - 0.5))) / n : null };
-  if (n < MIN_CALIBRATION || Math.min(yes, n - yes) < MIN_EACH) return { ...out, need: Math.max(MIN_CALIBRATION - n, MIN_EACH - Math.min(yes, n - yes)), why: `${n} yes/no questions resolved, ${yes} of them yes. At least ${MIN_CALIBRATION}, with ${MIN_EACH} of each answer, are needed to judge calibration` };
+  if (n < MIN_CALIBRATION || Math.min(yes, n - yes) < MIN_EACH) return { ...out, need: Math.ceil(Math.max(MIN_CALIBRATION - n, MIN_EACH - Math.min(yes, n - yes)) - 1e-9), why: `${n} independent yes/no questions resolved, ${Math.round(yes)} of them yes. At least ${MIN_CALIBRATION}, with ${MIN_EACH} of each answer, are needed to judge calibration` };
   const { a, b } = fit(pairs, 3), like = (a, b) => sum(pairs.map(({ p, o, w }) => { const e = a + b * logit(p); return -w * (o ? Math.log1p(Math.exp(-e)) : Math.log1p(Math.exp(e))); }));
   const pValue = Math.min(1, Math.exp(-(like(a, b) - like(0, 1)))), said = sum(pairs.map((r) => r.w * r.p)) / n, came = yes / n;
   Object.assign(out, { a, b, pValue, said, came });
@@ -141,9 +147,9 @@ export function calibration(items, key = "p") {
 }
 /** How often the answer fell in the 10 to 90% range. It should be 80%. */
 export function coverage(items) {
-  const rows = items.filter((x) => x.covered !== undefined), n = rows.length;
+  const rows = items.filter((x) => x.covered !== undefined), vote = votes(rows), n = vote.n;
   if (!n) return null;
-  const k = sum(rows.map((x) => x.covered)), [low, high] = rateInterval(k, n, 0.95), few = n < 15;
+  const k = sum(rows.map((x) => x.covered * vote.of(x))), [low, high] = rateInterval(k, n, 0.95), few = n < 15;
   return { n, share: k / n, low, high, verdict: few ? "too few" : low > 0.8 ? "ranges too wide" : high < 0.8 ? "ranges too narrow" : "fits", why: few ? `${n} ranges resolved, at least 15 needed` : `${Math.round((k / n) * 100)}% of the answers fell in the 80% range` };
 }
 

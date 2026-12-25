@@ -6,6 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { isCompose, isDockerfile, readCompose } from "../skill/lib/composetext.mjs";
 import { parse, secretsIn } from "../skill/lib/dockerfile.mjs";
+import { onPath } from "../skill/lib/docker.mjs";
+import { quiet } from "../skill/lib/safegit.mjs";
 import { hashFile, readEvidence } from "../skill/lib/evidence.mjs";
 import { line } from "../skill/lib/mask.mjs";
 
@@ -16,7 +18,7 @@ export function find(root, max = 200) {
   walk(root, 0);
   return list;
 }
-const git = (root, ...args) => { try { return execFileSync("git", ["-C", root, "-c", "core.fsmonitor=false", "--no-optional-locks", ...args], { encoding: "utf8", timeout: 15000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 2e7 }); } catch { return null; } };
+const git = (root, ...args) => { try { return execFileSync(onPath("git") ?? "git", ["-C", root, ...args], { env: quiet(root), encoding: "utf8", timeout: 15000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 2e7 }); } catch { return null; } };
 /** Files changed against the main branch, committed or not. null: no git, so nobody can tell. */
 export function changed(root) {
   const now = git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--", ".");

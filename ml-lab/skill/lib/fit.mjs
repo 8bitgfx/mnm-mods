@@ -6,7 +6,7 @@ import { stop } from "./store.mjs";
 
 const GB = 1024 ** 3;
 export const BYTES = { fp32: 4, fp16: 2, bf16: 2, int8: 1, q8: 1.06, q6: 0.82, q5: 0.71, q4: 0.61, nf4: 0.55 }; // q*: the usual GGUF K_M files with their scales; nf4: bitsandbytes with double quantization, embeddings apart
-const STATES = { adamw: 8, adam: 8, adamw8bit: 2, sgd: 0, momentum: 4, adafactor: 0.1, lion: 4 }; // bytes for each trained number in fp32 states
+const STATES = { adamw: 8, adam: 8, adamw8bit: 2, sgd: 0, momentum: 4, adafactor: 0.1, lion: 4 }; // bytes for each trained number in fp32 states; adamw8bit holds its two bytes whatever the weights are
 const CONTEXT = 0.45; // GB that CUDA itself takes for one process, which torch doesn't count
 
 /** The shape from a Hugging Face config.json, or guessed from the number of parameters as a Llama-like model. */
@@ -45,7 +45,7 @@ export function estimate({ mode = "infer", shape: s, dtype = "bf16", amp = false
     const trained = mode === "lora" ? 2 * rank * s.hidden * targets * s.layers : s.params, wide = mode === "lora" ? 4 : held;
     const keeps = computed * tokens * s.hidden * (19 + (3 * s.ffn) / s.hidden), activations = checkpointing ? 2 * tokens * s.hidden * s.layers * computed + keeps * 1.1 : keeps * s.layers;
     const logits = tokens * s.vocab * (computed + 9); // the output, its fp32 copies for the loss, and the gradient
-    const states = (trained * STATES[optimizer] * wide) / 4, grads = trained * wide;
+    const states = (trained * STATES[optimizer] * (optimizer === "adamw8bit" ? 4 : wide)) / 4, grads = trained * wide;
     if (mode === "lora") parts.adapters = (trained * wide) / GB;
     parts["optimizer states"] = states / GB;
     // The two peaks aren't at the same time: activations are gone when the last gradients are there. The optimizer then takes about one more copy.

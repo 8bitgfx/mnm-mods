@@ -38,13 +38,15 @@ export function judge({ file, text, hashes, again = null }) {
   if (typeof e.bound === "number" && (e.up ? e.value > e.bound : e.value < e.bound) && !near(e.value, e.bound)) return bad("its value is better than its own proven limit, so one of them is wrong. Solve again.");
   if (!c.independent || c.verdict !== "pass") return bad("only the arithmetic was checked, not whether the model is right. Write a checker and give it with --checker.");
   if (again?.verdict === "fail") return bad(`the independent check fails now: ${plain(again.problems?.[0], 110)}. Fix the model or the plan.`);
+  if (again && again.verdict !== "pass") return bad(`the independent check can't read it now: ${plain(again.problems?.[0], 110)}. Solve again with --evidence.`);
   const state = e.claim === "optimal" ? "proven best" : typeof e.gap === "number" ? `at most ${(100 * e.gap).toPrecision(2)}% better is possible` : "no proven limit";
   const doubts = [!c.tiny?.cases && "never tried on a tiny case", (e.inputs ?? []).some((f) => f.outside) && "its input is outside the project, so nobody can see whether it changed", e.claim !== "optimal" && typeof e.bound !== "number" && "don't call it optimal"].filter(Boolean);
   return doubts.length ? { level: "warn", text: `${name}: ${state}; ${doubts.join("; ")}` } : { level: "ok", text: `${name}: ${state}` };
 }
 
+/** `again` on an answer: whether the independent checker ran just now. It can't without uv or for a model of one's own, and then nobody should read that it did. */
 export function together(all, uses) {
   if (!all.length) return uses ? { level: "warn", text: `${plain(uses, 60)} uses a solver, and there is no evidence of what it found. Use solve --evidence <project>.` } : { level: "ok", text: "Nothing to optimize in here." };
-  const bad = all.filter((a) => a.level === "bad"), warn = all.filter((a) => a.level === "warn"), first = bad[0] ?? warn[0];
-  return { level: first?.level ?? "ok", text: plain(first ? `${first.text}${(bad.length || warn.length) > 1 ? ` And ${(bad.length || warn.length) - 1} more.` : ""}` : `${all.length} ${all.length === 1 ? "answer" : "answers"} checked again: ${all[0].text}`, 200), data: { answers: all.slice(0, 40) } };
+  const bad = all.filter((a) => a.level === "bad"), warn = all.filter((a) => a.level === "warn"), first = bad[0] ?? warn[0], redone = all.filter((a) => a.again).length;
+  return { level: first?.level ?? "ok", text: plain(first ? `${first.text}${(bad.length || warn.length) > 1 ? ` And ${(bad.length || warn.length) - 1} more.` : ""}` : `${all.length} ${all.length === 1 ? "answer" : "answers"} checked${redone === all.length ? " again" : `, ${redone} of them run again just now`}: ${all[0].text}`, 200), data: { answers: all.slice(0, 40) } };
 }

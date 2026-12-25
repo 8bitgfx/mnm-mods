@@ -11,7 +11,7 @@ import { check, order } from "../skill/lib/compose.mjs";
 import { isCompose, isDockerfile, readCompose } from "../skill/lib/composetext.mjs";
 import { demoLook } from "../skill/lib/demo.mjs";
 import { diagnose } from "../skill/lib/diagnose.mjs";
-import { bytes, size } from "../skill/lib/docker.mjs";
+import { bytes, pull, size } from "../skill/lib/docker.mjs";
 import { lint, parse, secretsIn } from "../skill/lib/dockerfile.mjs";
 import { readEvidence, writeEvidence } from "../skill/lib/evidence.mjs";
 import { clock, LOCKED, plan, projectFolder, secretFiles, takeOut } from "../skill/lib/lab.mjs";
@@ -86,12 +86,27 @@ test("a sandbox is always sealed", () => {
   assert.ok(!text.includes("hunter22")); assert.equal(env.TOKEN, "hunter22");
   assert.deepEqual(secretFiles(project).sort(), [".env", "sub/id_rsa"]); assert.ok(text.includes("target=/project/.env,readonly"));
   assert.throws(() => projectFolder(os.homedir())); assert.throws(() => projectFolder(path.parse(tmp).root)); assert.throws(() => plan("x", { ...o, memory: "1g --privileged" })); assert.throws(() => plan("x", { ...o, pids: 1e6 }));
+  // What would change Docker's own program stays out of its environment
+  for (const e of ["PATH=/x", "DOCKER_HOST=tcp://evil:1", "home=/x", "HTTPS_PROXY=http://x", "LD_PRELOAD=/x.so"]) { const p = plan("x", { ...o, env: [e] }); assert.deepEqual(p.env, {}); assert.equal(p.args[p.args.indexOf(e) - 1], "-e"); }
+  if (process.platform !== "win32") assert.throws(() => projectFolder("/proc"));
   assert.equal(clock("10m"), 600); assert.throws(() => clock("forever")); assert.throws(() => clock("99h"));
 });
 test("results: only plain files, nothing overwritten, not too much", () => {
   const from = dir("out", { "r.txt": "new", "deep/x": "1", "big": "x".repeat(50), ".mnm-lab": "0" }), to = dir("to", { "r.txt": "old" }), r = takeOut(from, to, { maxBytes: 20 });
   assert.equal(fs.readFileSync(path.join(to, "r.txt"), "utf8"), "old"); assert.ok(fs.existsSync(path.join(to, "deep/x")) && !fs.existsSync(path.join(to, "big")) && !fs.existsSync(path.join(to, ".mnm-lab"))); assert.equal(r.skipped.length, 2);
+  for (const f of [".git/hooks/post-checkout", "sub/.GIT/config"]) takeOut(dir("hooks", { [f]: "evil", "ok/.gitignore": "x" }), to, { force: true });
+  assert.ok(!fs.existsSync(path.join(to, ".git")) && !fs.existsSync(path.join(to, "sub")) && fs.existsSync(path.join(to, "ok/.gitignore")), "a hook would run on this computer");
   takeOut(from, to, { force: true }); assert.equal(fs.readFileSync(path.join(to, "r.txt"), "utf8"), "new");
+});
+test("a project's own git settings and programs never run, and an image is no option", async () => {
+  const evil = dir("evil", { Dockerfile: "FROM scratch\n" }), hit = path.join(evil, "HIT").replaceAll("\\", "/"), git = (...a) => execFileSync("git", ["-C", evil, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { stdio: "ignore" }), own = `sh -c 'echo x >> "${hit}"; cat'`;
+  fs.writeFileSync(path.join(evil, "a.md"), "one\n"); fs.writeFileSync(path.join(evil, ".gitattributes"), "*.md filter=y diff=y\n");
+  git("init", "-q"); git("add", "."); git("commit", "-qm", "x");
+  for (const [k, v] of [["core.fsmonitor", `sh -c 'echo x >> "${hit}"'`], ["filter.y.clean", own], ["filter.y.required", "true"], ["diff.y.textconv", own]]) git("config", k, v);
+  fs.writeFileSync(path.join(evil, "a.md"), "two\n"); fs.rmSync(hit, { force: true });
+  assert.equal(verdict(evil).level, "ok"); assert.ok(!fs.existsSync(hit), "something of the project ran");
+  await assert.rejects(pull("--help"), /is no image/);
+  if (process.platform === "win32") { const at = path.join(tmp, "cwd"); fs.mkdirSync(at); fs.copyFileSync(path.join(process.env.SystemRoot, "System32/hostname.exe"), path.join(at, "podman.exe")); const { NoDefaultCurrentDirectoryInExePath: _, ...env } = process.env; const url = new URL("../skill/lib/docker.mjs", import.meta.url).href; assert.equal(execFileSync(process.execPath, ["--input-type=module", "-e", `const d = await import(${JSON.stringify(url)}); console.log((await d.docker(["x"])).missing)`], { cwd: at, env: { ...env, PATH: "", MNM_DECK_DOCKER: "podman" }, encoding: "utf8" }).trim(), "true"); }
 });
 test("versions, ownership, room", () => {
   assert.deepEqual(versions("python", "3.9-3.11"), ["python:3.9-slim", "python:3.10-slim", "python:3.11-slim"]); assert.deepEqual(versions("node", "20-26", "alpine").length, 4); assert.deepEqual(versions("ruby", "3.3,4.0", "full"), ["ruby:3.3", "ruby:4.0"]); assert.throws(() => versions("x", "1;rm"));
