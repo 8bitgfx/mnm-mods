@@ -2,7 +2,7 @@
   "id": "quant-desk",
   "name": "Quant Desk",
   "about": "Honest backtests that can't see the future, a judge that tells a real edge from luck, options, arbitrage, sizing, risk and a paper book. Research and paper only: it can't place a real order.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "app": true,
   "icon": "icon.svg",
   "watch": { "run": "node watch.mjs", "every": 300 },

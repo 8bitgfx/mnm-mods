@@ -2,7 +2,7 @@
   "id": "data-detective",
   "name": "Data Detective",
   "about": "Finds what is wrong in messy data, tests ideas honestly, tells cause from coincidence, and keeps each number with its proof. Shows what holds up, what fell apart, and an x-ray of each file.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "watch": { "run": "node watch.mjs", "every": 300 },
   "panel": "panel.html",
   "app": true,

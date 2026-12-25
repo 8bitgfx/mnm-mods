@@ -2,7 +2,8 @@
   "id": "disk-room",
   "name": "Disk room",
   "about": "Shows how much room your disks have left and what the caches of AI and coding tools take up. It deletes nothing itself: three buttons run npm's, uv's and pip's own clean-up.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "icon": "icon.svg",
   "watch": { "run": "node watch.mjs", "every": 600 },
   "panel": "panel.html",
   "actions": [

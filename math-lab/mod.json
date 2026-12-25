@@ -2,7 +2,7 @@
   "id": "math-lab",
   "name": "Math Lab",
   "about": "Proof maps, counterexample hunts, checked derivations, SAT/SMT, sequences, extremal bounds, certified numbers, Lean. Shows what is proved, what broke and what to attack next.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "watch": { "run": "node watch.mjs", "every": 60 },
   "panel": "panel.html",
   "app": true,

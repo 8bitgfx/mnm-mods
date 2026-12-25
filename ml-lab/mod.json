@@ -2,7 +2,7 @@
   "id": "ml-lab",
   "name": "ML Lab",
   "about": "Train models: watched jobs, GPU leases, experiment ledger, honest seed comparisons, training doctor, leak checks, sweeps, cloud costs. It stops nothing by itself.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "watch": { "run": "node watch.mjs", "every": 60 },
   "panel": "panel.html",
   "app": true,

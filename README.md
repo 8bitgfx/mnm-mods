@@ -45,9 +45,11 @@ A mod is code that runs on your computer with your rights. Approved means that s
 
 1. `mnm swarm mods new <folder>` writes a starter, `mnm swarm mods check <folder>` tries it. One folder for each mod, with a `mod.json` and a test.
 2. It needs a key, a command or an MCP server? Say so under `needs` in `mod.json`: MnM checks it, asks the user for the key and gives it to the mod's commands. `mnm swarm mods help` explains it.
-3. A pack with tabs? Take MnM's own look, parts (`title`, `group`, `row`, `chart`) and engine in `kit/`, and bring only your layout, no theme: `node kit/build.mjs <folder>` puts it in your `panel.html`, and `node kit/look.mjs <panel.html> <status.json> --steady` fails when something jumps.
+3. A pack with tabs? Take MnM's own look, parts (`title`, `group`, `row`, `chart`) and engine in `kit/`, and bring only your layout, no theme: `node kit/build.mjs <folder>` puts it in your `panel.html`, and `node kit/look.mjs <panel.html> <status.json> --steady` fails when something jumps. An icon is one white symbol everybody knows on a tile of one colour that no other mod has.
 4. Open a pull request. No keys, no personal data, and no code fetched from the internet, with one exception: Python packages through `uv`, with exact versions and a committed lock file with their hashes, and `uv` named under `needs`.
 
 For whoever merges: what is on `main` can be installed by an agent without asking the user. Read every command and every line first.
 
 [MIT licence](LICENSE)
+
+The symbols in the icons are from [Phosphor](https://phosphoricons.com), [Tabler](https://tabler.io/icons) and [Pictogrammers](https://pictogrammers.com).
