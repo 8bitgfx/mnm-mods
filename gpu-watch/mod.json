@@ -2,7 +2,7 @@
   "id": "gpu-watch",
   "name": "This computer's GPU",
   "about": "Shows how full, busy and hot your NVIDIA card is, and warns when it is nearly full, too hot or holds memory for nothing. It only looks.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "watch": { "run": "node watch.mjs", "every": 60 },
   "panel": "panel.html",
   "skill": "skill"

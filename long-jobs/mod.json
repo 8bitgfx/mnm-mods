@@ -2,7 +2,7 @@
   "id": "long-jobs",
   "name": "Long jobs",
   "about": "Reads the end of the logs of long jobs your agents add, shows how far they are, and warns when one is stuck, dead or failing. It never touches a job.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "watch": { "run": "node watch.mjs", "every": 60 },
   "panel": "panel.html",
   "skill": "skill"

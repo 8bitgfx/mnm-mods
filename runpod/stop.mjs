@@ -1,9 +1,8 @@
 // Stops every pod that is on, and looks again to see which really are off. It never terminates or deletes one.
-import { fileURLToPath } from "node:url";
 import * as api from "./api.mjs";
 import { isOn, nameOf, stopped } from "./judge.mjs";
 
-await api.main(fileURLToPath(import.meta.url), 90000, async (signal) => {
+await api.main(90000, async (signal) => {
   const tried = await Promise.all((await api.pods(signal)).filter(isOn).map(async (p) => {
     const t = { id: p.id, name: nameOf(p), why: null };
     // Neither can be stopped this way: `cluster` and `locked` in https://api.runpod.io/v2/openapi.json

@@ -85,7 +85,7 @@ after(() => { server.close(); fs.rmSync(tmp, { recursive: true, force: true }); 
 /** Runs a script as MnM does. Its key may never show in anything it prints or keeps. */
 async function run(script, env = {}, dir = here) {
   asked = [];
-  const { RUNPOD_API_KEY, MNM_RUNPOD_AGAIN, ...clean } = process.env;
+  const { RUNPOD_API_KEY, ...clean } = process.env;
   const p = spawn(process.execPath, [script], { cwd: dir, env: { ...clean, MNM_MOD_DATA: tmp, MNM_RUNS: "[]", MNM_HOME: tmp, MNM_RUNPOD_API: `http://127.0.0.1:${server.address().port}/v2`, MNM_RUNPOD_PAUSE: "10", RUNPOD_API_KEY: KEY, ...env } });
   let all = "", out = "";
   p.stdout.on("data", (b) => { out += b; all += b; }); p.stderr.on("data", (b) => { all += b; });
@@ -124,21 +124,7 @@ test("the button stops what is on, never deletes, and says what it couldn't stop
   pods = [pod({ id: "hangs" })];
   assert.match((await run("stop.mjs")).text, /still on/);
 });
-test("without a key in the environment it asks MnM once, and never loops", async () => {
-  const none = { level: "warn", text: "Add your RunPod key: ⋯ > Keys, name it RUNPOD_API_KEY" }, mine = path.join(tmp, "app", "swarm"), cli = path.join(mine, "cli.mjs"), copy = path.join(tmp, "the mod");
-  assert.deepEqual(await run("watch.mjs", { RUNPOD_API_KEY: "" }), none, "no MnM");
-  fs.mkdirSync(mine, { recursive: true });
-  // Stands in for `keys run`: runs the command through a shell, with or without the key.
-  const fake = (key) => fs.writeFileSync(cli, `import fs from "node:fs"; import { spawnSync } from "node:child_process";
-fs.appendFileSync(${JSON.stringify(path.join(tmp, "calls"))}, process.argv.slice(2).join(" ") + "\\n");
-process.exitCode = spawnSync(process.argv.slice(6).join(" "), { shell: true, stdio: "inherit", env: { ...process.env, ...${JSON.stringify(key)} } }).status;`);
-  fs.cpSync(here, copy, { recursive: true });
-  pods = [];
-  fake({ RUNPOD_API_KEY: KEY });
-  assert.equal((await run("watch.mjs", { RUNPOD_API_KEY: "" }, copy)).text, "No pod is on. $42.18 left.");
-  fake({});
-  assert.deepEqual(await run("watch.mjs", { RUNPOD_API_KEY: "" }, copy), none);
-  assert.deepEqual(fs.readFileSync(path.join(tmp, "calls"), "utf8").trim().split("\n"), Array(2).fill("keys run RUNPOD_API_KEY -- node watch.mjs"));
-  fs.writeFileSync(cli, 'console.error("There is no key called RUNPOD_API_KEY."); process.exitCode = 1;');
-  assert.deepEqual(await run("stop.mjs", { RUNPOD_API_KEY: "" }), none);
+test("without a key it says so and asks nobody", async () => {
+  for (const script of ["watch.mjs", "stop.mjs"]) assert.deepEqual(await run(script, { RUNPOD_API_KEY: "" }), { level: "warn", text: "Add your RunPod key: ⋯ > Keys, name it RUNPOD_API_KEY" });
+  assert.deepEqual(asked, []);
 });

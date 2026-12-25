@@ -8,7 +8,7 @@ MnM keeps the key. Every command gets it this way, and you never see, print or s
 
 `node ~/.mnm/app/swarm/cli.mjs keys run RUNPOD_API_KEY -- <command>` (short: `KEYS <command>`)
 
-No key there? Tell the user: MnM panel, ⋯ > Keys, name it RUNPOD_API_KEY.
+No key there? `node ~/.mnm/app/swarm/cli.mjs keys ask RUNPOD_API_KEY --why "<what for>" --url https://console.runpod.io/user/credentials` asks the user in a small card. Never ask in the chat.
 
 **With runpodctl**, if it is installed (it reads the key from the environment):
 - `KEYS runpodctl user`: the balance and what is spent an hour
@@ -20,6 +20,8 @@ No key there? Tell the user: MnM panel, ⋯ > Keys, name it RUNPOD_API_KEY.
 - Same way: `/billing/balance`, `/catalog/gpus` (prices), `/pods/<id>` (`runtime` has uptime and GPU use)
 - Stop or start: add `--json '{"action":"stop"}'` and use `/pods/<id>/action`
 - All of it: https://api.runpod.io/v2/openapi.json. A pod's `env` can hold secrets: don't repeat it.
+
+**Hear when money burns**: in the background, `node ~/.mnm/app/swarm/cli.mjs mods wait runpod "level!=ok" --for 720` ends when a pod is on for nothing or the balance gets low. `"count=0"`: when all pods are off.
 
 Rules:
 - Look at what is on and at the balance before you start anything. Hours left = balance / the `cost` of all pods that are on.

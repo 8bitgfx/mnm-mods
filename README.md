@@ -22,6 +22,7 @@ A mod is code that runs on your computer with your rights. Approved means that s
 ## Add one
 
 1. `mnm swarm mods new <folder>` writes a starter, `mnm swarm mods check <folder>` tries it. One folder for each mod, with a `mod.json` and a test.
-2. Open a pull request. No keys, no personal data, nothing to install, and no code fetched from the internet.
+2. It needs a key, a command or an MCP server? Say so under `needs` in `mod.json`: MnM checks it, asks the user for the key and gives it to the mod's commands. `mnm swarm mods help` explains it.
+3. Open a pull request. No keys, no personal data, nothing to install, and no code fetched from the internet.
 
 For whoever merges: what is on `main` can be installed by an agent without asking the user. Read every command and every line first.

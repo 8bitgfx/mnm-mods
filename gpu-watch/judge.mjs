@@ -43,7 +43,7 @@ export function judge({ gpus, apps = "", memory = {}, now }) {
     const history = next[key].points.slice(-Math.floor(POINTS / found.length)).map(([at, ...both]) => [Math.round((now - at) / MINUTE), ...both]);
     return {
       name, level: !facts ? "bad" : notes ? "warn" : "ok", note: facts ? notes : "nvidia-smi gives no numbers for it", facts,
-      used: mem === null ? null : gb(used), total: mem === null ? null : Math.round(total / 1024), mem, load, temp, programs: top, history,
+      used: mem === null ? null : gb(used), free: mem === null ? null : Number(gb(total - used)), total: mem === null ? null : Math.round(total / 1024), mem, load, temp, programs: top, history,
     };
   });
   const rank = ["bad", "warn", "ok"], worst = [...list].sort((a, b) => rank.indexOf(a.level) - rank.indexOf(b.level));

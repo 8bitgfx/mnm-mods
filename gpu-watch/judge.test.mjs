@@ -10,6 +10,7 @@ const look = (gpus, over) => judge({ gpus, now: NOW, ...over });
 test("a GPU at work is fine", () => {
   const { status } = look(gpu(9318, 98, "61.71"));
   assert.deepEqual([status.level, status.text], ["ok", "RTX 5060 Ti: 9.1 of 16 GB used, 62 °C, 98% busy"]);
+  assert.equal(status.data.gpus[0].free, 6.8); // a number, so an agent can wait for "gpus[0].free>10"
 });
 test("warns when it is nearly full or hot, not just before", () => {
   assert.equal(look(gpu(950, 98, 84, { total: 1000 })).status.level, "ok");

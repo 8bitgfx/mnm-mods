@@ -1,11 +1,7 @@
-// Talks to RunPod's REST API v2, and gets the key for it from MnM. The key goes only into the Authorization header; no error text here repeats what a program or a server said.
+// Talks to RunPod's REST API v2, with the key that MnM puts in the environment (`needs` in mod.json). The key goes only into the Authorization header; no error text here repeats what a program or a server said.
 // v1 (rest.runpod.io) is gone: https://docs.runpod.io/api-reference-v2/migrate-from-v1.md. All fields: https://api.runpod.io/v2/openapi.json
-import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 
-const NAME = "RUNPOD_API_KEY", AGAIN = "MNM_RUNPOD_AGAIN";
+const NAME = "RUNPOD_API_KEY";
 const said = (message) => Object.assign(new Error(message), { plain: true });
 const NO_KEY = { level: "warn", text: `Add your RunPod key: ⋯ > Keys, name it ${NAME}` };
 
@@ -48,19 +44,10 @@ export const balance = (signal) => ask("/billing/balance", { signal }).catch((e)
 /** https://docs.runpod.io/api-reference-v2/pods/trigger-a-pod-state-transition.md */
 export const stop = (id, signal) => ask(`/pods/${encodeURIComponent(id)}/action`, { method: "POST", body: JSON.stringify({ action: "stop" }), signal });
 
-/** Starts this script once more through MnM, which puts the key in its environment. Words, not one line for a shell, so spaces in a path do no harm. */
-function throughMnm(script, limit) {
-  const cli = path.join(process.env.MNM_HOME || path.join(os.homedir(), ".mnm"), "app", "swarm", "cli.mjs");
-  if (process.env[AGAIN] || !fs.existsSync(cli)) return NO_KEY;
-  const r = spawnSync(process.execPath, [cli, "keys", "run", NAME, "--", "node", path.basename(script)], { cwd: path.dirname(script), env: { ...process.env, [AGAIN]: "1" }, encoding: "utf8", timeout: limit + 10000, windowsHide: true });
-  try { const s = JSON.parse(r.stdout.trim().split("\n").at(-1)); if (s.level && s.text) return s; } catch {}
-  return /There is no key called/.test(r.stderr) ? NO_KEY : { level: "bad", text: "MnM couldn't open your RunPod key. Save it again under ⋯ > Keys" };
-}
-
 /** Runs `work` with a key, for at most `limit` ms, and prints the one line MnM reads. */
-export async function main(script, limit, work) {
+export async function main(limit, work) {
   let status;
-  try { status = process.env[NAME]?.trim() ? await work(AbortSignal.timeout(limit)) : throughMnm(script, limit); }
+  try { status = process.env[NAME]?.trim() ? await work(AbortSignal.timeout(limit)) : NO_KEY; }
   catch (e) { status = { level: "bad", text: e.plain ? e.message : "This mod ran into a problem of its own" }; }
   console.log(JSON.stringify(status));
 }

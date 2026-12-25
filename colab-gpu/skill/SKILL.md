@@ -13,4 +13,5 @@ Look first. Both commands only read:
 
 - Hours left = balance / usage rate. Tell the user before you start something that needs more than that.
 - A machine burns units while it is on, also when nothing runs on it. When your job is done, say so and offer to stop it.
+- Hear when units burn for nothing: in the background, `node ~/.mnm/app/swarm/cli.mjs mods wait colab-gpu "level!=ok" --for 720`.
 - Only start or stop a session when the user asked for it. One that is on may be somebody else's work.
