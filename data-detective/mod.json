@@ -1,0 +1,25 @@
+{
+  "id": "data-detective",
+  "name": "Data Detective",
+  "about": "Finds what is wrong in messy data, tests ideas honestly, tells cause from coincidence, and keeps each number with its proof. Shows data health, findings, breaches and tests that held up.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 300 },
+  "panel": "panel.html",
+  "skill": "skill",
+  "actions": [
+    { "id": "rederive", "label": "Work every number out again", "run": "node actions.mjs rederive" },
+    { "id": "demo", "label": "Load the demo", "run": "node actions.mjs demo" },
+    { "id": "undemo", "label": "Remove the demo", "run": "node actions.mjs undemo" }
+  ],
+  "needs": [{ "cli": "uv", "why": "Runs the tools with their exact versions of DuckDB, NumPy and SciPy", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "winget install astral-sh.uv" }],
+  "team": {
+    "signs": ["a/b test", "ab test", "split test", "causal effect", "causal inference", "correlation or causation", "confounder", "confounding", "simpson's paradox", "statistical significance", "statistically significant", "p-value", "effect size", "difference in differences", "data quality", "data cleaning", "messy data", "dirty data", "data drift", "schema drift", "data contract", "data leakage", "target leakage", "train test split", "dataset", "csv file", "parquet", "exploratory data analysis", "hypothesis test"],
+    "experts": [
+      { "field": "statistics", "eyes": "How many things were tried before this one held, whether rows are independent, the size of the effect with its interval, what the smallest effect worth having is, and whether anyone stopped when it looked good." },
+      { "field": "causal inference", "eyes": "What moves both sides, drawn as a graph. Which columns must not be held fixed (results, colliders). Placebo and negative-control checks, and saying 'association only' when that is all there is." },
+      { "field": "data quality", "eyes": "Codes for unknown inside means, joins that multiply rows, filters that drop empty values, two units in one column, day and month mixed up, and who is missing from the data and why." }
+    ],
+    "rules": "team/rules.md",
+    "checks": [{ "id": "numbers-come-out-again", "why": "Every reported number has unchanged data behind it and can be worked out again", "run": "node team/check.mjs" }]
+  }
+}

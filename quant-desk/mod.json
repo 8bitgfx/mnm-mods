@@ -1,0 +1,28 @@
+{
+  "id": "quant-desk",
+  "name": "Quant Desk",
+  "about": "Honest backtests that can't see the future, a judge that tells a real edge from luck, options, arbitrage, sizing, risk and a paper book. Research and paper only: it can't place a real order.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 300 },
+  "panel": "panel.html",
+  "skill": "skill",
+  "actions": [
+    { "id": "mark", "label": "Update prices", "run": "node watch.mjs" },
+    { "id": "demo-load", "label": "Load the demo", "run": "node skill/demo.mjs load" },
+    { "id": "demo-remove", "label": "Remove the demo", "run": "node skill/demo.mjs remove" }
+  ],
+  "needs": [
+    { "cli": "uv", "why": "Runs the research tools, with their own Python packages", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "npm install -g uv" },
+    { "key": "FRED_API_KEY", "why": "Optional: economic data straight from FRED. Without it the public vintages are read", "url": "https://fred.stlouisfed.org/docs/api/api_key.html", "optional": true }
+  ],
+  "team": {
+    "signs": ["backtest", "backtesting", "sharpe ratio", "trading strategy", "trading strategies", "trading signal", "trading bot", "algorithmic trading", "algo trading", "quant trading", "quantitative trading", "alpha signal", "mean reversion", "pairs trading", "statistical arbitrage", "triangular arbitrage", "arbitrage", "momentum strategy", "trend following", "walk-forward", "paper trading", "option pricing", "implied volatility", "options strategy", "volatility surface", "black-scholes", "kelly criterion", "position sizing", "value at risk", "expected shortfall", "drawdown", "portfolio optimization", "risk parity", "market making", "order book", "funding rate", "hedge fund", "polymarket"],
+    "experts": [
+      { "field": "market risk", "eyes": "Hidden market beta, what the book loses in a crisis and when all correlations go to one, leverage and margin, short options in disguise, and the smallest move that breaks a limit." },
+      { "field": "execution", "eyes": "When the signal is really known, whether the fill was possible, spread, fees, impact and capacity against real volume, borrow and funding, and what one bar of delay does." },
+      { "field": "statistics of backtests", "eyes": "How many tries there were, also those nobody wrote down, look-ahead, survivors, restated data, overlapping samples, a peak instead of a plateau, and profit from a few days." }
+    ],
+    "rules": "team/rules.md",
+    "checks": [{ "id": "honest-backtest", "why": "Every strategy in the project has a fresh verdict from the judge, and none that failed is passed off as good", "run": "node team/check.mjs" }]
+  }
+}

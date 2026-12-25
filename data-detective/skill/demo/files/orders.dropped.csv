@@ -1,0 +1,19 @@
+step,why,_row,order_id,customer_id,order_date,shipped_date,price,qty,country,parcel_cm,wrapping,amount
+4,entered twice,1520,5010,340,2024-01-01,2024-01-05,12.18,1,Spain,154.6,,12.18
+4,entered twice,1521,5200,52,2024-01-15,2024-01-17,7.99,1,germany,180.4,gift,7.99
+4,entered twice,1522,5981,24,2024-03-13,2024-03-17,21.48,2,Germany,173.1,own,42.96
+5,shipped before it was ordered,25,5024,54,2024-01-03,2023-12-14,7.02,4,Italy,176.3,gift,28.08
+5,shipped before it was ordered,337,5336,203,2024-01-24,2024-01-04,18.68,2,Germany,161.9,gift,37.36
+5,shipped before it was ordered,347,5346,103,2024-01-25,2024-01-05,20.7,4,Italy,179.2,gift,82.80
+5,shipped before it was ordered,520,5519,147,2024-02-06,2024-01-17,5.38,2,France,166.6,own,10.76
+5,shipped before it was ordered,748,5747,92,2024-02-24,2024-02-04,11.21,5,Spain,164.3,,56.05
+5,shipped before it was ordered,770,5769,394,2024-02-26,2024-02-06,15.75,6,France,163.1,,94.50
+5,shipped before it was ordered,869,5949,23,2024-03-11,2024-02-20,12.49,2,Italy,180.7,own,24.98
+5,shipped before it was ordered,892,5972,35,2024-03-12,2024-02-21,32.89,1,Germany,169.0,gift,32.89
+5,shipped before it was ordered,935,6015,387,2024-03-16,2024-02-25,19.61,2,France,165.7,own,39.22
+5,shipped before it was ordered,960,6040,76,2024-03-17,2024-02-26,16.95,1,Germany,167.6,gift,16.95
+5,shipped before it was ordered,1079,6159,3,2024-03-26,2024-03-06,30.02,1,Spain,171.5,,30.02
+5,shipped before it was ordered,1163,6243,310,2024-04-02,2024-03-13,13.93,6,Spain,165.0,,$83.58
+5,shipped before it was ordered,1187,6267,193,2024-04-04,2024-03-15,22.7,1,Germany,164.5,gift,$22.70
+5,shipped before it was ordered,1433,6513,282,2024-04-22,2024-04-02,15.3,1,Spain,164.0,,15.30
+5,shipped before it was ordered,1471,6551,36,2024-04-26,2024-04-06,15.56,4,Germany,177.9,own,62.24

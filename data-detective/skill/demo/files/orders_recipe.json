@@ -1,0 +1,63 @@
+{
+ "source": "orders_raw.csv",
+ "output": "orders.csv",
+ "steps": [
+  {
+   "do": "missing",
+   "columns": [
+    "price"
+   ],
+   "values": [
+    -999
+   ],
+   "why": "-999 stands for unknown"
+  },
+  {
+   "do": "number",
+   "columns": [
+    "amount"
+   ],
+   "why": "some have a dollar sign"
+  },
+  {
+   "do": "map",
+   "column": "country",
+   "values": {
+    "germany": "Germany",
+    "FRANCE": "France"
+   },
+   "why": "one country, one name"
+  },
+  {
+   "do": "dedupe",
+   "by": [
+    "order_id"
+   ],
+   "keep": "first",
+   "why": "entered twice"
+  },
+  {
+   "do": "drop_rows",
+   "where": "shipped_date < order_date",
+   "why": "shipped before it was ordered"
+  },
+  {
+   "do": "derive",
+   "name": "parcel",
+   "sql": "CASE WHEN parcel_cm < 3 THEN parcel_cm * 100 ELSE parcel_cm END",
+   "why": "some were in metres"
+  },
+  {
+   "do": "drop_columns",
+   "columns": [
+    "parcel_cm"
+   ],
+   "why": "replaced by parcel"
+  },
+  {
+   "do": "rename",
+   "from": "parcel",
+   "to": "parcel_cm"
+  }
+ ]
+}

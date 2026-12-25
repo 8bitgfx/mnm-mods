@@ -1,0 +1,197 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --fill: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --a: #2f6fde; --b: #c2571a; --c: #7b4fc9; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --fill: rgb(255 255 255 / 0.06); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --a: #72a7ff; --b: #ff9f66; --c: #b99bff; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p, h2, h3 { margin: 0; overflow-wrap: anywhere; }
+  .top { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; }
+  .top i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--dim)); }
+  .note { margin-top: 4px; color: var(--tone, var(--dim)); }
+  .small { font-size: 13px; color: var(--dim); }
+  .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; padding: 8px 12px; border-radius: 9px; background: var(--fill); font-size: 13px; }
+  button { font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  button:hover { background: var(--fill); }
+  button:focus-visible, summary:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+  nav { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  nav button { flex: none; border: 0; border-radius: 7px 7px 0 0; padding: 7px 10px; font-size: 14px; color: var(--dim); }
+  nav button[aria-selected="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--ink); }
+  h2 { margin-top: 20px; font-size: 14px; font-weight: 600; }
+  .list > * { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .list > *:last-child { border-bottom: 0; }
+  .q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+  .big { text-align: right; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .big span { display: block; font-size: 13px; font-weight: 400; color: var(--dim); }
+  .wide { grid-column: 1 / -1; }
+  .tag { color: var(--tone, var(--dim)); font-weight: 600; }
+  .people { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .people i, .key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--c); }
+  .key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 13px; color: var(--dim); }
+  details { font-size: 13px; color: var(--dim); }
+  summary { cursor: pointer; width: fit-content; }
+  svg { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+  svg text { font: 11px -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; fill: var(--dim); font-variant-numeric: tabular-nums; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px 28px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .pick button[aria-pressed="true"] { background: var(--fill); font-weight: 600; border-color: var(--dim); }
+  .board > div { display: grid; grid-template-columns: minmax(80px, 1.1fr) minmax(90px, 1.7fr) auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .board svg { margin: 0; }
+  .board .small { grid-column: 1 / -1; }
+  .bars { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bars .small { text-align: right; }
+  .bars + .small, .note b { color: var(--ink); }
+  .bars + .small { margin-top: 8px; }
+  .empty { padding: 14px 0; color: var(--dim); }
+  footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+  @media (max-width: 480px) { nav button { padding: 7px; font-size: 13px; } .board > div { grid-template-columns: minmax(0, 1fr) auto; } .board svg { grid-column: 1 / -1; grid-row: 2; max-width: 280px; } }
+</style>
+<main><p class="top"><i></i><span>Looking</span></p></main>
+<script>
+  const say = (message) => parent.postMessage(message, "*");
+  const main = document.querySelector("main"), DAY = 86400000, COLORS = ["var(--a)", "var(--b)", "var(--c)"];
+  const el = (tag, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+  const box = (tag, className, ...kids) => { const e = el(tag, "", className); e.append(...kids.flat().filter(Boolean)); return e; };
+  const svg = (tag, set, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; return e; };
+  const tone = (e, name) => { e.style.setProperty("--tone", `var(--${name})`); return e; };
+  const pct = (p) => (p === null || p === undefined ? "-" : p > 0 && p < 0.01 ? `${(p * 100).toFixed(1)}%` : p > 0.99 && p < 1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`);
+  const date = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" });
+  const num = (x) => Number(x).toLocaleString("en-US", { maximumSignificantDigits: Math.abs(x) >= 1000 ? 5 : 3 });
+  const button = (text, action) => { const b = el("button", text); b.onclick = () => { b.disabled = true; b.textContent = "Working"; say({ type: "mnm-act", action }); setTimeout(() => { b.disabled = false; b.textContent = text; }, 6000); }; return b; };
+  const key = (...rows) => box("div", "key", rows.map(([name, color]) => { const s = box("span", "", el("i"), name); s.firstChild.style.setProperty("--c", color); return s; }));
+  let last = null, tab = "open", chosen = null, long = false;
+
+  /** A frame with a grid. `x` and `y` are ranges; gives the svg and how to place a point. */
+  function frame({ w, h, x, y, ticks, label, left = 34, bottom = 18 }) {
+    const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label }), px = (v) => left + ((v - x[0]) / (x[1] - x[0] || 1)) * (w - left - 8), py = (v) => h - bottom - ((v - y[0]) / (y[1] - y[0] || 1)) * (h - bottom - 8);
+    for (const [v, name] of ticks) { s.append(svg("line", { x1: left, x2: w - 8, y1: py(v), y2: py(v), stroke: "var(--line)" }), svg("text", { x: left - 6, y: py(v) + 4, "text-anchor": "end" }, name)); }
+    return { s, px, py, w, h };
+  }
+  const path = (d, color, more = {}) => svg("path", { d, fill: "none", stroke: color, "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round", ...more });
+  const width = () => Math.max(280, Math.min(900, main.clientWidth || 600));
+  const half = () => (width() > 720 ? width() / 2 - 14 : width());
+
+  function overTime(q, now) {
+    const lines = q.tracks.filter((t) => t.points.length); if (!lines.length) return null;
+    const w = width(), f = frame({ w, h: 104, x: [q.asked, Math.max(q.close, now)], y: [0, 1], ticks: [[0, "0%"], [0.5, "50%"], [1, "100%"]], label: `Chance over time for ${q.id}` });
+    if (now < q.close) f.s.append(svg("line", { x1: f.px(now), x2: f.px(now), y1: 8, y2: 86, stroke: "var(--dim)", "stroke-dasharray": "2 3" }), svg("text", { x: f.px(now), y: 101, "text-anchor": "middle" }, "today"));
+    f.s.append(svg("text", { x: 34, y: 101 }, date(q.asked)), svg("text", { x: w - 8, y: 101, "text-anchor": "end" }, date(q.close)));
+    lines.forEach((t, i) => {
+      // Steps, because a forecast stands until the next one.
+      let d = ""; t.points.forEach(([at, p], k) => { d += k ? `H${f.px(at).toFixed(1)}V${f.py(p).toFixed(1)}` : `M${f.px(at).toFixed(1)} ${f.py(p).toFixed(1)}`; });
+      const end = f.px(Math.min(now, q.close)), at = t.points.at(-1);
+      f.s.append(path(`${d}H${end.toFixed(1)}`, COLORS[i]), svg("circle", { cx: end, cy: f.py(at[1]), r: 3, fill: COLORS[i] }));
+    });
+    return f.s;
+  }
+  function question(q, now) {
+    const lead = q.latest.at(-1), left = q.due ? tone(el("span", q.late > 0 ? `answer due for ${q.late} day${q.late === 1 ? "" : "s"}` : "answer due", "tag"), "warn") : el("span", q.closed ? `closed, answer on ${q.answer}` : `${q.days} day${q.days === 1 ? "" : "s"} left`);
+    const facts = box("p", "small", left, ` · ${q.id} · ${q.topic}`, q.base ? ` · base rate ${q.base}` : "", q.market !== null ? ` · market ${pct(q.market)}` : ""), right = box("div", "big");
+    if (q.blind) right.append("Sealed", el("span", `${q.blind.in} of ${q.blind.of} are in`));
+    else if (!lead) right.append("-", el("span", "no forecast yet"));
+    else if (q.now?.p != null) right.append(pct(q.now.p), el("span", q.now.by));
+    const card = box("div", "q", box("div", "", el("p", q.text), facts), right);
+    if (q.stale) card.append(tone(el("p", `Nobody looked at it for ${q.stale} days`, "note wide"), "warn"));
+    if (q.blind) card.append(el("p", "A blind round is open. Nobody sees a number until every member has handed one in.", "small wide"));
+    if (!q.blind && q.latest.length) card.append(box("div", "people wide", q.latest.slice(-6).map((f) => { const i = q.tracks.findIndex((t) => t.by === f.by), s = box("span", "", i >= 0 && q.tracks.length > 1 ? el("i") : null, `${f.by} ${f.text}`); s.style.setProperty("--c", COLORS[i] ?? "var(--dim)"); return s; })));
+    const chart = q.tracks.some((t) => t.points.length > 1) ? overTime(q, now) : null;
+    if (chart) card.append(box("div", "wide", chart));
+    if (q.rules) card.append(box("details", "wide", el("summary", "How it is decided"), el("p", `${q.rules} Decided by ${q.source}.`)));
+    return card;
+  }
+  function openTab(d) {
+    if (!d.open.length) return [el("p", "No open questions. Say to an agent: \"Forecast whether we ship version 2 by 1 March, and keep it in the forecast book.\"", "empty")];
+    const show = long ? d.open : d.open.slice(0, 8), out = [box("div", "list", show.map((q) => question(q, d.now)))];
+    if (d.open.length > 8) { const b = el("button", long ? "Show fewer" : `Show all ${d.open.length}`); b.onclick = () => { long = !long; draw(); }; out.push(b); }
+    if (d.changes.length) out.push(el("h2", "Changes of mind"), box("div", "list", d.changes.map((c) => box("div", "", box("p", "", box("b", "", `${pct(c.from)} to ${pct(c.to)}`), ` ${c.text}`), el("p", `${c.by}, ${date(c.at)}: ${c.why}`, "small")))));
+    return out;
+  }
+
+  const WORDS = { better: ["better than the base rate", "ok"], worse: ["worse than the base rate", "bad"], unclear: ["no clear difference yet", "dim"], "too few": ["too few to tell", "dim"] };
+  function board(d) {
+    const seen = d.people.filter((p) => p.low !== null && p.verdict !== "too few"), top = Math.max(0.05, ...seen.flatMap((p) => [Math.abs(p.low), Math.abs(p.high)])), w = 200, x = (v) => 100 + (v / top) * 94;
+    return box("div", "board", d.people.map((p) => {
+      const [word, color] = WORDS[p.verdict] ?? WORDS.unclear, s = svg("svg", { viewBox: `0 0 ${w} 18`, role: "img", "aria-label": `${p.by}: ${word}` });
+      s.append(svg("line", { x1: 100, x2: 100, y1: 1, y2: 17, stroke: "var(--dim)" }));
+      if (seen.includes(p)) s.append(svg("line", { x1: x(p.low), x2: x(p.high), y1: 9, y2: 9, stroke: `var(--${color})`, "stroke-width": 3, "stroke-linecap": "round", opacity: 0.45 }), svg("circle", { cx: x(p.gain), cy: 9, r: 4.5, fill: `var(--${color})` }));
+      return box("div", "", el("b", p.by), s, tone(el("span", word, "tag"), color), el("p", p.brier === null ? `${p.n} resolved. ${p.why}` : `Brier ${p.brier.toFixed(3)} against ${p.base.toFixed(3)} on ${p.n} resolved. ${p.why}.`, "small"));
+    }));
+  }
+  function curve(p) {
+    const w = half(), f = frame({ w, h: 230, x: [0, 1], y: [0, 1], ticks: [[0, "0%"], [0.5, "50%"], [1, "100%"]], label: `Calibration of ${p.by}` });
+    f.s.append(path(`M${f.px(0)} ${f.py(0)}L${f.px(1)} ${f.py(1)}`, "var(--dim)", { "stroke-dasharray": "3 4", "stroke-width": 1 }));
+    for (const v of [0, 0.5, 1]) f.s.append(svg("text", { x: f.px(v), y: 227, "text-anchor": v ? (v === 1 ? "end" : "middle") : "start" }, v === 0.5 ? "said 50%" : pct(v)));
+    for (const [, , , lo, hi, said] of p.curve.map((c) => [...c, c[0]])) f.s.append(svg("line", { x1: f.px(said), x2: f.px(said), y1: f.py(lo), y2: f.py(hi), stroke: "var(--a)", opacity: 0.35, "stroke-width": 2 }));
+    for (const [said, came, n] of p.curve) { const c = svg("circle", { cx: f.px(said), cy: f.py(came), r: Math.min(9, 2.5 + Math.sqrt(n)), fill: "var(--a)" }); c.append(svg("title", {}, `Said ${pct(said)}, came true ${pct(came)}, about ${Math.round(n)} questions`)); f.s.append(c); }
+    return f.s;
+  }
+  function course(p) {
+    const w = half(), v = p.course.flatMap((c) => [c[1], c[2]]), top = Math.max(0.3, ...v) * 1.05, f = frame({ w, h: 230, x: [p.course[0][0], p.course.at(-1)[0]], y: [0, top], ticks: [[0, "0"], [0.25, ".25"]], label: `Average Brier score of ${p.by} over time` }), d = (k) => p.course.map((c, i) => `${i ? "L" : "M"}${f.px(c[0]).toFixed(1)} ${f.py(c[k]).toFixed(1)}`).join("");
+    f.s.append(path(d(2), "var(--dim)", { "stroke-dasharray": "4 4" }), path(d(1), "var(--a)"), svg("text", { x: 34, y: 227 }, date(p.course[0][0])), svg("text", { x: w - 8, y: 227, "text-anchor": "end" }, date(p.course.at(-1)[0])));
+    return f.s;
+  }
+  function recordTab(d) {
+    if (!d.people.length) return [el("p", "No resolved questions yet. The record starts when the first ones have an answer; about 20 are needed before anything can be said about skill.", "empty")];
+    const p = d.people.find((x) => x.by === chosen) ?? [...d.people].sort((a, b) => b.n - a.n)[0], out = [el("h2", "Who does better than the base rate"), el("p", "Right of the line is better. The bar is how sure that is. Brier: 0 is perfect, 0.25 is always saying 50%.", "small"), board(d)];
+    if (d.people.length > 1) out.push(box("div", "pick", d.people.map((x) => { const b = el("button", x.by); b.setAttribute("aria-pressed", x === p); b.onclick = () => { chosen = x.by; draw(); }; return b; })));
+    const cal = { fits: "ok", "too few": "dim" }[p.calibration] ?? "warn";
+    const left = box("div", "", el("h2", `Does ${p.by}'s 70% mean 70%?`), box("p", "small", tone(el("span", p.calibration === "fits" ? "fits so far" : p.calibration, "tag"), cal), `. ${p.calibrationWhy}`), p.curve.length ? curve(p) : null, p.curve.length ? el("p", "On the dashed line, what was said came true just that often. Lines show how unsure each point is.", "small") : null);
+    const right = p.course.length > 1 ? box("div", "", el("h2", "Score over time"), el("p", "Average so far, lower is better", "small"), course(p), key([p.by, "var(--a)"], ["base rate", "var(--dim)"])) : null;
+    out.push(box("div", "pair", left, right));
+    if (p.coverage) out.push(el("h2", "Ranges for numbers and dates"), box("p", "small", tone(el("span", p.coverage.verdict, "tag"), p.coverage.verdict === "fits" ? "ok" : p.coverage.verdict === "too few" ? "dim" : "warn"), `. ${p.coverage.why} (${p.coverage.n} in all)`));
+    if (p.topics.length > 1) out.push(el("h2", "By topic"), box("div", "bars", p.topics.flatMap((t) => [el("span", t.topic), el("span", `${t.brier.toFixed(3)} against ${t.base.toFixed(3)}, ${t.n} questions`, "small")])));
+    if (d.surprises.length) out.push(el("h2", "Biggest surprises"), box("div", "list", d.surprises.map((s) => box("div", "", box("p", "", box("b", "", s.answer), ` · ${s.text}`), el("p", `${s.by} had given that ${pct(s.gave)}`, "small")))));
+    return out;
+  }
+  function decisionsTab(d) {
+    if (!d.decisions.length) return [el("p", "No decision is kept. Say to an agent: \"Help me decide between renting and buying the server, and keep it on the dashboard.\"", "empty")];
+    return [box("div", "list", d.decisions.map((x) => {
+      const f = x.flip, out = [box("p", "", el("b", x.title)), box("p", "note", `Best now: `, el("b", x.pick))];
+      if (x.was) out.push(tone(el("p", `This changed. When it was kept, "${x.was}" was best.`, "note"), "warn"));
+      if (x.options.length) out.push(box("div", "bars", x.options.flatMap((o) => [el("span", o.name), el("span", `${num(o.value)} ${x.unit} expected, ${num(o.worst)} at worst`, "small")])));
+      out.push(el("p", x.verdict === "forecast doesn't matter" ? "The forecast doesn't change this choice." : f ? `It flips to "${f.to}" when "${f.name}" goes ${f.at > f.p ? "above" : "below"} ${pct(f.at)}. Now it is at ${pct(f.p)}.` : x.verdict, "small"));
+      if (x.info && x.info.worth > x.info.cost) out.push(el("p", `Worth finding out first: ${x.info.name} (worth ${x.info.limit ? "at most " : ""}${num(x.info.worth)}, costs ${num(x.info.cost)} ${x.unit})`, "small"));
+      return box("div", "", out);
+    }))];
+  }
+  function seriesTab(d) {
+    if (!d.series.length) return [el("p", "No time series yet. Say to an agent: \"Forecast the next 30 days from sales.csv and put it on the dashboard.\"", "empty")];
+    return d.series.map((s) => {
+      const n = s.history.length, all = [...s.history.map((r) => r[1]), ...s.forecast.flatMap((r) => [r[2], r[3]])].filter(Number.isFinite), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08 || 1, w = width(), f = frame({ w, h: 200, x: [0, n + s.forecast.length - 1], y: [lo - pad, hi + pad], ticks: [lo, (lo + hi) / 2, hi].map((v) => [v, num(Number(v.toPrecision(3)))]), label: s.name, left: 46 }), at = (i, v) => `${f.px(i).toFixed(1)} ${f.py(v).toFixed(1)}`;
+      const band = s.forecast.map((r, i) => at(n + i, r[3])).concat(s.forecast.map((r, i) => at(n + i, r[2])).reverse());
+      if (band.length) f.s.append(svg("path", { d: `M${band.join("L")}Z`, fill: "var(--a)", opacity: 0.16 }));
+      f.s.append(path(s.history.map((r, i) => `${i ? "L" : "M"}${at(i, r[1])}`).join(""), "var(--ink)", { "stroke-width": 1.4 }), path([s.history.at(-1), ...s.forecast].filter(Boolean).map((r, i) => `${i ? "L" : "M"}${at(n - 1 + i, r[1])}`).join(""), "var(--a)"), svg("text", { x: 46, y: 197 }, s.history[0]?.[0] ?? ""), svg("text", { x: w - 8, y: 197, "text-anchor": "end" }, s.forecast.at(-1)?.[0] ?? ""));
+      return box("section", "", el("h2", s.name), f.s, key(["what happened", "var(--ink)"], ["forecast and its range", "var(--a)"]), el("p", `${s.why}.${s.coverage !== null ? ` In the check ${pct(s.coverage)} of later values fell inside the range.` : ""}`, "small"));
+    });
+  }
+
+  function draw() {
+    if (!last) return;
+    const d = last.data;
+    if (!d || !Array.isArray(d.open)) { main.replaceChildren(tone(box("p", "top", el("i"), el("span", "Can't tell")), last.level), el("p", last.text, "note")); return; }
+    const out = [], fresh = !d.demo && !d.asked && !d.series.length && !d.decisions.length;
+    if (d.demo) out.push(box("div", "banner", el("span", `Demo: everything here is made up.${d.own ? ` Your own ${d.own} question${d.own === 1 ? " is" : "s are"} safe and shown again when you remove it.` : ""}`), button("Remove the demo", "demo-remove")));
+    const due = d.open.filter((q) => q.due).length;
+    out.push(tone(box("p", "top", el("i"), el("span", fresh ? "No forecasts yet" : `${d.open.length} open, ${d.resolved} resolved`)), last.level));
+    for (const n of d.notes) out.push(tone(el("p", `${n}.`, "note"), last.level));
+    if (due && !d.demo) out.push(el("p", "Say to an agent: \"Resolve the forecasts that are due.\" It looks up each answer at its source.", "small"));
+    if (d.altered) out.push(...d.altered.map((x) => el("p", `Line ${x.line}: ${x.why}`, "small")));
+    if (fresh) {
+      out.push(el("p", "Say to an agent: \"How likely is it that we launch by 1 March? Keep it in the forecast book.\" Every number is kept as it was said, and scored when the answer is known.", "empty"), box("footer", "", button("Load the demo", "demo-load")));
+    } else {
+      const tabs = [["open", "Open", openTab], ["record", "Track record", recordTab], ["decisions", "Decisions", decisionsTab], ["series", "Time series", seriesTab]], nav = box("nav", "", tabs.map(([id, name]) => { const b = el("button", name); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", tab === id); b.onclick = () => { tab = id; draw(); }; return b; }));
+      nav.setAttribute("role", "tablist");
+      out.push(nav, ...tabs.find(([id]) => id === tab)[2](d));
+      if (d.trimmed) out.push(el("p", "There is more in the book than fits here. An agent can list all of it.", "small"));
+      if (!d.demo) out.push(box("footer", "", button("Check the book", "check"), button("Load the demo", "demo-load"), d.head ? el("span", `Last hash ${d.head}`, "small") : null));
+    }
+    main.replaceChildren(...out);
+  }
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    if (data.status) { last = data.status; draw(); }
+  });
+  let wide = 0;
+  new ResizeObserver(() => { say({ type: "mnm-height", px: main.offsetHeight + 28 }); if (Math.abs(main.clientWidth - wide) > 8) { wide = main.clientWidth; draw(); } }).observe(main);
+  say({ type: "mnm-ready" });
+</script>

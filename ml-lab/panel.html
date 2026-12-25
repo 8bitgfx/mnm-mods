@@ -1,0 +1,226 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --soft: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --mem: #2f6fde; --load: #c2571a; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --soft: rgb(255 255 255 / 0.07); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --mem: #72a7ff; --load: #ff9f66; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p, h2, h3, dl, dd, ul { margin: 0; padding: 0; overflow-wrap: anywhere; }
+  b, h2, h3 { font-weight: 600; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--mem); outline-offset: 2px; }
+  .top { display: flex; align-items: baseline; gap: 9px; font-size: 17px; font-weight: 600; }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--dim)); }
+  .top .dot { position: relative; top: 0; }
+  .grow { flex: 1; min-width: 0; }
+  nav { display: flex; gap: 2px; margin: 12px 0 14px; padding: 3px; border-radius: 10px; background: var(--soft); overflow-x: auto; scrollbar-width: none; }
+  nav button { flex: 1 0 auto; min-height: 32px; padding: 4px 10px; border-radius: 8px; color: var(--dim); font-size: 14px; white-space: nowrap; }
+  nav button[aria-selected="true"] { background: var(--line); color: var(--ink); font-weight: 600; }
+  nav i { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--tone); vertical-align: 1px; }
+  .demo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 12px; border: 1px dashed var(--warn); border-radius: 10px; font-size: 14px; }
+  .act { flex: none; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .act:hover { background: var(--soft); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 28px; }
+  section { padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .grid > section { border-top: 1px solid var(--line); }
+  h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin-bottom: 8px; }
+  h2 { font-size: 16px; }
+  .dim, .small { color: var(--dim); } .small { font-size: 13px; }
+  .tone { color: var(--tone); }
+  .num { font-variant-numeric: tabular-nums; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .row + .row, .gap { margin-top: 8px; }
+  .worry { padding-left: 10px; border-left: 2px solid var(--tone); } .worry + .worry { margin-top: 8px; }
+  .bar { display: flex; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--c); }
+  .bar i.held { background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px); }
+  .key { display: inline-block; width: 14px; height: 3px; margin-right: 5px; border-radius: 2px; background: var(--c); vertical-align: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  .chart { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin-top: 10px; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chart svg { border-bottom: 1px solid var(--line); }
+  .ends { display: flex; flex-direction: column; justify-content: space-between; line-height: 1; text-align: right; }
+  path { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .code { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--soft); font: 12px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 12px; }
+  dt { font-size: 13px; color: var(--dim); }
+  dd { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  dl.little dd { font-size: 15px; letter-spacing: 0; }
+  .exp { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(90px, 1fr) minmax(64px, auto); gap: 2px 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+  .exp:first-of-type { border-top: 0; }
+  .exp .why { grid-column: 1 / -1; }
+  .exp svg { height: 18px; }
+  .exp .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { padding: 6px 0 4px; }
+  .empty .code { font-size: 13px; }
+  @media (max-width: 460px) { nav { gap: 0; } nav button { padding: 4px 5px; font-size: 13px; } nav i { width: 6px; height: 6px; margin-left: 3px; } .exp { grid-template-columns: minmax(0, 1fr) auto; } .exp .plot { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+<main><p class="top"><i class="dot"></i><span>Looking. The first look takes a few seconds.</span></p></main>
+<script>
+  // Names, log lines and server answers come from outside: they only ever go through textContent.
+  const say = (message) => parent.postMessage(message, "*"), main = document.querySelector("main");
+  const el = (tag, className = "", ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false && k !== "").map((k) => (k instanceof Node ? k : document.createTextNode(String(k).slice(0, 400))))); return e; };
+  const svg = (tag, set, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids); return e; };
+  const paint = (e, name, color) => { e.style.setProperty(name, color); return e; };
+  const tone = (e, level) => paint(e, "--tone", `var(--${["ok", "warn", "bad"].includes(level) ? level : "dim"})`);
+  const n3 = (x) => (typeof x !== "number" ? "–" : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString("en-US") : String(Number(x.toPrecision(3)))), n4 = (x) => (typeof x !== "number" ? "–" : String(Number(x.toPrecision(4))));
+  const usd = (x) => (typeof x !== "number" ? "–" : x.toLocaleString("en-US", { style: "currency", currency: "USD" }));
+  const time = (h) => (typeof h !== "number" ? "–" : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h * 10) / 10} h` : `${Math.round(h / 24)} days`);
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const act = (action, label) => { const b = el("button", "act", label); b.type = "button"; b.onclick = () => say({ type: "mnm-act", action }); return b; };
+  const fact = (name, value) => el("div", "", el("dt", "", name), el("dd", "", value));
+  const facts = (little, ...all) => el("dl", little ? "little" : "", all.filter(Boolean));
+  const part = (title, ...kids) => el("section", "", title && el("h3", "", title), ...kids);
+  const STATE = { running: "Running", waiting: "Waiting", finished: "Finished", done: "Done", stopped: "Stopped", stuck: "Stuck?", dead: "Gone", failed: "Failed" };
+
+  function bar(parts, label) {
+    const b = el("div", "bar"); b.setAttribute("role", "img"); b.setAttribute("aria-label", label);
+    for (const [percent, color, held] of parts) { const i = paint(el("i", held ? "held" : ""), "--c", color); i.style.width = `${Math.min(100, Math.max(0, percent || 0))}%`; b.append(i); }
+    return b;
+  }
+  const lineOf = (pts, X, Y) => pts.map(([x, y], i) => `${i ? "L" : "M"}${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join("");
+  /** Lines over the same axes. `lines`: [{ pts: [[x, y]], color, name, dots }]. */
+  function chart(lines, height, label, foot) {
+    const all = lines.flatMap((l) => l.pts), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]).sort((a, b) => a - b);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), low = ys[0], high = ys.at(-1), X = (x) => (x1 === x0 ? 50 : ((x - x0) / (x1 - x0)) * 100), Y = (y) => (high === low ? height / 2 : height - 2 - ((y - low) / (high - low)) * (height - 4));
+    const s = svg("svg", { viewBox: `0 0 100 ${height}`, preserveAspectRatio: "none", role: "img", "aria-label": label }); s.style.height = `${height}px`;
+    // A dot is a line without length: so it stays round in a drawing that is stretched.
+    for (const l of lines) if (l.pts.length) { const p = paint(svg("path", { d: l.dots ? l.pts.map(([x, y]) => `M${X(x).toFixed(2)} ${Y(y).toFixed(2)}h0`).join("") : lineOf(l.pts, X, Y) }), "--c", l.color); if (l.dots) p.style.strokeWidth = "5"; s.append(p); }
+    return el("div", "chart", s, el("div", "ends", el("span", "", n3(high)), el("span", "", n3(low))), el("div", "row", el("span", "", foot?.[0] ?? n3(x0)), el("span", "", foot?.[1] ?? n3(x1))));
+  }
+  const legend = (all) => el("p", "legend small", all.map(([color, name]) => el("span", "", paint(el("i", "key"), "--c", color), name)));
+  const spark = (pts) => { const s = chart([{ pts, color: "var(--mem)" }], 26, "Loss").firstChild; s.style.border = "0"; s.style.width = "84px"; s.style.flex = "none"; return s; };
+  const empty = (text, ask) => el("div", "empty", el("p", "dim", text), ask && el("p", "code", `Say to an agent: "${ask}"`));
+
+  function jobLine(j) {
+    const right = j.state === "running" ? (j.eta !== null && j.eta !== undefined ? `${time(j.eta / 60)} left` : j.share !== null ? `${Math.round(j.share * 100)}%` : "Running") : STATE[j.state] ?? "";
+    const top = tone(el("div", "row", el("b", "grow", j.name), el("span", j.level === "ok" ? "dim" : "tone", right)), j.level);
+    if (j.curve?.length > 2) { top.style.alignItems = "center"; top.insertBefore(spark(j.curve), top.lastChild); }
+    return el("div", "gap", top, typeof j.share === "number" && j.state === "running" && bar([[j.share * 100, j.level === "ok" ? "var(--ok)" : `var(--${j.level})`]], `${Math.round(j.share * 100)}% done`));
+  }
+  function jobCard(j) {
+    const s = tone(el("section", "", el("div", "row", el("h2", "grow", j.name), el("b", "tone", STATE[j.state] ?? ""))), j.level);
+    if (!["done", "finished"].includes(j.state)) s.append(el("p", "dim num", cap(j.text)));
+    if (typeof j.share === "number" && !["finished", "done"].includes(j.state)) s.append(bar([[j.share * 100, "var(--tone)"]], `${Math.round(j.share * 100)}% done`));
+    if (j.curve?.length > 1) {
+      s.append(chart([{ pts: j.curve, color: "var(--mem)" }, { pts: j.vals ?? [], color: "var(--load)" }], 84, "Loss over the training"), legend([["var(--mem)", `training loss ${n3(j.loss)}`], ...(j.vals?.length ? [["var(--load)", `validation loss ${n3(j.val)}`]] : [])]));
+    }
+    for (const n of (j.notes ?? []).filter((n) => !j.text.startsWith(n.text))) s.append(tone(el("p", "worry small gap", `${cap(n.text)}.`), n.level === "ok" ? "" : n.level));
+    if (j.error?.error) s.append(el("div", "code", el("div", "", j.error.error), j.error.where && el("div", "dim", `${j.error.where}${j.error.code ? `: ${j.error.code}` : ""}`)));
+    else if (j.last && j.level !== "ok" && j.state !== "running") s.append(el("p", "code", j.last));
+    const small = [j.hours ? `${time(j.hours)} so far` : "", j.peak ? `${n3(j.peak)} GB at its peak` : "", j.usd ? usd(j.usd) : "", j.ckptAge !== null && j.ckptAge !== undefined ? `last checkpoint ${time(j.ckptAge / 60)} ago` : "", j.seed !== null && j.seed !== undefined ? `seed ${j.seed}` : "", j.host ? `on ${j.host}` : ""].filter(Boolean).join(", ");
+    if (small) s.append(el("p", "small gap", cap(small.replace(" so far", ["running", "stuck"].includes(j.state) ? " so far" : ""))));
+    return s;
+  }
+
+  function memory(d, g) {
+    const r = d.rooms?.find((x) => x.gpu === g.index), used = Number(g.used), rest = r ? Math.max(0, r.other + r.held - used) : 0;
+    return el("div", "", el("div", "row gap", el("span", "dim", "Memory"), el("b", "", g.mem === null ? "not told" : `${g.used} of ${g.total} GB`)), bar([[g.mem, "var(--mem)"], [(rest / g.total) * 100, "var(--mem)", true]], "Memory in use, and reserved but not used yet"),
+      r && el("p", "small gap", r.whole ? "Reserved as a whole." : `An agent can still have ${n3(Math.round(r.free * 10) / 10)} GB${r.held ? `. ${n3(r.held)} GB are reserved` : ""}.`));
+  }
+  function broken(points, column, long) { const out = [[]]; let last = null; for (const p of points) { if (p[column] === null || (last !== null && last - p[0] > 5)) out.push([]); if (p[column] !== null) { out.at(-1).push([long - p[0], p[column]]); last = p[0]; } } return out.filter((l) => l.length); }
+  function gpuCard(d, g) {
+    const s = tone(el("section", "", el("div", "row", el("h2", "grow", g.name), el("b", "", g.temp === null ? "" : `${g.temp} °C`)), g.note && el("p", g.level === "ok" ? "dim" : "tone", `${g.note}.`)), g.level);
+    s.append(memory(d, g), el("div", "row gap", el("span", "dim", "Busy"), el("b", "", g.load === null ? "not told" : `${g.load}%`)), bar([[g.load, "var(--load)"]], "Load"));
+    if (g.watts !== null && g.watts !== undefined) s.append(el("div", "row gap", el("span", "dim", "Power"), el("b", "", `${g.watts}${g.limit ? ` of ${g.limit}` : ""} W${g.slowed === "power limit" ? ", at its limit" : ""}`)));
+    if (g.programs?.length) s.append(el("p", "small gap", `Most memory: ${g.programs.map((p) => `${p.name} ${p.gb} GB`).join(", ")}`));
+    const long = g.history?.[0]?.[0] ?? 0;
+    if (long >= 2) {
+      const lines = [[1, "var(--mem)"], [2, "var(--load)"]].flatMap(([c, color]) => broken(g.history, c, long).map((pts) => ({ pts, color })));
+      const box = svg("svg", { viewBox: "0 0 100 60", preserveAspectRatio: "none", role: "img", "aria-label": "Memory and load over time" }); box.style.height = "60px"; box.style.borderBottom = "1px solid var(--line)"; box.style.marginTop = "14px";
+      for (const l of lines) box.append(paint(svg("path", { d: lineOf(l.pts, (x) => (x / long) * 100, (y) => 58 - y * 0.56) }), "--c", l.color));
+      s.append(box, legend([["var(--mem)", "memory"], ["var(--load)", "busy"], ["transparent", `the last ${long < 90 ? `${long} minutes` : `${Math.round(long / 60)} hours`}`]]));
+    }
+    return s;
+  }
+  const until = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  const VERDICT = { real: ["ok", "better"], small: ["", "too small to matter"], worse: ["bad", "worse"], noise: ["", "no real gain"], more: ["warn", "needs more seeds"] };
+  function board(all) {
+    const lo = Math.min(...all.map((x) => x.lo ?? x.mean ?? Infinity)), hi = Math.max(...all.map((x) => x.hi ?? x.mean ?? -Infinity)), X = (v) => (hi === lo ? 50 : 3 + ((v - lo) / (hi - lo)) * 94), base = all.find((x) => x.isBase && x.mean !== null);
+    return el("section", "", el("h3", "", `${all[0].project ? `${all[0].project}, ` : ""}${all[0].metric || "no metric"}, ${all[0].goal === "min" ? "lower" : "higher"} is better`), all.map((x) => {
+      const v = x.isBase && !x.against ? ["", "the baseline"] : x.verdict === "failed" ? ["bad", "failed"] : x.against ? VERDICT[x.against.verdict] : x.n < 3 ? ["warn", "needs more seeds"] : ["", x.verdict === "open" ? "" : x.verdict];
+      const plot = svg("svg", { viewBox: "0 0 100 18", preserveAspectRatio: "none", role: "img", "aria-label": x.mean === null ? "No result" : `${n4(x.mean)}, from ${n4(x.lo)} to ${n4(x.hi)}` }), draw = (d, color, w) => { const p = paint(svg("path", { d }), "--c", color); p.style.strokeWidth = w; plot.append(p); };
+      if (base) draw(`M${X(base.mean)} 0V18`, "var(--line)", "1.5");
+      if (x.lo !== null) draw(`M${X(x.lo)} 9H${X(x.hi)}`, "var(--mem)", "2");
+      if (x.mean !== null) draw(`M${X(x.mean)} 9h0`, "var(--mem)", "8");
+      return el("div", "exp", el("b", "", x.name), el("div", "plot", plot), el("div", "v", el("b", "", x.mean === null ? "no result" : n4(x.mean))),
+        el("div", "why row small", el("span", "grow", [x.hypothesis, x.note && `Learned: ${x.note}`].filter(Boolean).join(". ")), tone(el("span", v[0] ? "tone" : "", [v[1], `${x.n} seed${x.n === 1 ? "" : "s"}${x.failed ? `, ${x.failed} failed` : ""}`].filter(Boolean).join(", ")), v[0])));
+    }));
+  }
+  function sweep(w) {
+    const s = el("section", "", el("div", "row", el("h2", "grow", `Sweep ${w.name}`), el("b", "dim", cap(w.phase ?? ""))));
+    s.append(el("p", "dim num", [`${w.done + (w.pruned ?? 0) + (w.failed ?? 0)} of ${w.max} runs`, w.pruned ? `${w.pruned} stopped early` : "", w.failed ? `${w.failed} failed` : "", `${time(w.hours)}${w.maxHours ? ` of ${time(w.maxHours)}` : ""}`, w.maxUsd ? `${usd(w.usd)} of ${usd(w.maxUsd)}` : w.usd ? usd(w.usd) : ""].filter(Boolean).join(", ")));
+    if (w.trials?.length > 1) { let best = null; const top = w.trials.map(([x, y]) => [x, best = best === null ? y : w.goal === "min" ? Math.min(best, y) : Math.max(best, y)]); s.append(chart([{ pts: w.trials, color: "var(--mem)", dots: true }, { pts: top, color: "var(--load)" }], 84, "Every run and the best so far"), legend([["var(--mem)", `one run each, ${w.metric}`], ["var(--load)", "best so far"]])); }
+    if (w.params) s.append(el("p", "gap", el("b", "", `Best ${n4(w.best)}`), ` with ${w.params}`));
+    if (w.confirmed) s.append(tone(el("p", "worry small gap", `On ${w.confirmed.n} fresh seeds it is ${n4(w.confirmed.mean)} (${n4(w.confirmed.lo)} to ${n4(w.confirmed.hi)}). That is the number to believe: the best of many runs is partly luck.`), w.confirmed.verdict === "real" ? "ok" : "warn"));
+    else if (w.phase === "finished") s.append(tone(el("p", "worry small gap", "Not confirmed on fresh seeds yet, so the best number is partly luck."), "warn"));
+    if (w.importance?.length) s.append(el("h3", "gap", "What mattered"), ...w.importance.map(([k, v]) => el("div", "gap", el("div", "row small", el("span", "", k), el("span", "", `${Math.round(v * 100)}%`)), bar([[v * 100, "var(--dim)"]], k))));
+    return s;
+  }
+
+  function podCard(p) { return tone(el("section", "", el("div", "row", el("h2", "grow", p.name), el("span", p.idleHours > 0.5 ? "tone" : "dim", p.idleHours > 0.5 ? `idle for ${time(p.idleHours)}` : p.starting ? "starting" : "")), el("p", "small", p.gpu ?? "CPU only"), el("div", "gap", facts(true, fact("An hour", usd(p.cost)), fact("On for", time(p.hours)), fact("So far", usd(p.spent)), p.gpu && fact("GPU use", p.use === null ? "not told" : `${p.use}%`)))), p.idleHours > 0.5 ? "warn" : "ok"); }
+  function days(all) {
+    const top = Math.max(...all.map((d) => d[1]), 0.01), w = 100 / Math.max(14, all.length), box = svg("svg", { viewBox: "0 0 100 60", preserveAspectRatio: "none", role: "img", "aria-label": "Cost for each day" }); box.style.height = "60px";
+    all.forEach(([d, x], i) => { const h = (x / top) * 58, r = svg("rect", { x: i * w + w * 0.12, y: 60 - h, width: w * 0.76, height: h }); r.style.fill = "var(--mem)"; r.append(svg("title", {}, document.createTextNode(`${d}: ${usd(x)}`))); box.append(r); });
+    return el("div", "chart", box, el("div", "ends", el("span", "", usd(top)), el("span", "", "$0")), el("div", "row", el("span", "", all[0][0].slice(5)), el("span", "", all.at(-1)[0].slice(5))));
+  }
+
+  const TABS = {
+    Overview(d) {
+      const worries = [...d.jobs.filter((j) => j.level !== "ok").map((j) => [j.level, `${j.name}: ${j.text}`]), ...d.gpus.filter((g) => g.level !== "ok").map((g) => [g.level, `${g.name}: ${g.note}`]), ...[d.money, d.colab].filter((c) => c && c.level !== "ok").map((c) => [c.level, c.text]), ...(d.runpod?.data?.warnings ?? (d.runpod?.level === "bad" ? [d.runpod.text] : [])).map((w) => [d.runpod.level, w])].sort((a, b) => (b[0] === "bad") - (a[0] === "bad")), live = d.jobs.filter((j) => ["running", "waiting", "stuck"].includes(j.state));
+      const top = d.experiments.filter((x) => x.against?.verdict === "real"), pods = d.runpod?.data?.count ?? 0, clouds = d.runpod || d.colab;
+      if (!d.jobs.length && !d.experiments.length && !clouds && !d.sweeps.length) return [d.gpus[0] && part("This computer's GPU", el("b", "", d.gpus[0].name), memory(d, d.gpus[0])), part("", empty("Nothing was trained here yet. When an agent starts a training, its progress, results and costs show up here by themselves.", "Train the model with the ML Lab, and keep every result in its ledger."), el("p", "gap", act("demo-on", "Load the demo")))];
+      return [worries.length ? part("Needs a look", ...worries.slice(0, 6).map(([l, t]) => tone(el("p", "worry", `${t.replace(/\.$/, "")}.`), l)), worries.length > 6 && el("p", "small", `${worries.length - 6} more on the other pages.`)) : null, el("div", "grid",
+        part("Jobs", live.length ? live.slice(0, 5).map(jobLine) : el("p", "dim", d.jobs.length ? `None runs. ${d.jobs.length} ended lately.` : "None runs.")),
+        part("This computer's GPU", d.gpus.length ? d.gpus.slice(0, 2).map((g) => el("div", "", el("b", "", g.name), memory(d, g))) : el("p", "dim", "No NVIDIA GPU here.")),
+        part("Experiments", el("p", "", d.experiments.length ? `${d.experiments.length} in the ledger, ${top.length} proven better than ${top.length === 1 ? "its" : "their"} baseline.` : "None in the ledger yet."), top.slice(0, 3).map((x) => el("div", "row gap", el("b", "grow", x.name), tone(el("span", "tone", `${x.metric} ${n4(x.mean)}`), "ok")))),
+        clouds && part("Cloud", el("p", "", [d.runpod?.data ? `${pods || "No"} pod${pods === 1 ? "" : "s"} on${pods ? `, ${usd(d.runpod.data.rate)} an hour` : ""}.` : "", d.colab?.data ? (d.colab.data.on ? `Colab: ${d.colab.data.gpu ?? "a session"} is on.` : "Nothing is on at Colab.") : ""].filter(Boolean).join(" ")), d.money && el("p", "dim gap", `${usd(d.money.today)} today, ${usd(d.money.month)} this month.`)))];
+    },
+    Jobs(d) {
+      if (!d.jobs.length) return [part("", empty("No jobs yet. A job started with the lab is watched by itself: progress, time left, and a warning when it is stuck, crashes or learns nothing more.", "Start the training with the ML Lab."))];
+      return [el("div", "grid", d.jobs.map(jobCard)), d.more ? el("p", "small", `And ${d.more} more.`) : null, d.awake && part("", el("div", "row", el("span", "small grow", `${d.awake.text}.`), act(d.awake.on ? "awake-off" : "awake-on", d.awake.on ? "Allow sleep" : "Stay awake")))];
+    },
+    GPU(d) {
+      if (!d.gpus.length) return [part("", empty("This computer has no NVIDIA GPU, or its driver isn't installed. The rest of the lab works without one."))];
+      return [el("div", "grid", d.gpus.map((g) => gpuCard(d, g)), part("Reserved by agents", d.leases.length || d.queue.length ? [...d.leases.map((l) => el("div", "row", el("span", "grow", el("b", "", l.who), l.whole ? ", the whole card" : ""), el("span", "", `${n3(l.gb)} GB until ${until(l.until)}`))), ...d.queue.map((q, i) => el("div", "row dim", el("span", "grow", q.who), el("span", "", `${q.whole ? "whole card" : `${n3(q.gb)} GB`}, waiting as number ${i + 1}`)))] : el("p", "dim", "Nothing. Agents reserve memory here before they start, so two of them never count on the same free space.")))];
+    },
+    Experiments(d) {
+      if (!d.experiments.length && !d.sweeps.length) return [part("", empty("The ledger is empty. It keeps every try with its reason, its seeds, its result and its cost, also the failures.", "Compare these two versions with the ML Lab, with enough seeds to be sure."))];
+      const groups = new Map(); for (const x of d.experiments) { const k = `${x.project} ${x.metric} ${x.goal}`; groups.set(k, [...(groups.get(k) ?? []), x]); }
+      return [...[...groups.values()].map(board), d.experiments.length ? el("p", "small", "The dot is the average over all seeds, the line is where the true value most likely lies (95%). When lines overlap much, the order means little.") : null, el("div", "grid gap", d.sweeps.map(sweep))];
+    },
+    Cloud(d) {
+      const r = d.runpod?.data, c = d.colab?.data, m = d.money, out = [];
+      if (!d.runpod && !d.colab) return [part("", empty("No cloud is set up, and none is needed. With a RunPod key (under ⋯ > Keys, named RUNPOD_API_KEY) or Google's colab command you see here what is on, what it costs and what burns money for nothing."))];
+      const lazy = r?.pods.some((p) => p.idleHours > 0.5);
+      if (m) out.push(el("div", "grid", part("Money", facts(false, fact("Today", usd(m.today)), fact("This month", usd(m.month)), r && fact("Pods an hour", usd(r.rate)), r && fact("Left at RunPod", r.invoice ? "Invoice" : usd(r.balance)), r && r.hoursLeft !== null && fact("Lasts about", time(r.hoursLeft))),
+        m.budget ? tone(el("div", "gap", el("div", "row", el("span", "dim", m.budget.per === "total" ? "Budget" : "Budget for this month"), el("b", m.level === "ok" ? "" : "tone", `${usd(m.budget.spent)} of ${usd(m.budget.usd)}`)), bar([[m.budget.share * 100, m.level === "ok" ? "var(--mem)" : "var(--tone)"]], "Budget used")), m.level) : el("p", "small gap", "No budget is set. Tell an agent how much the cloud may cost, and the lab warns at 80%.")),
+        m.days.length ? part("Cost for each day", days(m.days), el("p", "small", "Counted since the lab looks. Disks and network volumes come on top.")) : null));
+      if (lazy) out.push(tone(el("div", "row", el("span", "worry grow", "Something is on whose GPU does nothing."), act("stop-idle", "Stop idle pods")), "warn"));
+      if (d.runpod && !r) out.push(part("RunPod", tone(el("p", "tone", d.runpod.text), d.runpod.level)));
+      if (r) out.push(r.pods.length ? el("div", "grid gap", r.pods.map(podCard)) : part("RunPod", el("p", "dim", "No pod is on.")), r.count > r.pods.length ? el("p", "small", `And ${r.count - r.pods.length} more pods.`) : null, r.storage ? el("p", "small", r.storage) : null);
+      if (c) out.push(part("Google Colab", facts(true, fact("On", c.on ? `${c.gpu ?? "Yes"}${c.count > 1 ? `, ${c.count} in all` : ""}` : "Nothing"), fact("Units left", n3(Math.floor(c.balance))), fact("Units an hour", c.rate.toFixed(2)), fact("Lasts", time(c.hoursLeft))), c.sessions?.filter((s) => s.status).map((s) => el("div", "row small gap", el("span", "", s.name), el("span", "", s.status === "busy" ? "runs a command" : "no command runs, but a training in the background may")))));
+      else if (d.colab) out.push(part("Google Colab", el("p", "dim", d.colab.text)));
+      return out;
+    },
+  };
+  const LEVEL = (d) => ({ Jobs: d.jobs.some((j) => j.level === "bad") ? "bad" : d.jobs.some((j) => j.level === "warn") ? "warn" : "", GPU: d.gpus.some((g) => g.level !== "ok") ? "warn" : "", Cloud: [d.runpod, d.colab, d.money].some((c) => c?.level === "bad") ? "bad" : [d.runpod, d.colab, d.money].some((c) => c && c.level !== "ok") ? "warn" : "" });
+
+  let tab = "Overview", last = null;
+  function draw() {
+    const s = last;
+    if (!s) return;
+    if (!s.data?.jobs) return main.replaceChildren(tone(el("p", "top", el("i", "dot"), el("span", "grow", s.text)), s.level));
+    const d = s.data.demo ?? s.data, now = s.data.demo ?? s, levels = LEVEL(d), nav = el("nav", "", Object.keys(TABS).map((t) => { const b = el("button", "", t, levels[t] && tone(el("i"), levels[t])); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", t === tab); b.onclick = () => { tab = t; draw(); }; return b; }));
+    nav.setAttribute("role", "tablist");
+    main.replaceChildren(...(s.data.demo ? [el("div", "demo", el("span", "grow", "This is a demo. Everything on this screen is made up."), act("demo-off", "Remove the demo"))] : []), tone(el("p", "top", el("i", "dot"), el("span", "grow", { ok: "All is well", warn: "Something needs a look", bad: "There is trouble" }[now.level])), now.level), nav, ...TABS[tab](d).filter(Boolean));
+  }
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    if (data.status) { last = data.status; draw(); }
+  });
+  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  say({ type: "mnm-ready" });
+</script>

@@ -1,0 +1,35 @@
+{
+  "id": "ml-lab",
+  "name": "ML Lab",
+  "about": "Train models: watched jobs, GPU leases, experiment ledger, honest seed comparisons, training doctor, leak checks, sweeps, cloud costs. It stops nothing by itself.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 60 },
+  "panel": "panel.html",
+  "skill": "skill",
+  "actions": [
+    { "id": "stop-idle", "label": "Stop idle pods", "run": "node act.mjs stop-idle", "confirm": "Stop the RunPod pods whose GPU did nothing for half an hour? Only files on a mounted volume, usually /workspace, stay." },
+    { "id": "stop-all", "label": "Stop all machines", "run": "node act.mjs stop-all", "confirm": "Stop all pods and Colab sessions? Work in progress ends. Only files on a mounted volume, usually /workspace, stay. A stopped volume still costs." },
+    { "id": "awake-on", "label": "Stay awake during jobs", "run": "node act.mjs awake-on" },
+    { "id": "awake-off", "label": "Allow sleep again", "run": "node act.mjs awake-off" },
+    { "id": "demo-on", "label": "Load the demo", "run": "node act.mjs demo-on" },
+    { "id": "demo-off", "label": "Remove the demo", "run": "node act.mjs demo-off" }
+  ],
+  "needs": [
+    { "cli": "uv", "why": "Runs the leak checks and sweeps, with their Python packages kept apart", "url": "https://docs.astral.sh/uv/", "install": "winget install astral-sh.uv", "optional": true },
+    { "key": "RUNPOD_API_KEY", "why": "Reads your pods and balance, and stops pods when you press the button", "url": "https://console.runpod.io/user/credentials", "optional": true },
+    { "cli": "runpodctl", "why": "Lets your agents start and use pods", "url": "https://docs.runpod.io/runpodctl/overview", "optional": true },
+    { "mcp": "runpod", "why": "The same as tools for your agents. You sign in with RunPod in the browser", "url": "https://docs.runpod.io/get-started/mcp-servers", "install": "claude mcp add --transport http runpod -s user https://mcp.runpod.io/", "optional": true },
+    { "cli": "colab", "why": "Google's command for Colab: what is on, and your units. It asks you to sign in once", "url": "https://github.com/googlecolab/google-colab-cli", "install": "uv tool install google-colab-cli", "optional": true },
+    { "mcp": "colab", "why": "Lets your agents work in a Colab notebook that is open in your browser", "url": "https://github.com/googlecolab/colab-mcp", "install": "claude mcp add -s user colab-mcp -- uvx git+https://github.com/googlecolab/colab-mcp", "optional": true }
+  ],
+  "team": {
+    "signs": ["pytorch", "train a model", "training loss", "validation loss", "val loss", "fine-tune", "finetune", "fine-tuning", "lora", "hyperparameter", "learning rate", "neural network", "overfitting", "gpu training", "ablation", "runpod", "colab", "transformer model", "diffusion model", "test accuracy", "train/test split"],
+    "experts": [
+      { "field": "training dynamics", "eyes": "Whether the training itself is right before anybody tunes it: loss at the start, one batch overfits, gradients and update sizes, train and eval mode, data order. Asks for the doctor's report, not for a theory." },
+      { "field": "experimental design", "eyes": "Whether a gain is more than luck: the same seeds for both sides, how many versions were tried, the smallest useful gain fixed before, intervals, and failures that stay in the ledger." },
+      { "field": "data leakage", "eyes": "How test information gets into training: duplicates, the same person or time on both sides, preprocessing fitted on everything, a test set looked at too often, scores too good to be true." }
+    ],
+    "rules": "team/rules.md",
+    "checks": [{ "id": "honest-gains", "why": "A claimed improvement needs seeds, a ledger entry and evidence that still holds", "run": "node team/check.mjs" }]
+  }
+}

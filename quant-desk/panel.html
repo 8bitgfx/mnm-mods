@@ -1,0 +1,148 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --soft: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --one: #2f6fde; --two: #8a8a90; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --soft: rgb(255 255 255 / 0.06); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --one: #72a7ff; --two: #8b8b93; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  p, h2, h3, ul { margin: 0; padding: 0; font-size: inherit; font-weight: inherit; overflow-wrap: anywhere; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--one); outline-offset: 2px; border-radius: 6px; }
+  .press { padding: 5px 12px; border-radius: 8px; background: var(--soft); font-size: 14px; }
+  .press:hover { background: var(--line); }
+  .dim, .small { color: var(--dim); } .card > .facts + .small, .card > .small + .small { margin-top: 6px; } .small { font-size: 13px; }
+  .tone { color: var(--tone); }
+  .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 14px; }
+  .top { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: flex-end; }
+  .top .main { flex: 1 1 200px; min-width: 0; }
+  .big { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
+  .counts { display: flex; gap: 20px; }
+  .counts b { display: block; font-size: 20px; line-height: 1.2; font-weight: 600; }
+  .counts span { font-size: 13px; color: var(--dim); }
+  .notes { list-style: none; margin-top: 14px; }
+  .notes li { display: flex; gap: 9px; padding: 3px 0; }
+  .notes i { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--tone); }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; border-bottom: 1px solid var(--line); }
+  nav button { padding: 6px 0 8px; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 0 32px; }
+  .card { min-width: 0; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .head { display: flex; align-items: baseline; gap: 10px; }
+  .head h3 { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
+  .badge { flex: none; padding: 1px 8px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+  svg { display: block; width: 100%; margin-top: 10px; overflow: visible; }
+  .key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 12.5px; color: var(--dim); }
+  .key i { display: inline-block; width: 12px; height: 0; margin-right: 5px; border-top: 2px solid var(--c); vertical-align: 4px; } .key i.dash { border-top-style: dashed; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px 12px; margin-top: 10px; }
+  .facts span { display: block; font-size: 12.5px; color: var(--dim); } .facts b { font-weight: 600; }
+  .why { margin: 8px 0 0; padding-left: 17px; font-size: 14px; } .why li { margin-top: 3px; }
+  .more { margin-top: 8px; font-size: 14px; color: var(--one); }
+  .live { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--soft); }
+  .row { display: flex; justify-content: space-between; gap: 12px; }
+  .bar { position: relative; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 3px; background: var(--c); }
+  .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 24px; }
+  h2 { margin: 18px 0 8px; font-weight: 600; }
+  .wide { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th { font-weight: 400; color: var(--dim); font-size: 12.5px; }
+  th, td { padding: 6px 0 6px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  .item { padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .item b { font-weight: 600; }
+  .none { padding: 18px 0; color: var(--dim); }
+  .foot { margin-top: 14px; font-size: 12.5px; color: var(--dim); }
+</style>
+<main><p class="dim">Looking</p></main>
+<script>
+  const say = (message) => parent.postMessage(message, "*"), main = document.querySelector("main");
+  const el = (tag, className = "", ...kids) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false).map((k) => (k instanceof Node ? k : String(k)))); return e; };
+  const tone = (e, t) => { e.style.setProperty("--tone", `var(--${t})`); return e; }, paint = (e, c) => { e.style.setProperty("--c", c); return e; };
+  const svg = (tag, set, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids); return e; };
+  const ok = Number.isFinite, pct = (x, sign) => (ok(x) ? `${sign && x > 0 ? "+" : ""}${(100 * x).toFixed(Math.abs(x) < 0.0995 ? 1 : 0)}%`.replace("-", "\u2212") : "?"), num = (x, d = 2) => (ok(x) ? x.toFixed(d).replace("-", "\u2212") : "?"), money = (x) => (ok(x) ? Math.round(x).toLocaleString("en-US").replace("-", "\u2212") : "?");
+  const press = (text, action) => { const b = el("button", "press", text); b.onclick = () => { b.disabled = true; b.textContent = "One moment"; say({ type: "mnm-act", action }); setTimeout(() => { b.disabled = false; b.textContent = text; }, 8000); }; return b; };
+  const KIND = { real: ["Real edge", "ok"], unproven: ["Unproven", "one"], luck: ["Luck", "warn"], broken: ["Broken", "bad"] };
+  const STATE = { faded: ["The edge has faded", "bad"], "too deep": ["Drawdown deeper than it should be", "bad"], doubtful: ["Doubtful, close to the alarm", "warn"], "too early": ["Too early to tell", "one"], holding: ["Holding so far", "ok"], "too weak to tell": ["Too weak an edge to tell", "one"], stopped: ["Stopped", "two"], "no expectation": ["Nothing to compare with", "two"] };
+  let state = null, tab = "strategies"; const open = new Set();
+
+  /** Lines over one scale; `down` hangs below as the drawdown. Labels stand outside the drawing so they never stretch. */
+  function chart(lines, { down = [], tall = 78, base = null } = {}) {
+    const all = lines.flatMap((l) => l.v).concat(base ?? []), lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1, extra = down.length ? 24 : 0, H = tall + extra, s = svg("svg", { viewBox: `0 0 100 ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": lines.map((l) => l.name).join(" and ") });
+    s.style.height = `${H}px`;
+    const y = (v) => 3 + (1 - (v - lo) / span) * (tall - 6), path = (v, f) => v.map((p, i) => `${i ? "L" : "M"}${((i / Math.max(1, v.length - 1)) * 100).toFixed(2)} ${f(p).toFixed(1)}`).join("");
+    const stroke = (d, c, more) => { const p = svg("path", { d, fill: "none", "stroke-width": 1.75, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke", ...more }); p.style.stroke = c; return p; };
+    if (base !== null) s.append(stroke(`M0 ${y(base)}L100 ${y(base)}`, "var(--line)", { "stroke-width": 1 }));
+    if (down.length) { const low = Math.min(...down, -0.0001), p = svg("path", { d: `M0 ${tall + 4}${path(down, (v) => tall + 4 + (v / low) * 20).replace("M", "L")}L100 ${tall + 4}Z` }); p.style.fill = "color-mix(in srgb, var(--bad) 38%, transparent)"; s.append(p); }
+    for (const l of [...lines].reverse()) if (l.v.length > 1) s.append(stroke(path(l.v, y), l.c, l.dash ? { "stroke-dasharray": "4 3", "stroke-width": 1.25 } : {}));
+    return s;
+  }
+  const key = (...all) => el("div", "key", ...all.map(([text, c, dash]) => el("span", "", paint(el("i", dash ? "dash" : ""), c), text)));
+  const fact = (label, value, t) => { const d = el("div", "", el("span", "", label), el("b", t ? "tone" : "", value)); return t ? tone(d, t) : d; };
+  const bar = (share, c) => { const i = el("i"); i.style.width = `${Math.max(0, Math.min(100, share * 100))}%`; return paint(el("div", "bar", i), c); };
+
+  function live(p) {
+    const [text, t] = STATE[p.state] ?? STATE["no expectation"], box = el("div", "live");
+    box.append(el("div", "row", tone(el("b", "tone", text), t), el("span", "", pct(p.profit, true))));
+    if (p.curve.length > 1) box.append(chart([{ name: "Value on paper", v: p.curve, c: `var(--${t === "bad" ? "bad" : "one"})` }], { tall: 44, base: 1 }));
+    if (ok(p.promised)) {
+      box.append(el("p", "small", `On paper for ${p.days} days. Earns ${pct(p.live, true)} a year, the backtest promised ${pct(p.promised, true)}.`));
+      if (p.state !== "stopped") box.append(el("div", "row small", el("span", "", "Signs that the edge is gone"), el("span", "", `${num(p.score, 1)} of ${p.alarm}`)), bar(p.score / p.alarm, `var(--${t === "bad" ? "bad" : t === "warn" ? "warn" : "one"})`));
+      if (["too early", "holding", "too weak to tell"].includes(p.state)) { const m = Math.round(p.need / 30); box.lastChild.after(el("p", "small", `If it were dead, that would show after about ${m > 24 ? `${Math.round(m / 12)} years` : `${Math.max(1, m)} month${m > 1 ? "s" : ""}`}.`)); }
+    }
+    return box;
+  }
+  function card(s) {
+    const [kind, t] = s.killed ? ["Killed", "two"] : KIND[s.kind], c = el("section", "card", el("div", "head", el("h3", "", s.name), tone(el("span", "badge", kind), t)));
+    if (s.idea) c.append(el("p", "small", s.idea));
+    if (s.equity.length > 1) {
+      const lines = [{ name: "Backtest", v: s.equity, c: "var(--one)" }]; if (s.bench.length > 1) lines.push({ name: "Just holding", v: s.bench, c: "var(--two)", dash: true });
+      c.append(chart(lines, { down: s.down, base: 1 }), key(["Backtest after costs", "var(--one)"], ...(s.bench.length > 1 ? [["Just holding", "var(--two)", true]] : []), ["Drawdown", "color-mix(in srgb, var(--bad) 50%, transparent)"]));
+      c.append(el("div", "facts", fact("Sharpe", num(s.sharpe)), fact("By chance", num(s.hurdle)), fact("A year", pct(s.cagr, true)), fact("Worst drawdown", pct(s.dd))));
+    }
+    if (s.why.length) c.append(el("ul", "why", ...s.why.slice(0, open.has(s.id) ? 9 : 1).map((w) => el("li", "", w))));
+    if (open.has(s.id)) {
+      if (s.good.length && s.kind !== "real") c.append(el("p", "small", "Speaks for it:"), el("ul", "why", ...s.good.map((w) => el("li", "", w))));
+      c.append(el("div", "facts", fact("90% range", `${num(s.low)} to ${num(s.high)}`), fact("Before costs", num(s.before)), fact("Costs doubled", num(s.double)), fact("One bar late", num(s.late))), el("p", "small", [`${s.from} to ${s.to} on ${s.data}`, ok(s.capacity) && `the Sharpe halves with about ${money(s.capacity)}`].filter(Boolean).join(", ")));
+      if (ok(s.trials)) c.append(el("p", "small", s.trials > 1 ? `By chance: the Sharpe that the best of ${s.trials} worthless tries is expected to show.` : "The first try on this data."));
+      if (s.change) c.append(el("p", "small", s.change));
+    }
+    if (s.why.length) { const b = el("button", "more", open.has(s.id) ? "Less" : "Why, and what would change it"); b.onclick = () => { open.has(s.id) ? open.delete(s.id) : open.add(s.id); draw(); }; c.append(b); }
+    if (s.paper) c.append(live(s.paper));
+    return c;
+  }
+  const TABS = {
+    strategies: ["Strategies", (d) => (d.strategies.length ? [el("div", "cards", ...d.strategies.map(card)), d.more ? el("p", "small", `${d.more} more aren't shown`) : null] : [el("p", "none", "No strategy has been judged yet. Say to an agent: \u201cTest whether buying bitcoin above its 100-day average is a real edge.\u201d")])],
+    book: ["Paper book", (d) => {
+      if (!d.book) return [el("p", "none", "Nothing is on paper. When the judge likes a strategy, say: \u201cPut it on paper.\u201d It then trades pretend money at real prices.")];
+      const b = d.book, out = [];
+      out.push(el("h2", "", "Limits"), el("div", "limits", ...b.limits.map((l) => { const t = l.level === "bad" ? "bad" : l.level === "ok" ? "one" : "warn"; return el("div", "", el("div", "row", el("span", "", l.name), tone(el("span", l.level === "ok" ? "" : "tone", pct(l.is)), t)), bar(l.is / l.most, `var(--${t})`), el("p", "small", `at most ${pct(l.most)}`)); })));
+      const t = el("table", "", el("tr", "", ...["Position", "Of capital", "Price", "Profit"].map((h) => el("th", "", h))), ...b.positions.map((p) => el("tr", "", el("td", "", p.symbol, el("span", "small", `  ${p.qty < 0 ? "short" : "long"}`)), el("td", "", pct(p.share)), el("td", "", ok(p.price) ? String(p.price) : "?"), tone(el("td", "tone", `${p.profit > 0 ? "+" : ""}${money(p.profit)}`), p.profit < 0 ? "bad" : "ok"))));
+      out.push(el("h2", "", "Open positions"), b.positions.length ? el("div", "wide", t) : el("p", "dim", "None open."), b.more ? el("p", "small", `${b.more} more`) : null);
+      if (!d.demo) { const p = el("p", "", press("Update prices", "mark")); p.style.marginTop = "12px"; out.push(p); }
+      return out;
+    }],
+    graves: ["Graveyard", (d) => (d.graves.length ? [el("p", "small", "Ideas that died, and why. Agents look here before they try something like it again."), ...d.graves.map((g) => el("div", "item", el("div", "row", el("b", "", g.name), el("span", "small", g.at)), el("p", "", g.why))), d.buried > d.graves.length ? el("p", "small", `${d.buried - d.graves.length} older ones`) : null] : [el("p", "none", "Empty. Ideas that fail go here with the reason, so nobody tries them twice.")])],
+    data: ["Data", (d) => (d.problems.length ? [...d.problems.map((p) => el("div", "item", el("div", "row", el("b", "", p.data), tone(el("span", "tone small", p.level === "bad" ? "Not usable like this" : "Good to know"), p.level === "bad" ? "bad" : "warn")), el("p", "", p.text))), d.problemsMore ? el("p", "small", `${d.problemsMore} more`) : null] : [el("p", "none", d.datasets ? `${d.datasets} datasets, no problems found.` : "No prices saved yet.")])],
+  };
+  function draw() {
+    const s = state; if (!s) return;
+    const d = s.data; if (!d) { main.replaceChildren(tone(el("p", "tone", s.text), s.level === "ok" ? "ink" : s.level)); return; }
+    if (d.empty) { main.replaceChildren(el("p", "big", "Nothing here yet"), el("p", "", "Say to an agent, for example: \u201cIs it worth buying bitcoin after three red days? Test it honestly.\u201d The strategies, the paper trades and the ideas that failed then show up here."), Object.assign(el("p", "", press("Load the demo", "demo-load")), { style: "margin-top:12px" }), el("p", "foot", "Research and paper trading only. Quant Desk has no way to place a real order.")); return; }
+    const out = [], b = d.book;
+    if (d.demo) out.push(el("div", "banner", el("span", "", "This is a demo. All of it is made up."), press("Remove the demo", "demo-remove")));
+    const left = el("div", "main"), up = b ? b.equity / b.capital - 1 : 0;
+    if (b) left.append(el("p", "small", `Paper money${b.since ? ` since ${b.since}` : ""}`), el("p", "big", money(b.equity)), tone(el("p", "tone", `${pct(up, true)} in all, ${pct(b.day, true)} today, ${pct(Math.abs(b.drawdown))} below its top`), up < 0 ? "bad" : "ok"));
+    else left.append(el("p", "small", "Strategies that hold up"), el("p", "big", `${d.count.real} of ${d.count.real + d.count.unproven + d.count.luck + d.count.broken + d.buried}`), el("p", "dim", "Nothing on paper yet"));
+    const count = (n, text) => el("div", "", el("b", "", n), el("span", "", text));
+    out.push(el("div", "top", left, el("div", "counts", count(d.count.real, d.count.real === 1 ? "real edge" : "real edges"), count(d.count.unproven, "unproven"), count(d.tries, d.tries === 1 ? "try" : "tries"), count(d.buried, "killed"))));
+    if (b?.curve.length > 2) out.push(chart([{ name: "Paper book", v: b.curve, c: "var(--one)" }], { tall: 64, base: 1 }));
+    if (d.notes.length) out.push(el("ul", "notes", ...d.notes.map((n) => tone(el("li", "", el("i"), el("span", "", `${n.text}.`)), n.level))));
+    const nav = el("nav"); nav.setAttribute("role", "tablist");
+    for (const [id, [name]] of Object.entries(TABS)) { const x = el("button", "", name); x.setAttribute("role", "tab"); x.setAttribute("aria-selected", id === tab); x.onclick = () => { tab = id; draw(); }; nav.append(x); }
+    out.push(nav, el("div", "", ...TABS[tab][1](d).filter(Boolean)), el("p", "foot", "Research and paper trading only. Nothing here can place a real order."));
+    main.replaceChildren(...out);
+  }
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme; state = data.status; if (state) draw();
+  });
+  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  say({ type: "mnm-ready" });
+</script>

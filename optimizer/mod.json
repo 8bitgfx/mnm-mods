@@ -1,0 +1,25 @@
+{
+  "id": "optimizer",
+  "name": "Optimizer",
+  "about": "Plans routes, shifts, schedules, budgets and packing with an answer that is proven best, or a proven limit on how much better it could be. Checks each plan apart from the model.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 15 },
+  "panel": "panel.html",
+  "skill": "skill",
+  "actions": [
+    { "id": "stop", "label": "Stop what is running", "run": "node actions.mjs stop", "confirm": "Stop every solve that is running? The best plan found so far is kept." },
+    { "id": "clear", "label": "Clear the finished ones", "run": "node actions.mjs clear", "confirm": "Remove all finished problems from this list, with the plans kept here? The files in your projects stay." },
+    { "id": "demo", "label": "Load the demo", "run": "node skill/demo.mjs load" },
+    { "id": "undemo", "label": "Remove the demo", "run": "node skill/demo.mjs remove" }
+  ],
+  "needs": [{ "cli": "uv", "why": "Runs the solvers, which are Python programs, with exactly the versions they were tested with", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "pip install uv" }],
+  "team": {
+    "signs": ["vehicle routing", "delivery routes", "route planning", "shortest route", "travelling salesman", "traveling salesman", "shift roster", "staff roster", "shift schedule", "shift planning", "rostering", "nurse scheduling", "job shop", "production schedule", "project scheduling", "resource levelling", "timetabling", "knapsack", "bin packing", "cutting stock", "facility location", "budget allocation", "linear programming", "integer programming", "constraint programming", "mixed-integer", "or-tools", "cp-sat", "highs solver", "cvxpy", "operations research", "pareto front", "load planning", "assignment problem", "minimize cost subject to"],
+    "experts": [
+      { "field": "operations research", "eyes": "Is the model the user's problem? Hard rules that are really wishes, missing rules, units, double counting, a goal nobody asked for, symmetric or loose formulations, a bound that is quoted as a proof and isn't one." },
+      { "field": "the people who carry out the plan", "eyes": "Would the driver, nurse or foreman accept this? Breaks, travel between shifts, setup and loading time, habits worth keeping, fairness, what happens when one thing runs late, and how much changes against yesterday." }
+    ],
+    "rules": "team/rules.md",
+    "checks": [{ "id": "proven-plans", "why": "Every plan passes a checker that shares nothing with its model, and \"optimal\" has a proven limit", "run": "node team/check.mjs" }]
+  }
+}

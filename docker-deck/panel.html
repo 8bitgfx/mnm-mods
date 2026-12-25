@@ -1,0 +1,133 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --soft: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --mem: #2f6fde; --load: #c2571a; --c3: #7a55c7; --c4: #2a8f86; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --soft: rgb(255 255 255 / 0.06); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --mem: #72a7ff; --load: #ff9f66; --c3: #b79bff; --c4: #5fd0c5; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p, h2, h3, ul { margin: 0; padding: 0; overflow-wrap: anywhere; }
+  ul { list-style: none; }
+  .dim { color: var(--dim); }
+  .small { font-size: 13px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--dim)); }
+  .ok { --tone: var(--ok); } .warn { --tone: var(--warn); } .bad { --tone: var(--bad); }
+  .top { display: flex; align-items: baseline; gap: 9px; font-size: 17px; font-weight: 600; }
+  .top .dot { align-self: center; }
+  .demo { margin-bottom: 12px; padding: 8px 11px; border-radius: 8px; background: var(--soft); font-size: 13px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px 18px; margin-top: 12px; }
+  .facts b { display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .problems { margin-top: 12px; }
+  .problems li { padding: 9px 0; border-top: 1px solid var(--line); }
+  .problems p:first-child { color: var(--tone); font-weight: 600; }
+  nav { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  nav button { flex: none; padding: 7px 10px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--dim); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  nav button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+  nav button:focus-visible { outline: 2px solid var(--mem); outline-offset: -2px; border-radius: 4px; }
+  h3 { margin-top: 16px; font-size: 13px; font-weight: 600; color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); column-gap: 32px; }
+  .card { padding: 11px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .name { display: flex; align-items: baseline; gap: 8px; }
+  .name .dot { width: 8px; height: 8px; align-self: center; }
+  .name b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .name span:last-child { color: var(--tone, var(--dim)); font-size: 13px; text-align: right; }
+  .name span.dim:last-child { color: var(--dim); }
+  .use { display: flex; align-items: flex-end; gap: 14px; margin-top: 7px; }
+  .use > div { flex: 1; min-width: 0; }
+  .use p { font-size: 13px; }
+  .use b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; height: 26px; margin-top: 3px; border-bottom: 1px solid var(--line); }
+  path { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .limit { stroke: var(--dim); stroke-dasharray: 3 3; stroke-width: 1; }
+  .port { user-select: all; font: 12.5px/1.5 ui-monospace, Consolas, monospace; }
+  .bar { display: flex; gap: 2px; height: 12px; margin-top: 10px; }
+  .bar i { min-width: 2px; border-radius: 2px; background: var(--c); }
+  .part { display: flex; align-items: baseline; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .part i { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .part div { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; font-size: 13px; }
+  .chips span { color: var(--tone); }
+  .note { margin-top: 14px; }
+</style>
+<main><p class="dim">Looking at Docker. The first look takes a few seconds.</p></main>
+<script>
+  // Names, commands and images come from outside: they only ever go through textContent.
+  const say = (message) => parent.postMessage(message, "*"), main = document.querySelector("main"), NS = "http://www.w3.org/2000/svg";
+  const el = (tag, className = "", ...kids) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...kids.filter((k) => k !== null && k !== undefined && k !== "").map((k) => (typeof k === "object" ? k : String(k).slice(0, 300)))); return e; };
+  const svg = (tag, set, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids); return e; };
+  const size = (n) => (n >= 1e12 ? `${(n / 1e12).toFixed(1)} TB` : n >= 1e10 ? `${Math.round(n / 1e9)} GB` : n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round((n ?? 0) / 1e6)} MB`);
+  // Memory limits are set in units of 1024, so 256m has to read as 256 MB.
+  const ram = (n) => (n >= 1024 ** 3 ? [(n / 1024 ** 3).toFixed(n < 10 * 1024 ** 3 ? 1 : 0).replace(/\.0$/, ""), "GB"] : [String(Math.round((n ?? 0) / 1024 ** 2)), "MB"]), mem = (n) => ram(n).join(" ");
+  const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const tint = (e, color) => { e.style.setProperty("--c", color); return e; };
+  let tab = "containers", last = null;
+
+  /** Points are [minutes ago, processor %, MB]. */
+  function line(points, column, top, color, label, limit) {
+    const long = Math.max(1, points[0][0]), y = (v) => (24 - (Math.min(v, top) / top) * 22).toFixed(1);
+    let d = "", before = null;
+    for (const p of points) { d += `${before === null || before - p[0] > 5 ? "M" : "L"}${(((long - p[0]) / long) * 100).toFixed(2)} ${y(p[column])}`; before = p[0]; }
+    const chart = svg("svg", { viewBox: "0 0 100 26", preserveAspectRatio: "none", role: "img", "aria-label": label }, tint(svg("path", { d }), color));
+    if (limit) chart.prepend(svg("path", { d: `M0 ${y(limit)}L100 ${y(limit)}`, class: "limit" }));
+    return chart;
+  }
+  const STATE = { exited: "Stopped", created: "Never started", restarting: "Restarting", paused: "Paused", dead: "Dead", removing: "Going" };
+  function container(c, cpus) {
+    const on = c.state === "running", state = c.note || (on ? { healthy: "Healthy", starting: "Starting", unhealthy: "Unhealthy" }[c.health] ?? "Running" : STATE[c.state] ?? c.state);
+    const card = el("li", `card ${on || c.level !== "ok" ? c.level : ""}`, el("div", "name", el("span", "dot"), el("b", "", c.name), el("span", "", state)));
+    card.append(el("p", "dim small num", [c.image, c.up && `up for ${c.up}`, c.ago && `ended ${c.ago} ago${c.code ? ` with code ${c.code}` : ""}`, c.restarts ? `restarted ${count(c.restarts, "time")}` : ""].filter(Boolean).join(", ")));
+    if (c.ports.length) card.append(el("p", "small", ...c.ports.flatMap((p, i) => [i ? ", " : "", el("span", "port", p.at)])));
+    if (on && c.cpu !== undefined) {
+      const h = c.hist, full = c.limit / 1e6 || 0, use = el("div", "use");
+      const cpu = el("div", "", el("p", "", el("span", "dim", "Processor "), el("b", "", `${c.cpu}%`), el("span", "dim", cpus > 1 ? " of one" : "")));
+      const store = el("div", "", el("p", "", el("span", "dim", "Memory "), el("b", "", c.limit && ram(c.limit)[1] === ram(c.mem)[1] ? ram(c.mem)[0] : mem(c.mem)), el("span", "dim", c.limit ? ` of ${mem(c.limit)}` : "")));
+      if (h?.length > 2) { cpu.append(line(h, 1, Math.max(20, ...h.map((p) => p[1])), "var(--load)", "Processor use over time")); store.append(line(h, 2, Math.max(full, ...h.map((p) => p[2] * 1.15), 1), "var(--mem)", "Memory over time", full)); }
+      use.append(cpu, store); card.append(use);
+    }
+    return card;
+  }
+  const VIEWS = {
+    containers(d) {
+      if (!d.projects.length) return [el("p", "dim note", "There are no containers yet. When you start some, they appear here with their health, memory and ports.")];
+      const long = Math.max(0, ...d.projects.flatMap((p) => p.items.map((c) => c.hist?.[0][0] ?? 0)));
+      return [...d.projects.flatMap((p) => [el("h3", "", p.name || (d.projects.length > 1 ? "On their own" : "Containers")), el("ul", "grid", ...p.items.map((c) => container(c, d.cpus)))]),
+        long > 2 ? el("p", "dim small note", `The lines show the last ${long < 90 ? count(long, "minute") : count(Math.round(long / 60), "hour")}. A dashed line is the most a container may have.`) : null, d.more ? el("p", "dim small note", `And ${d.more} more that are stopped.`) : null];
+    },
+    mnm(d) {
+      const open = d.temporary.map((t) => el("li", `card ${t.late ? "warn" : "ok"}`, el("div", "name", el("span", "dot"), el("b", "", t.kind === "service" ? t.what : t.what || t.name), el("span", "", t.late ? "Past its time" : `${t.left} left`)), el("p", "dim small", `${{ service: "Throwaway service", sandbox: "Sandbox", "version test": "Version test" }[t.kind]}${t.project ? ` for ${t.project}` : ""}, ${t.name}${t.mem ? `, ${mem(t.mem)} memory` : ""}`), t.port ? el("p", "small", el("span", "port", t.port)) : null));
+      const runs = d.runs.map((r) => el("li", `card ${r.level}`, el("div", "name", el("span", "dot"), el("b", "", r.name), el("span", "dim", `${r.ago} ago`)), Array.isArray(r.text) ? el("p", "chips", ...r.text.map((t) => { const e = el("span", t.ok ? "ok" : "bad", `${t.v} ${t.why}`); return e; })) : el("p", "dim small num", `${r.kind}: ${r.text}`)));
+      return [el("h3", "", "Open now"), open.length ? el("ul", "grid", ...open) : el("p", "dim note", "Nothing is open. Say to your agent: \"run the tests in a sandbox\" or \"start a throwaway Postgres\"."), ...(runs.length ? [el("h3", "", "What agents ran and built"), el("ul", "grid", ...runs)] : []), el("p", "dim small note", "MnM removes these by itself when their time is up. Your own containers are never among them.")];
+    },
+    disk(d) {
+      const k = d.disk ?? {}, parts = [["images", "Images", "var(--mem)", "The programs your containers are made of"], ["cache", "Build cache", "var(--load)", "Makes the next build quick. The old part can go safely"], ["volumes", "Volumes", "var(--c3)", "Databases and other data. MnM never removes these"], ["containers", "Written inside containers", "var(--c4)", "Lost when a container is removed"]].filter(([id]) => k[id]);
+      if (!parts.length) return [el("p", "dim note", "Docker hasn't said yet what takes up room.")];
+      const sum = parts.reduce((a, [id]) => a + k[id].bytes, 0) || 1;
+      return [el("div", "bar", ...parts.map(([id, , color]) => { const i = tint(el("i"), color); i.style.flex = `${k[id].bytes / sum} 0 0`; return i; })),
+        el("ul", "", ...parts.map(([id, name, color, text]) => el("li", "part", tint(el("i"), color), el("div", "", el("p", "", name), el("p", "dim small", `${text}. ${k[id].count} in all${id !== "cache" ? `, ${k[id].active} in use` : ""}`)), el("b", "num", size(k[id].bytes))))),
+        el("p", "dim small note", `${k.bytes ? `Docker's own file is ${size(k.bytes)} on ${k.drive}. It doesn't get smaller by itself when things are removed, but Docker uses the room again. ` : ""}Ask your agent "what can go from Docker?" for a list with reasons.`)];
+    },
+  };
+  function draw() {
+    const s = last, d = s.data;
+    if (!d || d.engine !== "on") return main.replaceChildren(el("p", `top ${s.level === "ok" ? "" : s.level}`, el("span", "dot"), el("span", "", s.level === "ok" ? "Docker isn't running" : "Can't tell")), el("p", "dim note", s.text), d && s.level === "ok" ? el("p", "dim note", "Start Docker Desktop, and your containers appear here. To see what this looks like, press \"Load the demo\".") : "");
+    const level = d.demo ? d.demoLevel : s.level, bad = d.problems.length, kids = [];
+    if (d.demo) kids.push(el("p", "demo", "Example data, made up. Your own containers are not shown. Press \"Remove the demo\" to go back."));
+    kids.push(el("p", `top ${level}`, el("span", "dot"), el("span", "", bad ? count(bad, "problem") : d.running ? "All containers are well" : "No container runs")));
+    const free = d.disk?.free, fact = (v, t) => el("div", "", el("b", "", v), el("span", "dim small", t));
+    kids.push(el("div", "facts", fact(d.running, `running, ${d.stopped} stopped`), fact(mem(d.used), d.total ? `memory used, of ${mem(d.total)}` : "memory used"), d.temporary.length ? fact(d.temporary.length, "opened by MnM") : null, free != null ? fact(size(free), `free on ${d.disk.drive}`) : null));
+    if (bad) kids.push(el("ul", "problems", ...d.problems.map((p) => el("li", p.level, el("p", "", p.text), el("p", "dim small", `Ask your agent: "${p.ask}"`)))));
+    const tabs = [["containers", "Containers"], ["mnm", `Sandboxes${d.temporary.length ? ` (${d.temporary.length})` : ""}`], ["disk", "Disk"]];
+    const nav = el("nav"); nav.setAttribute("role", "tablist");
+    for (const [id, name] of tabs) { const b = el("button", "", name); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(id === tab)); b.addEventListener("click", () => { tab = id; draw(); }); nav.append(b); }
+    kids.push(nav, el("section", "", ...VIEWS[tab](d)));
+    main.replaceChildren(...kids);
+  }
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    if (!data.status) return;
+    last = data.status; draw();
+  });
+  if (/^#(mnm|disk)$/.test(location.hash)) tab = location.hash.slice(1);
+  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  say({ type: "mnm-ready" });
+</script>

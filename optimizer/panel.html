@@ -1,0 +1,245 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --fill: rgb(0 0 0 / 0.045); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --mem: #2f6fde; --load: #c2571a; --paper: #fff;
+    --c0: #2f6fde; --c1: #c2571a; --c2: #11804f; --c3: #9a45b8; --c4: #a07a00; --c5: #0b8291; --c6: #c23a6b; --c7: #5d6b7a; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --fill: rgb(255 255 255 / 0.06); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --mem: #72a7ff; --load: #ff9f66; --paper: #17171a;
+    --c0: #72a7ff; --c1: #ff9f66; --c2: #46c98b; --c3: #cf8be6; --c4: #e3c04f; --c5: #4fc3d1; --c6: #ff86ac; --c7: #a5b3c2; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p, h2, h3 { margin: 0; overflow-wrap: anywhere; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  button:focus-visible { outline: 2px solid var(--mem); outline-offset: 2px; border-radius: 6px; }
+  i.dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone, var(--dim)); }
+  .small { font-size: 13px; color: var(--dim); }
+  .banner { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 7px 10px; border-radius: 8px; background: var(--fill); font-size: 13px; color: var(--dim); }
+  .link { flex: none; color: var(--mem); font-size: 13px; }
+  .all { display: grid; gap: 18px; }
+  .list { display: grid; align-content: start; gap: 1px; }
+  .list button { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 1px 9px; padding: 7px 9px; border-radius: 8px; }
+  .list button:hover, .list button[aria-current="true"] { background: var(--fill); }
+  .list b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list button[aria-current="true"] b { font-weight: 600; }
+  .list em { font-style: normal; font-size: 13px; color: var(--tone, var(--dim)); font-variant-numeric: tabular-nums; }
+  .list button:not([data-tone="ok"]) em { color: var(--tone); }
+  .one { min-width: 0; }
+  h2 { font-size: 17px; font-weight: 600; }
+  h3 { margin: 22px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+  .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 8px; }
+  .big strong { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .big span { color: var(--tone, var(--dim)); font-weight: 500; }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .facts b { color: var(--ink); font-weight: 500; }
+  .note { margin-top: 10px; padding-left: 11px; border-left: 3px solid var(--tone, var(--line)); }
+  .note p + p { margin-top: 2px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg .on { fill: var(--ink); }
+  .chart { margin-top: 14px; }
+  .key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 13px; color: var(--dim); }
+  .key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 3px; background: var(--c); }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; margin-top: 9px; }
+  .row b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+  .row + .small, .bar + .small { margin-top: 6px; }
+  .row .bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+  .row .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--mem)); }
+  ul { margin: 6px 0 0; padding: 0; list-style: none; }
+  li { padding: 5px 0 5px 14px; position: relative; overflow-wrap: anywhere; }
+  li::before { content: ""; position: absolute; left: 1px; top: 13px; width: 5px; height: 5px; border-radius: 50%; background: var(--tone, var(--dim)); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+  th { font-weight: 500; color: var(--dim); padding: 2px 4px; text-align: center; }
+  th[scope="row"] { text-align: left; color: var(--ink); white-space: nowrap; padding-right: 8px; position: sticky; left: 0; background: var(--paper); }
+  td { min-width: 34px; height: 24px; padding: 0 5px; text-align: center; border-radius: 5px; background: var(--fill); white-space: nowrap; }
+  @media (max-width: 480px) { th { padding: 2px 1px; } td { min-width: 24px; padding: 0 3px; } table { border-spacing: 1px; } }
+  td.has { background: color-mix(in srgb, var(--c) 24%, transparent); }
+  .two { display: grid; gap: 0 28px; }
+  footer { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; }
+  .empty { max-width: 56ch; }
+  .empty p + p { margin-top: 10px; }
+  @media (min-width: 720px) { .all.many { grid-template-columns: 236px minmax(0, 1fr); gap: 26px; } .two { grid-template-columns: 1fr 1fr; } }
+</style>
+<main><p>Looking</p></main>
+<script>
+  const say = (message) => parent.postMessage(message, "*");
+  const main = document.querySelector("main");
+  const el = (tag, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+  const box = (tag, className, ...kids) => { const e = el(tag, "", className); e.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== "")); return e; };
+  const svg = (tag, set, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids.flat().filter(Boolean)); return e; };
+  const tone = (e, level) => { e.style.setProperty("--tone", `var(--${level})`); e.dataset.tone = level; return e; };
+  const color = (i) => `var(--c${i % 8})`;
+  const num = (v, digits = 6) => (v === null || v === undefined ? "none" : Number(v.toPrecision(digits)).toLocaleString("en-US", { maximumFractionDigits: 6 }));
+  const share = (g) => (g === 0 ? "0%" : g < 0.001 ? "less than 0.1%" : `${Number((100 * g).toPrecision(2))}%`);
+  const span = (s) => (s < 1 ? "under a second" : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 130000 ? `${Math.round(s / 3600)} hours` : `${Math.round(s / 86400)} days`);
+  const short = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+  const text = (x, y, t, more = {}) => { const e = svg("text", { x, y, ...more }); e.textContent = t; return e; };
+  const tip = (e, t) => { const n = svg("title", {}); n.textContent = t; e.append(n); return e; };
+  const link = (t, go) => { const b = el("button", t, "link"); b.type = "button"; b.onclick = go; return b; };
+  const act = (t, action) => { const b = link(t, () => { b.disabled = true; b.textContent = "Working"; say({ type: "mnm-act", action }); setTimeout(() => { b.disabled = false; b.textContent = t; }, 8000); }); return b; };
+  const width = () => Math.max(260, (document.querySelector(".one")?.clientWidth || main.clientWidth || 600));
+
+  const KINDS = { jobshop: "job shop", pack2d: "packing", bins: "bins and cutting", assign: "assignment", match: "pairs", facility: "locations", blend: "mix", flow: "network", model: "own model", written: "own model" };
+  /** What stands in the list, in two words. */
+  const brief = (p) => ({ running: p.gap !== null ? `${share(p.gap)} open` : "running", best: p.noGoal ? "fits" : "proven", found: p.gap !== null ? `within ${share(p.gap)}` : "found", impossible: "impossible", wrong: "wrong", stuck: "stuck", dead: "ended", failed: "error", endless: "no limit", none: "no plan" })[p.state] ?? p.state;
+  const words = (p) => {
+    const open = p.gap !== null && p.gap > 1e-6 ? `at most ${share(p.gap)} better is possible` : "";
+    if (p.state === "wrong") return ["bad", "don't use this plan"];
+    if (p.state === "best") return ["ok", p.noGoal ? "a plan that keeps every rule" : "proven best"];
+    if (p.state === "found") return [open ? "ok" : "warn", `${p.stopped ? "stopped by you, " : ""}${open || "not proven, and no limit is known"}`];
+    if (p.state === "running") return ["mem", `best so far${open ? `, ${open}` : ""}`];
+    return [p.level, p.value === null ? "" : `best so far${open ? `, ${open}` : ""}`];
+  };
+
+  // ---------- charts ----------
+  /** The best answer and the proven limit coming together over time. */
+  function closing(p) {
+    const h = p.history.filter((x) => x[1] !== null || x[2] !== null);
+    if (h.length < 3 || (p.ago !== null && p.took < 2)) return null; // nothing to see in a second
+    const W = width(), H = 132, L = 4, R = 4, T = 10, B = 20, end = Math.max(p.ago === null ? p.ran : p.took, h.at(-1)[0], 0.1);
+    // Limits from the first moment are far off; the scale is that of the later ones.
+    const v = h.map((x) => x[1]).filter((x) => x !== null), last = [p.value, p.bound].filter((x) => x !== null), lim = h.map((x) => x[2]).filter((x) => x !== null);
+    const near = lim.slice(Math.floor(lim.length / 3)), all = [...v.slice(Math.min(v.length - 1, Math.floor(v.length / 5))), ...near, ...last];
+    let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo || Math.abs(hi) * 0.02 || 1) * 0.08; lo -= pad; hi += pad;
+    const x = (t) => L + (t / end) * (W - L - R), y = (n) => T + (1 - (Math.max(lo, Math.min(hi, n)) - lo) / (hi - lo)) * (H - T - B);
+    const line = (k) => { let d = "", before = null; for (const s of h) if (s[k] !== null && s[k] !== before) { d += d ? `H${x(s[0]).toFixed(1)}V${y(s[k]).toFixed(1)}` : `M${x(s[0]).toFixed(1)} ${y(s[k]).toFixed(1)}`; before = s[k]; } return d && `${d}H${x(end).toFixed(1)}`; };
+    const a = line(1), b = line(2), from = h.find((s) => s[1] !== null && s[2] !== null);
+    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Best answer ${num(p.value)} and proven limit ${num(p.bound)} over time` });
+    if (a && b && from) { // the room that is left between them
+      const pts = h.filter((s) => s[0] >= from[0] && s[1] !== null && s[2] !== null); let up = `M${x(pts[0][0])} ${y(pts[0][1])}`, down = "";
+      pts.forEach((s, i) => { const nx = x(pts[i + 1]?.[0] ?? end); up += `V${y(s[1])}H${nx}`; });
+      for (let i = pts.length - 1; i >= 0; i--) { const nx = x(pts[i + 1]?.[0] ?? end); down += `${i === pts.length - 1 ? `L${nx} ${y(pts[i][2])}` : `V${y(pts[i][2])}`}H${x(pts[i][0])}`; }
+      g.append(svg("path", { d: `${up}${down}Z`, fill: "var(--fill)" }));
+    }
+    g.append(svg("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "var(--line)" }));
+    if (b) g.append(svg("path", { d: b, fill: "none", stroke: "var(--load)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+    if (a) g.append(svg("path", { d: a, fill: "none", stroke: "var(--mem)", "stroke-width": 2 }));
+    g.append(text(L, H - 5, "start"), text(W - R, H - 5, span(end), { "text-anchor": "end" }));
+    const key = box("div", "key"); for (const [c, t] of [["var(--mem)", `best answer${p.value !== null ? ` ${num(p.value)}` : ""}`], ["var(--load)", p.bound !== null ? `proven limit ${num(p.bound)}` : "no limit yet"]]) { const s = box("span", "", el("i"), t); s.style.setProperty("--c", c); key.append(s); }
+    return box("div", "chart", g, key);
+  }
+
+  function front(q) {
+    if (q.names.length < 2) return null;
+    const W = Math.min(560, width()), H = 230, L = 52, B = 34, R = 10, T = 10, xs = q.points.map((p) => p[0]), ys = q.points.map((p) => p[1]);
+    const scale = (v, a, b, flip) => { const lo = Math.min(...v), hi = Math.max(...v), d = hi - lo || 1; return [(n) => a + ((flip ? hi - n : n - lo) / d) * (b - a), lo, hi]; };
+    const [x, x0, x1] = scale(xs, L + 8, W - R - 8), [y, y0, y1] = scale(ys, T + 6, H - B - 8, true);
+    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Trade-off between ${q.names.join(" and ")}` });
+    g.append(svg("path", { d: `M${L} ${T}V${H - B}H${W - R}`, fill: "none", stroke: "var(--line)" }));
+    if (q.names.length === 2) g.append(svg("path", { d: [...q.points].sort((a, b) => a[0] - b[0]).map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(""), fill: "none", stroke: "var(--line)", "stroke-width": 1.5 }));
+    q.points.forEach((p, i) => g.append(tip(svg("circle", { cx: x(p[0]), cy: y(p[1]), r: i === q.knee ? 6 : 4, fill: i === q.knee ? "var(--load)" : "var(--mem)" }), q.names.map((n, k) => `${n} ${num(p[k])}`).join(", "))));
+    g.append(text(L, H - B + 14, num(x0, 4)), text(W - R, H - B + 14, num(x1, 4), { "text-anchor": "end" }), text((L + W) / 2, H - 4, `${q.names[0]}, ${q.up[0] ? "more" : "less"} is better`, { "text-anchor": "middle" }), text(L - 6, T + 9, num(y1, 4), { "text-anchor": "end" }), text(L - 6, H - B, num(y0, 4), { "text-anchor": "end" }));
+    const k = q.knee !== null && q.points[q.knee];
+    return [el("p", `${q.names[1]} upwards, ${q.up[1] ? "more" : "less"} is better. ${q.names[2] ? `The third goal, ${q.names[2]}, is in the dot's label. ` : ""}`, "small"), g,
+      el("p", `${q.points.length} plans that nothing beats${q.complete ? ", and there are no others" : ""}.${k ? ` The orange one is the bend: ${q.names.map((n, i) => `${n} ${num(k[i])}`).join(", ")}.` : ""}`, "small")];
+  }
+
+  // ---------- drawings ----------
+  const DRAW = {
+    routes(d) {
+      const pts = [d.depot, ...d.routes.flatMap((r) => r.stops.map((s) => [s[1], s[2]])), ...d.skipped.map((s) => [s[1], s[2]])], xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1, W = Math.min(560, width()), k = Math.min((W - 32) / w, 380 / h), H = h * k + 32;
+      const x = (v) => (W - w * k) / 2 + (v - x0) * k, y = (v) => H - 16 - (v - y0) * k, few = pts.length < 32 && W > 380;
+      const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Map of ${d.routes.length} routes` }), key = box("div", "key");
+      d.routes.forEach((r, i) => { g.append(svg("path", { d: `M${x(d.depot[0])} ${y(d.depot[1])}${r.stops.map((s) => `L${x(s[1]).toFixed(1)} ${y(s[2]).toFixed(1)}`).join("")}Z`, fill: "none", stroke: color(i), "stroke-width": 1.8, "stroke-linejoin": "round", opacity: 0.85 })); const s = box("span", "", el("i"), `${r.name}, ${r.stops.length} stop${r.stops.length === 1 ? "" : "s"}`); s.style.setProperty("--c", color(i)); key.append(s); });
+      const put = pts.map((q) => [x(q[0]) - 5, y(q[1]) - 5, 10, 10]); // names that would lie over a dot or another name are left out; pointing at the dot shows them
+      const label = (n, a, b) => { const w = n.length * 6.3; for (const [q, more] of [[a + 7, {}], [a - 7, { "text-anchor": "end" }]]) { const r = [more["text-anchor"] ? q - w : q, b - 5, w, 10]; if (r[0] < 0 || r[0] + w > W || put.some((o) => r[0] < o[0] + o[2] && o[0] < r[0] + r[2] && r[1] < o[1] + o[3] && o[1] < r[1] + r[3])) continue; put.push(r); return text(q, b + 4, n, more); } return null; };
+      d.routes.forEach((r, i) => r.stops.forEach((s, n) => { g.append(tip(svg("circle", { cx: x(s[1]), cy: y(s[2]), r: 4, fill: color(i), stroke: "var(--paper)", "stroke-width": 1.5 }), `${s[0]}: ${r.name}, stop ${n + 1}`)); const t = few && label(short(s[0], 14), x(s[1]), y(s[2])); if (t) g.append(t); }));
+      d.skipped.forEach((s) => g.append(tip(svg("circle", { cx: x(s[1]), cy: y(s[2]), r: 4, fill: "none", stroke: "var(--dim)" }), `${s[0]}: skipped`)));
+      g.append(tip(svg("rect", { x: x(d.depot[0]) - 6, y: y(d.depot[1]) - 6, width: 12, height: 12, rx: 2, fill: "var(--ink)", stroke: "var(--paper)", "stroke-width": 1.5 }), "Start"));
+      if (d.skipped.length) key.append(el("span", `${d.skipped.length} skipped`));
+      return ["The routes", g, key];
+    },
+    gantt(d) {
+      const W = width(), L = Math.min(110, W * 0.26), R = 8, row = 26, end = Math.max(...d.bars.map((b) => b[2]), 1), jobs = [...new Set(d.bars.map((b) => b[3]))], same = d.rows.every((r) => jobs.includes(r)), H = d.rows.length * row + 22, x = (t) => L + (t / end) * (W - L - R);
+      const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Schedule" });
+      d.rows.forEach((r, i) => { g.append(svg("line", { x1: L, x2: W - R, y1: (i + 1) * row, y2: (i + 1) * row, stroke: "var(--line)" }), text(0, i * row + 17, short(r, Math.floor(L / 6.6)), { class: "on" })); });
+      for (const [r, a, b, j] of d.bars) { const i = d.rows.indexOf(r); if (i < 0) continue; const w = Math.max(1.5, x(b) - x(a) - 1); g.append(tip(svg("rect", { x: x(a), y: i * row + 4, width: w, height: row - 8, rx: 4, fill: `color-mix(in srgb, ${color(same ? 0 : jobs.indexOf(j))} 34%, transparent)`, stroke: color(same ? 0 : jobs.indexOf(j)) }), `${j}: ${num(a)} to ${num(b)}`)); if (!same && w > 26) g.append(text(x(a) + 5, i * row + 17, short(j, Math.floor((w - 6) / 6.4)), { class: "on" })); }
+      g.append(text(L, H - 5, "0"), text(W - R, H - 5, num(end), { "text-anchor": "end" }));
+      return ["The schedule", g];
+    },
+    roster(d) {
+      const t = el("table"), head = box("tr", "", el("th"), d.days.map((x) => el("th", width() < 520 && d.days.every((y) => !/\d/.test(y)) ? x.slice(0, 2) : x)), el("th", "")); t.append(box("thead", "", head)); const body = el("tbody"), one = new Set(d.shifts.map((s) => s[0])).size === d.shifts.length;
+      for (const [who, days] of d.people) { const n = el("th", who); n.scope = "row"; body.append(box("tr", "", n, days.map((s) => { const c = el("td", s ? (width() < 520 && one ? s[0] : s) : ""); if (s) { c.className = "has"; c.style.setProperty("--c", color(d.shifts.indexOf(s))); c.title = s; } return c; }), el("th", String(days.filter(Boolean).length)))); }
+      t.append(body);
+      const key = box("div", "key"); d.shifts.forEach((s, i) => { const k = box("span", "", el("i"), s); k.style.setProperty("--c", color(i)); key.append(k); });
+      return ["The roster", box("div", "scroll", t), key];
+    },
+    boxes(d) {
+      const W = Math.min(440, width()), k = Math.min(W / d.width, 420 / d.height), names = [...new Set(d.boxes.map((b) => b[0]))], g = svg("svg", { viewBox: `0 0 ${W} ${d.height * k + 2}`, role: "img", "aria-label": "Packing", style: `max-width:${W}px` });
+      g.append(svg("rect", { x: 1, y: 1, width: d.width * k - 2, height: d.height * k, fill: "none", stroke: "var(--dim)", "stroke-dasharray": "3 3" }));
+      for (const [n, x, y, w, h] of d.boxes) { const c = color(names.indexOf(n)); g.append(tip(svg("rect", { x: x * k + 1, y: (d.height - y - h) * k + 1, width: Math.max(1, w * k - 2), height: Math.max(1, h * k - 2), rx: 2, fill: `color-mix(in srgb, ${c} 28%, transparent)`, stroke: c }), `${n}: ${num(w)} by ${num(h)}`)); if (w * k > 30 && h * k > 15) g.append(text(x * k + 6, (d.height - y - h) * k + 15, short(n, Math.floor((w * k - 8) / 6.4)), { class: "on" })); }
+      const used = d.boxes.reduce((s, b) => s + b[3] * b[4], 0) / (d.width * d.height);
+      return ["The packing", g, el("p", `${num(d.width)} wide, ${num(d.height)} high, ${share(used)} filled`, "small")];
+    },
+    bins(d) {
+      const names = [...new Set(d.bins.flatMap((b) => b[2].map((i) => i[0])))], W = width(), most = Math.max(...d.bins.map((b) => b[1])), H = d.bins.length * 22, g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Bins" }), key = box("div", "key");
+      d.bins.forEach(([n, size, items], i) => { let at = 0; g.append(svg("rect", { x: 0.5, y: i * 22 + 2, width: (size / most) * (W - 1), height: 17, rx: 3, fill: "var(--fill)" })); for (const [name, s, k] of items) for (let q = 0; q < k; q++) { const w = (s / most) * (W - 1); g.append(tip(svg("rect", { x: at + 0.5, y: i * 22 + 2, width: Math.max(1, w - 1.5), height: 17, rx: 3, fill: `color-mix(in srgb, ${color(names.indexOf(name))} 55%, transparent)` }), `${name}: ${num(s)}`)); if (w > 24) g.append(text(at + 5, i * 22 + 14.5, short(name, Math.floor(w / 7)), { class: "on" })); at += w; } });
+      return [`The ${d.bins.length + d.more} bins`, g, d.more ? el("p", `${d.more} more aren't drawn`, "small") : null];
+    },
+    bars(d) {
+      const most = Math.max(...d.bars.map((b) => b[1]), 1e-9), used = d.bars.reduce((s, b) => s + b[1], 0);
+      return ["What is chosen", ...d.bars.map(([n, a, v]) => { const f = el("i"); f.style.width = `${(100 * a) / most}%`; return box("div", "row", el("span", n), el("b", `${num(a)}${v ? `, worth ${num(v)}` : ""}`), box("div", "bar", f)); }), el("p", `${num(used)}${d.most !== null ? ` of ${num(d.most)}` : ""} ${d.unit}`, "small")];
+    },
+    links(d) {
+      const from = [...new Set(d.links.map((l) => l[0]))];
+      return ["Who goes with whom", ...from.map((f) => { const mine = d.links.filter((l) => l[0] === f); return box("div", "row", el("span", f), el("b", mine.map((l) => `${l[1]}${l[2] !== null ? ` (${num(l[2])})` : ""}`).join(", "))); }), d.off.length ? el("p", `Not used: ${d.off.join(", ")}`, "small") : null];
+    },
+    list: (d) => ["The plan", ...d.rows.map(([k, v]) => box("div", "row", el("span", k), el("b", v)))],
+  };
+
+  const part = (title, ...kids) => (kids.flat().some(Boolean) ? box("section", "", el("h3", title), ...kids) : null);
+  function costs(p) {
+    if (!p.costly.length) return null;
+    const most = Math.max(...p.costly.map((c) => c.without ?? 0), 1e-9);
+    return part("What the rules cost", p.costly.map((c) => { const f = el("i"); f.style.width = `${c.endless ? 100 : Math.max(2, (100 * c.without) / most)}%`; f.style.background = "var(--load)"; return box("div", "row", el("span", c.rule), el("b", c.endless ? "without it, no end" : `${num(c.without, 4)}${c.sure ? "" : " or more"}`), box("div", "bar", f), c.looser ? el("p", `${num(c.by)} looser gives ${num(c.looser, 4)}`, "small") : null); }), el("p", "How much better the answer would be without that one rule.", "small"));
+  }
+  const helps = (p) => p.levers.length ? part("What would help", p.levers.map((l) => { const b = el("b", l.none ? "impossible" : l.value === null ? "not known" : Math.abs(l.better) < 1e-9 ? "no difference" : `${num(Math.abs(l.better), 4)} ${l.better > 0 ? "better" : "worse"}${l.sure ? "" : ", about"}`); if (l.better > 1e-9) b.style.color = "var(--ok)"; else if (l.none || l.better < -1e-9) b.style.color = "var(--dim)"; return box("div", "row", el("span", l.what), b); })) : null;
+  function clash(c) {
+    if (!c) return null;
+    const rules = tone(box("ul", "", c.rules.map((r) => el("li", r)), c.more ? el("li", `and ${c.more} more`) : null), "warn");
+    return box("section", "", part("These rules can't hold together", c.rules.length ? rules : el("p", c.why), c.rules.length && c.minimal ? el("p", "Take away any one of them and there is a plan.", "small") : null),
+      c.give.length ? part(`The least that has to give${c.proven ? ", proven" : ""}`, c.give.map((g) => box("div", "row", el("span", g.rule), el("b", g.to !== null ? `to ${num(g.to)}` : `by ${num(g.by)}`)))) : null);
+  }
+  function check(p) {
+    const c = p.check; if (!c) return null;
+    return tone(box("div", "note", el("p", c.ok && c.cases ? `${p.value === null ? "" : "Checked. "}${c.text}.` : `${c.text}.`), c.problems.map((x) => el("p", x)), c.ok && c.cases ? el("p", `Tested on ${c.cases} tiny cases by trying everything: right on ${c.agreed}.`, "small") : null), c.level);
+  }
+
+  function detail(p) {
+    const [level, state] = words(p), one = box("div", "one", el("h2", p.name), el("p", [KINDS[p.kind] ?? p.kind, p.size, p.ago === null ? "running now" : p.demo ? "" : `${span(p.ago)} ago`].filter(Boolean).join(", "), "small"));
+    const now = document.querySelector(".one"); if (!now) main.append(one); // so that the drawings know how wide they can be
+    if (p.value !== null) one.append(tone(box("div", "big", p.noGoal ? null : el("strong", num(p.value)), el("span", state)), level));
+    if (["impossible", "none", "dead", "failed", "endless", "stuck"].includes(p.state) || (p.state === "running" && p.value === null)) one.append(tone(box("div", "note", el("p", p.text[0].toUpperCase() + p.text.slice(1) + ".")), p.level));
+    if (p.goals.length > 1) one.append(box("div", "facts", p.goals.map(([k, v]) => box("span", "", `${k} `, el("b", num(v))))));
+    one.append(check(p) ?? "");
+    const drawn = p.picture && DRAW[p.picture.type]?.(p.picture);
+    one.append(closing(p) ?? "", clash(p.conflict) ?? "", drawn ? part(...drawn) : p.cut ? part("The plan", el("p", "It is too big to draw here. Ask your agent for it.", "small")) : "");
+    const a = costs(p), b = helps(p); one.append(box("div", a && b ? "two" : "", a, b));
+    if (p.pareto) one.append(part(`Trade-off: ${p.pareto.names.join(" against ")}`, front(p.pareto)));
+    const n = p.noise; if (n) one.append(part(`If the numbers are up to ${num(n.by)}% off`, el("p", `This plan keeps every rule in ${share(n.share)} of the tries.`), n.share < 1 && n.breaks ? el("p", `What goes wrong first: ${n.breaks}.`, "small") : null, n.safe ? el("p", `A safer plan holds in ${share(n.safe.share)} and comes to ${num(n.safe.value)}.`) : null));
+    const r = p.repair; if (r) one.append(part("Repairing the old plan", el("p", `At least ${r.least} of ${r.of} old choices have to change.`), r.rows.map((x) => box("div", "row", el("span", `Up to ${x[0]} changes`), el("b", `${num(x[1])}${x[2] ? "" : ", not proven"}`)))));
+    if (p.solver) one.append(part("How it was solved", el("p", `${p.solver}, ${span(p.took)}. ${p.why}`, "small"), p.notes.map((t) => el("p", t, "small"))));
+    return one;
+  }
+
+  let last = null, picked = null, look = false;
+  function draw() {
+    const { status, theme } = last; document.documentElement.dataset.theme = theme;
+    if (!status) return;
+    if (!status.data?.problems) return main.replaceChildren(tone(box("p", "top", status.text), status.level));
+    const all = status.data.problems, own = all.filter((p) => !p.demo), demo = all.filter((p) => p.demo), showDemo = demo.length && (look || !own.length), list = showDemo ? demo : own;
+    if (!list.length) return main.replaceChildren(box("div", "empty", el("h2", "Nothing planned yet"), el("p", "Tell an agent what has to be planned and where the numbers are, for example: \"Plan Monday's delivery routes from stops.csv, three vans of 800 kg, everybody served before noon.\""), el("p", "You get the best plan with a proof, or how much better it could still be. Every plan is checked by a second program before you see it.", "small"), box("footer", "", act("Load the demo", "demo"))));
+    const p = list.find((x) => x.id === picked) ?? list[0], kids = [];
+    if (showDemo) kids.push(box("div", "banner", el("span", "Demo: made-up problems, solved for real"), own.length ? link("Back to mine", () => { look = false; draw(); }) : act("Remove the demo", "undemo")));
+    const names = box("nav", "list", list.map((x) => { const b = tone(box("button", "", el("i", "", "dot"), el("b", x.name), el("em", brief(x))), x.state === "running" ? "mem" : x.level); b.type = "button"; b.setAttribute("aria-current", String(x === p)); b.onclick = () => { picked = x.id; draw(); }; return b; }));
+    if (status.data.more) names.append(el("p", `${status.data.more} older not shown`, "small"));
+    const frame = box("div", `all${list.length > 1 ? " many" : ""}`, list.length > 1 ? names : null, box("div", "one"));
+    main.replaceChildren(...kids, frame);
+    const one = detail(p); frame.lastChild.replaceWith(one);
+    const foot = box("footer", "", list.some((x) => x.state === "running" || x.state === "stuck") && !showDemo ? act("Stop what is running", "stop") : null, !showDemo && list.some((x) => x.ago !== null) ? act("Clear the finished ones", "clear") : null, !showDemo && demo.length ? link("Look at the demo", () => { look = true; picked = null; draw(); }) : null);
+    if (foot.childElementCount) main.append(foot);
+  }
+  addEventListener("message", ({ source, data }) => { if (source !== parent || data?.type !== "mnm-state") return; last = data; draw(); });
+  let before = 0; addEventListener("resize", () => { if (last && innerWidth !== before) { before = innerWidth; draw(); } });
+  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  say({ type: "mnm-ready" });
+</script>

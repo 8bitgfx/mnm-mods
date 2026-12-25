@@ -1,0 +1,27 @@
+{
+  "id": "math-lab",
+  "name": "Math Lab",
+  "about": "Proof maps, counterexample hunts, checked derivations, SAT/SMT, sequences, extremal bounds, certified numbers, Lean. Shows what is proved, what broke and what to attack next.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 60 },
+  "panel": "panel.html",
+  "skill": "skill",
+  "actions": [
+    { "id": "demo", "label": "Load the demo", "run": "node demo.mjs" },
+    { "id": "demo-off", "label": "Remove the demo", "run": "node demo.mjs remove" }
+  ],
+  "needs": [
+    { "cli": "uv", "why": "Runs the Python tools: counterexamples, derivations, logic, certified numbers, sequences", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "winget install --id=astral-sh.uv -e", "optional": true },
+    { "cli": "lean", "why": "Formal proofs in Lean 4, about 3 GB. Everything else works without it", "url": "https://github.com/leanprover/elan/releases", "install": "elan default stable", "optional": true }
+  ],
+  "team": {
+    "signs": ["theorem", "lemma", "conjecture", "counterexample", "prove that", "mathematical proof", "proof by induction", "number theory", "combinatorics", "diophantine", "ramsey", "graph theory", "sat solver", "smt solver", "satisfiability", "z3", "lean 4", "mathlib", "formal proof", "oeis", "recurrence relation", "closed form", "interval arithmetic", "logic puzzle", "extremal"],
+    "experts": [
+      { "field": "breaking claims", "eyes": "Small and degenerate cases first: 0, 1, empty, equal, negative, disconnected. Quantifiers in the wrong order, a case left out, a bound that holds only for what was tried, hypotheses that nothing meets." },
+      { "field": "proof reading", "eyes": "Each step's reason, what is divided by, branch cuts, swapped limits, induction bases, circles, assumptions nobody stated, and whether the formal or coded statement says the same as the claim in words." },
+      { "field": "restating problems", "eyes": "The same claim as a graph, algebra, geometry, a game or SAT; invariants, symmetry, extremal cases; whether a known theorem, sequence or bound already settles it." }
+    ],
+    "rules": "team/rules.md",
+    "checks": [{ "id": "proved-means-proved", "why": "Claims marked proved have to carry evidence that still stands", "run": "node team/check.mjs" }]
+  }
+}

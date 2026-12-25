@@ -1,0 +1,26 @@
+{
+  "id": "forecaster",
+  "name": "Forecaster",
+  "about": "A track record for every AI and you: forecasts that can't be edited, scored, calibrated, pooled blind, and decisions and time series built on them.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 300 },
+  "panel": "panel.html",
+  "skill": "skill",
+  "actions": [
+    { "id": "demo-load", "label": "Load the demo", "run": "node actions.mjs demo" },
+    { "id": "demo-remove", "label": "Remove the demo", "run": "node actions.mjs clear" },
+    { "id": "check", "label": "Check the book", "run": "node actions.mjs check" }
+  ],
+  "needs": [
+    { "cli": "uv", "why": "Runs the time series tool. All the rest works without it", "url": "https://docs.astral.sh/uv/getting-started/installation/", "install": "pip install uv", "optional": true }
+  ],
+  "team": {
+    "signs": ["brier score", "superforecasting", "superforecaster", "calibrated probability", "calibrated forecast", "prediction market", "prediction markets", "polymarket", "kalshi", "metaculus", "what is the probability", "what are the chances", "what are the odds", "how likely is it", "assign probabilities", "probability forecast", "probabilistic forecast", "forecasting question", "reference class forecasting", "premortem", "pre-mortem", "fermi estimate", "expected utility", "value of information", "decision analysis", "time series forecast", "forecast the time series", "forecast from the csv", "demand forecasting"],
+    "experts": [
+      { "field": "forecasting", "eyes": "Asks which past cases this belongs to and how often they ended that way, before any story. Checks that each question has an exact rule and date, and that a number moves when news comes." },
+      { "field": "decision analysis", "eyes": "Asks at which probability the choice would change. If none in reach does, more forecasting is waste. Checks regret, the option to wait, and what is cheapest to find out first." }
+    ],
+    "rules": "team/rules.md",
+    "checks": [{ "id": "forecasts-in-book", "why": "Every chance in a forecast report points to a question in the book, with rules, and the number is still the current one", "run": "node team/check.mjs" }]
+  }
+}

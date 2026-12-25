@@ -1,0 +1,238 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --soft: rgb(0 0 0 / 0.035); --card: #fff; --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --blue: #2f6fde; --violet: #7a4fd0; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --soft: rgb(255 255 255 / 0.05); --card: #232327; --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --blue: #72a7ff; --violet: #b596ff; }
+  html { scrollbar-width: none; } /* a scrollbar that comes and goes would change the width, and with it the height */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p, h2, ul { margin: 0; padding: 0; overflow-wrap: anywhere; }
+  h2 { font-size: 15px; font-weight: 600; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  button:focus-visible, g:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
+  section + section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .top { display: flex; align-items: baseline; gap: 9px; font-size: 17px; font-weight: 600; }
+  .top i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--dim)); align-self: center; }
+  .top span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .note { margin-top: 4px; color: var(--tone, var(--dim)); }
+  .small, .row span { color: var(--dim); }
+  .small { font-size: 13px; }
+  .gap { margin-top: 8px; }
+  .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; padding: 8px 12px; border: 1px dashed var(--violet); border-radius: 8px; }
+  .banner p { flex: 1 1 200px; }
+  .go { flex: none; padding: 4px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); font-size: 14px; }
+  .go:hover { border-color: var(--dim); }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; border-bottom: 1px solid var(--line); }
+  nav button { padding: 5px 0; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
+  nav small { font-size: 12px; font-weight: 400; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .view { margin-top: 14px; }
+  .chip { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 12px; line-height: 18px; color: var(--c); border: 1px solid var(--c); white-space: nowrap; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--dim); }
+  .key i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; background: var(--c); }
+  svg { display: block; width: 100%; }
+  .map { margin-top: 12px; }
+  .map text { fill: var(--ink); font: 600 13px -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  .map text.t { fill: var(--dim); font-weight: 400; font-size: 11.5px; }
+  .map g { cursor: pointer; }
+  .map rect.b { fill: var(--card); stroke: var(--c); stroke-width: 1.5; }
+  .map g[aria-pressed="true"] rect.b { stroke-width: 3; }
+  .map path { fill: none; stroke: var(--dim); stroke-width: 1.3; opacity: 0.55; }
+  .map path.hot { stroke: var(--bad); opacity: 1; stroke-width: 1.8; }
+  .map path.lit { stroke: var(--ink); opacity: 0.9; }
+  .box { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: var(--soft); }
+  .box p + p { margin-top: 5px; }
+  .list { list-style: none; }
+  .list li { padding: 9px 0; border-top: 1px solid var(--line); }
+  .list li:first-child { border-top: 0; padding-top: 2px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .head > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  .head time, .head .small { flex: none; }
+  code { font: 13px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+  .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 28px; }
+  .limits section, .limits section + section { margin: 0; padding: 0 0 14px; border-top: 0; }
+  .limits { row-gap: 16px; }
+  .big { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lines path { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px 28px; }
+  @media (min-width: 720px) { .two { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+</style>
+<main><p class="top"><i></i><span>Looking</span></p></main>
+<script>
+  const say = (message) => parent.postMessage(message, "*");
+  const main = document.querySelector("main");
+  const el = (tag, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+  const box = (tag, className, ...kids) => { const e = el(tag, "", className); e.append(...kids.filter((k) => k !== null)); return e; };
+  const svg = (tag, set, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); e.append(...kids); return e; };
+  const color = (e, c) => { e.style.setProperty("--c", c); return e; };
+  const press = (label, className, does) => { const b = el("button", label, className); b.type = "button"; b.onclick = does; return b; };
+  const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+
+  const STATE = { proved: ["var(--ok)", "proved"], argued: ["var(--blue)", "argued"], tested: ["var(--violet)", "only tested"], assumed: ["var(--warn)", "assumed"], open: ["var(--dim)", "open"], broken: ["var(--bad)", "broken"] };
+  const tone = (s) => (STATE[s] ?? STATE.open)[0];
+  const chip = (s) => color(el("span", (STATE[s] ?? STATE.open)[1], "chip"), tone(s));
+  const MEANS = { proved: "a program checked it, with evidence", argued: "somebody wrote down a proof in words", tested: "no counterexample so far, which is no proof", assumed: "taken for granted", open: "nothing backs it yet", broken: "it is false, or its evidence fell" };
+  function ago(at) {
+    const m = (Date.now() - Date.parse(at)) / 60000;
+    return !Number.isFinite(m) ? "" : m < 1.5 ? "just now" : m < 60 ? `${Math.round(m)} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+  }
+
+  let status = null, tab = "", which = 0, picked = null;
+
+  // ---------- the proof map ----------
+  function cut(text, width, size) { const n = Math.floor(width / size); return text.length <= n ? text : n < 4 ? "" : `${text.slice(0, n - 1).trimEnd()}\u2026`; }
+  /** Rows run from the claim at the top to what stands by itself at the bottom. An arrow leads from what is needed up to what needs it. */
+  function drawing(m, width) {
+    const rows = [...m.rows].reverse(), gapX = width < 500 ? 8 : 16, bend = 6, isBox = (k) => m.nodes[k] !== undefined;
+    const boxes = (r) => r.filter(isBox).length, wide = Math.min(210, ...rows.map((r) => (width - gapX * (r.length - 1) - bend * (r.length - boxes(r))) / Math.max(1, boxes(r)))), words = wide >= 84, h = words ? 46 : 30, step = h + (width < 500 ? 34 : 38);
+    const at = {}, through = {};
+    rows.forEach((r, y) => { let x = (width - (boxes(r) * wide + (r.length - boxes(r)) * bend + (r.length - 1) * gapX)) / 2; for (const k of r) { if (isBox(k)) at[k] = [x, 3 + y * step]; else (through[k] ??= []).push([x + bend / 2, 3 + y * step]); x += (isBox(k) ? wide : bend) + gapX; } });
+    const root = svg("svg", { viewBox: `0 0 ${width} ${rows.length * step - (step - h) + 6}`, role: "group", "aria-label": `Proof map of ${m.name}` });
+    for (const [id, n] of Object.entries(m.nodes)) for (const k of n.needs) {
+      if (!at[k] || !at[id]) continue;
+      const stops = [[at[id][0] + wide / 2, at[id][1] + h + 1, true], ...(through[`${id}>${k}`] ?? []).flatMap(([x, y]) => [[x, y, false], [x, y + h, true]]), [at[k][0] + wide / 2, at[k][1], false]];
+      let d = `M${stops[0][0]} ${stops[0][1]}`;
+      for (let i = 1; i < stops.length; i++) { const [x1, y1] = stops[i - 1], [x2, y2] = stops[i], mid = (y1 + y2) / 2; d += i % 2 ? `C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}` : `L${x2} ${y2}`; }
+      const weak = m.nodes[k].own === "broken" || (n.because.includes(k) && m.nodes[k].real === "open" && m.broke.some((x) => x.id === id));
+      root.append(svg("path", { d, class: weak ? "hot" : picked === id || picked === k ? "lit" : "" }));
+    }
+    for (const [id, n] of Object.entries(m.nodes)) {
+      const [x, y] = at[id], fell = n.own !== n.real, name = cut(id, wide - 15, words ? 7.4 : 7);
+      const g = svg("g", { tabindex: "0", role: "button", "aria-pressed": String(picked === id), "aria-label": `${id}, ${STATE[n.real][1]}: ${n.text}` });
+      color(g, tone(n.real));
+      g.append(svg("rect", { class: "b", x, y, width: wide, height: h, rx: 8, "stroke-dasharray": n.real === "open" || fell ? "5 4" : "none" }), svg("rect", { x: x + 1, y: y + 1, width: 5, height: h - 2, rx: 3, fill: "var(--c)" }));
+      const t = svg("text", { x: x + 11, y: y + (words ? 18 : 20) }); t.textContent = name || "\u2026"; g.append(t);
+      if (words) { const s = svg("text", { class: "t", x: x + 11, y: y + 35 }); s.textContent = cut(n.text, wide - 20, 5.9); g.append(s); const w = svg("text", { class: "t", x: x + wide - 8, y: y + 18, "text-anchor": "end" }); w.style.fill = "var(--c)"; if (wide > 150 && wide > 30 + name.length * 7.6 + STATE[n.real][1].length * 6.2) w.textContent = STATE[n.real][1]; g.append(w); }
+      const title = svg("title", {}); title.textContent = `${id}: ${n.text}`; g.append(title);
+      g.onclick = () => { picked = picked === id ? null : id; draw(); };
+      g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick(); } };
+      root.append(g);
+    }
+    return box("div", "map", root);
+  }
+  function details(m) {
+    const n = m.nodes[picked];
+    if (!n) return null;
+    const line = (label, text) => { const p = el("p", "", "small"); p.append(el("b", `${label} `), text); return p; };
+    const b = box("div", "box", box("p", "head", el("b", picked), chip(n.real)), el("p", n.text));
+    if (n.own !== n.real) b.append(line("Held down.", `It calls itself ${STATE[n.own][1]}, but it needs ${n.because.join(", ")}.`));
+    else b.append(line(`${STATE[n.real][1][0].toUpperCase()}${STATE[n.real][1].slice(1)}:`, `${MEANS[n.real]}.`));
+    if (n.needs.length) b.append(line("Needs", n.needs.join(", ")));
+    if (n.why) b.append(line("Argument:", n.why));
+    if (n.evidence) b.append(line("Evidence:", `${n.evidence.claim} (${n.evidence.id})`));
+    for (const s of n.stated) b.append(line("Assumes, as stated:", s));
+    if (n.read.length) b.append(line("Read by", n.read.join(", ")));
+    if (n.by) b.append(line("Last changed by", `${n.by}, ${ago(n.at)}`));
+    return b;
+  }
+  function mapView(data, width) {
+    const view = el("div"), m = data.maps[Math.min(which, data.maps.length - 1)];
+    if (!m) return box("div", "", el("p", "No proof map yet.", "note"), el("p", "Tell an agent: \u201cSplit this claim into lemmas on a proof map and attack it.\u201d", "gap"));
+    if (data.maps.length > 1) { const pick = box("p", "key"); data.maps.forEach((x, i) => { const b = press(x.name, "go", () => { which = i; picked = null; draw(); }); b.setAttribute("aria-pressed", String(i === which)); if (i === which) b.style.borderColor = "var(--ink)"; pick.append(b); }); view.append(pick); }
+    view.append(box("p", "head gap", el("b", m.claim), chip(m.state)));
+    const but = m.state === "proved" ? (m.assumes.length ? `Proved, as long as ${m.assumes.join(", ")} ${m.assumes.length === 1 ? "is" : "are"} true.` : "Proved, with nothing left open under it.") : m.because.length ? `The claim can't be stronger than ${m.because.join(", ")}.` : `The claim is ${STATE[m.state][1]}: ${MEANS[m.state]}.`;
+    view.append(el("p", but, "note"));
+    for (const u of m.unstated) { const p = el("p", `Nobody stated this, but ${u.id} rests on it: ${u.what}`, "note"); p.style.setProperty("--tone", "var(--warn)"); view.append(p); }
+    const side = el("div"), steps = box("ul", "list");
+    for (const s of m.next) steps.append(box("li", "", box("p", "head", press(s.id, "", () => { picked = s.id; draw(); }), chip(s.state)), el("p", s.text), el("p", `${s.why[0].toUpperCase()}${s.why.slice(1)}.`, "small")));
+    side.append(el("h2", "What to attack next"), m.next.length ? steps : el("p", "No weak spot left. A second reader, or a formal proof, is what remains.", "small gap"));
+    const left = el("div"), w = width >= 720 ? Math.floor((width - 28) * 1.7 / 2.7) : width;
+    left.append(drawing(m, w));
+    const key = box("div", "key"), here = new Set(Object.values(m.nodes).map((n) => n.real));
+    for (const [s, [c, name]] of Object.entries(STATE)) if (here.has(s)) key.append(box("span", "", color(el("i"), c), `${m.count[s] ?? 0} ${name}`));
+    if (m.hidden) key.append(el("span", `${m.hidden} more not drawn`));
+    left.append(key);
+    const d = details(m);
+    left.append(d ?? el("p", "Click a box to read it. A dashed box isn't settled.", "small gap"));
+    const two = box("div", "two", left, box("div", "", side));
+    two.style.marginTop = "6px";
+    view.append(two);
+    return view;
+  }
+
+  // ---------- bounds ----------
+  const HOW = { witness: "an example", unsat: "a proof that more is impossible", formula: "a known formula", cited: "cited, not checked here" };
+  function gap(b) {
+    const pts = b.history.filter((p) => p[1] !== null || p[2] !== null), vals = pts.flatMap((p) => [p[1], p[2]]).filter((v) => v !== null);
+    if (pts.length < 2) return null;
+    const lo = Math.min(...vals), hi = Math.max(...vals), y = (v) => 50 - ((v - lo) / (hi - lo || 1)) * 44, n = pts.length, x = (i) => (i / n) * 100;
+    const steps = (k) => { let d = "", last = null; pts.forEach((p, i) => { if (p[k] === null) return; d += last === null ? `M${x(i)} ${y(p[k])}` : `V${y(p[k])}`; d += `H${x(i + 1)}`; last = p[k]; }); return d; };
+    const s = svg("svg", { viewBox: "0 0 100 56", preserveAspectRatio: "none", role: "img", "aria-label": `The bounds went from ${pts[0][1] ?? "?"} to ${pts[0][2] ?? "?"} down to ${b.lower ?? "?"} to ${b.upper ?? "?"}` });
+    s.style.height = "56px";
+    const from = pts.findIndex((p) => p[1] !== null && p[2] !== null);
+    if (from >= 0) { let up = "", down = ""; for (let i = from; i < n; i++) { up += `${i === from ? "M" : "L"}${x(i)} ${y(pts[i][2])}L${x(i + 1)} ${y(pts[i][2])}`; down = `L${x(i + 1)} ${y(pts[i][1])}L${x(i)} ${y(pts[i][1])}${down}`; } const area = svg("path", { d: `${up}${down}Z` }); area.style.cssText = "fill: var(--soft); stroke: none"; s.append(area); }
+    for (const [k, c] of [[1, "var(--blue)"], [2, "var(--violet)"]]) { const p = svg("path", { d: steps(k) }); p.style.stroke = c; s.append(p); }
+    return box("div", "lines gap", s);
+  }
+  function boundsView(data) {
+    if (!data.bounds.length) return box("div", "", el("p", "No bounds yet.", "note"), el("p", "Tell an agent: \u201cFind the largest set without \u2026 and prove that it can't be larger.\u201d", "gap"));
+    const grid = box("div", "limits");
+    for (const b of data.bounds) {
+      const s = el("section"), left = b.lower !== null && b.upper !== null ? b.upper - b.lower : null;
+      s.append(box("p", "head", el("b", b.problem), color(el("span", b.clash ? "contradiction" : b.settled ? ([b.low?.how, b.high?.how].includes("cited") ? "settled by a citation" : "settled") : left === null ? "one side open" : `gap ${left}`, "chip"), b.clash ? "var(--bad)" : b.settled ? "var(--ok)" : "var(--dim)")));
+      if (b.means) s.append(el("p", b.means, "small"));
+      s.append(el("p", b.settled ? `${b.lower}` : `${b.lower ?? "?"} to ${b.upper ?? "?"}`, "big gap"));
+      const g = gap(b);
+      if (g) s.append(g);
+      const line = (name, x, c) => { const p = el("p", "", "small"); p.append(color(Object.assign(el("i"), { style: `display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:${c}` }), c), `${name}: ${x ? `${HOW[x.how] ?? "unknown"}${x.source ? ` (${x.source})` : ""}` : "nothing yet"}`); return p; };
+      s.append(line("At least", b.low, "var(--blue)"), line("At most", b.high, "var(--violet)"));
+      grid.append(s);
+    }
+    return grid;
+  }
+
+  // ---------- lists ----------
+  function foundView(data) {
+    if (!data.found.length) return box("div", "", el("p", "No claim has been broken yet.", "note"), el("p", "Tell an agent: \u201cTry to find a counterexample to \u2026\u201d", "gap"));
+    const list = box("ul", "list");
+    for (const f of data.found) list.append(box("li", "", box("p", "head", el("code", f.claim), el("span", ago(f.at), "small")), (() => { const p = el("p", ""); p.append(color(el("b", f.exact ? "Broken by " : "Maybe broken by "), ""), el("code", f.case)); p.firstChild.style.color = f.exact ? "var(--bad)" : "var(--warn)"; return p; })(), el("p", [f.where, `found by ${f.how === "every small case" ? "trying every small case" : f.how === "random cases" ? "trying random cases" : f.how}`, f.smallest ? "no smaller one exists" : "", f.exact ? "" : "it used rounded numbers, so check it exactly"].filter(Boolean).join(" \u00b7 "), "small")));
+    return list;
+  }
+  function namedView(data) {
+    if (!data.sequences.length) return box("div", "", el("p", "No sequence or number has been named yet.", "note"), el("p", "Tell an agent: \u201cWhat is this sequence: 1, 2, 5, 14, 42, 132?\u201d", "gap"));
+    const list = box("ul", "list");
+    for (const s of data.sequences) list.append(box("li", "", box("p", "head", el("code", s.terms), el("span", ago(s.at), "small")), el("p", [s.id, s.name].filter(Boolean).join(" ") + (s.via ? ` (${s.via})` : "")), s.rule ? el("code", s.rule) : null, s.held ? el("p", `The rule got ${many(s.held, "term")} right that it hadn't seen. That is a strong hint, no proof.`, "small") : null));
+    return list;
+  }
+  const DID = { hunt: "Counterexample hunt", duel: "Formula check", certify: "Certified number", seq: "Sequence", logic: "Logic", extremal: "Bounds", lean: "Lean", map: "Proof map" };
+  function doneView(data) {
+    if (!data.activity.length) return el("p", "Nothing has happened yet.", "note");
+    const list = box("ul", "list");
+    for (const a of data.activity) { const name = el("b", DID[a.tool] ?? a.tool); name.style.color = { pass: "var(--ok)", fail: "var(--bad)" }[a.verdict] ?? "inherit"; list.append(box("li", "", box("p", "head", name, el("span", [a.by, ago(a.at)].filter(Boolean).join(", "), "small")), el("p", a.text))); }
+    return list;
+  }
+
+  function draw() {
+    const s = status, data = s.data, width = Math.max(260, document.documentElement.clientWidth - 32), kids = [];
+    const top = box("p", "top", el("i"), el("span", s.level === "ok" ? "Math Lab" : s.text));
+    top.style.setProperty("--tone", `var(--${s.level})`);
+    if (!data) { main.replaceChildren(top, el("p", s.level === "ok" ? s.text : "", "note")); return; }
+    if (data.demo) kids.push(box("div", "banner", el("p", "This is an example. Your own records are safe and hidden until you remove it."), press("Remove the example", "go", () => say({ type: "mnm-act", action: "demo-off" }))));
+    kids.push(top);
+    const c = data.counts, none = !c.maps && !c.bounds && !c.found && !c.sequences && !data.activity.length;
+    if (s.level === "ok" && !data.demo && !none) kids.push(el("p", s.text, "note"));
+    if (none) {
+      kids.push(el("p", "Your agents can prove, break and measure here, and this shows how far they are.", "note"), el("p", "Ask one, for example: \u201cUse Math Lab. Is n\u00b2 + n + 41 always prime? Prove it or break it.\u201d", "gap"), box("p", "gap", press("Load the example", "go", () => say({ type: "mnm-act", action: "demo" }))));
+      main.replaceChildren(...kids);
+      return;
+    }
+    const tabs = [["map", "Proof map", c.maps, mapView], ["bounds", "Bounds", c.bounds, boundsView], ["found", "Broken claims", c.found, foundView], ["named", "Sequences", c.sequences, namedView], ["done", "Activity", 0, doneView]];
+    if (!tabs.some(([id]) => id === tab)) tab = (tabs.find(([, , n]) => n) ?? tabs[4])[0];
+    const nav = box("nav", "");
+    nav.setAttribute("role", "tablist");
+    for (const [id, name, n] of tabs) { const b = press(name, "", () => { tab = id; draw(); }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(id === tab)); if (n) b.append(" ", el("small", String(n))); nav.append(b); }
+    kids.push(nav, box("div", "view", tabs.find(([id]) => id === tab)[3](data, width)));
+    main.replaceChildren(...kids);
+  }
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    if (!data.status) return;
+    status = data.status;
+    draw();
+  });
+  let wide = document.documentElement.clientWidth;
+  addEventListener("resize", () => { const w = document.documentElement.clientWidth; if (status && w !== wide) { wide = w; draw(); } });
+  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  say({ type: "mnm-ready" });
+</script>
