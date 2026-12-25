@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p, dl, dd { margin: 0; }
+  .top { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; }
+  .top i { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--dim); }
+  .top i.on { background: var(--tone, var(--ok)); box-shadow: none; }
+  #text { margin-top: 4px; color: var(--dim); overflow-wrap: anywhere; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  dl[hidden] { display: none; }
+  dt { font-size: 13px; color: var(--dim); }
+  dd { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  #warnings { margin-top: 10px; display: grid; gap: 6px; }
+  #warnings p { padding-left: 10px; border-left: 2px solid var(--warn); overflow-wrap: anywhere; }
+  .pod { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+  .pod b { font-weight: 600; overflow-wrap: anywhere; }
+  .pod dl { margin-top: 8px; padding-top: 0; border: 0; }
+  .pod dd { font-size: 16px; }
+  .pod span, #foot { font-size: 13px; color: var(--dim); }
+  .pod span { display: block; }
+  #foot { margin-top: 12px; }
+  :empty { display: none; }
+  #dot:empty { display: block; }
+</style>
+<main>
+  <p class="top"><i id="dot"></i><span id="now">Looking</span></p>
+  <p id="text">The first look takes a few seconds.</p>
+  <div id="warnings"></div>
+  <dl id="numbers" hidden>
+    <div><dt>Money left</dt><dd id="balance"></dd></div>
+    <div><dt>Pods an hour</dt><dd id="rate"></dd></div>
+    <div><dt>Lasts about</dt><dd id="lasts"></dd></div>
+  </dl>
+  <div id="pods"></div>
+  <p id="foot"></p>
+</main>
+<script>
+  const say = (message) => parent.postMessage(message, "*");
+  const $ = (id) => document.getElementById(id);
+  const time = (h) => (h === null ? "–" : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} days`);
+  const usd = (n) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const make = (tag, text, ...inside) => { const e = document.createElement(tag); if (text) e.textContent = text; e.append(...inside); return e; };
+  const fact = (name, value) => make("div", "", make("dt", name), make("dd", value));
+  function card(p) {
+    const e = make("div", "", make("b", p.name), make("span", `${p.gpu ?? "CPU only"}${p.starting ? ", starting" : ""}`),
+      make("dl", "", fact("An hour", usd(p.cost)), fact("On for", time(p.hours)), ...(p.gpu ? [fact("GPU use", p.use === null ? "–" : `${p.use}%`)] : [])));
+    e.className = "pod";
+    return e;
+  }
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    const s = data.status, d = s?.data;
+    if (!s) return;
+    document.documentElement.style.setProperty("--tone", `var(--${s.level})`);
+    $("dot").className = d?.count || s.level !== "ok" ? "on" : "";
+    $("now").textContent = d ? (d.count ? `${d.count} pod${d.count === 1 ? " is" : "s are"} on` : "No pod is on") : s.level === "warn" ? "No key yet" : "Can't tell";
+    // With numbers and warnings below, the line of text would only say it twice.
+    $("text").textContent = !d ? s.text : d.warnings.length ? "" : "Nothing to do.";
+    $("warnings").replaceChildren(...(d?.warnings ?? []).map((w) => make("p", w)));
+    $("numbers").hidden = !d;
+    $("pods").replaceChildren(...(d?.pods ?? []).map(card));
+    $("foot").textContent = !d ? "" : [d.count > d.pods.length ? `And ${d.count - d.pods.length} more pods.` : "", d.storage, d.hoursLeft === null ? "" : "Counts pods and their disks. Serverless and network volumes cost extra."].filter(Boolean).join(" ");
+    if (!d) return;
+    $("balance").textContent = d.invoice ? "Invoice" : d.balance === null ? "–" : usd(d.balance);
+    $("rate").textContent = usd(d.rate);
+    $("lasts").textContent = time(d.hoursLeft);
+  });
+  new ResizeObserver(() => say({ type: "mnm-height", px: document.querySelector("main").offsetHeight + 28 })).observe(document.querySelector("main"));
+  say({ type: "mnm-ready" });
+</script>

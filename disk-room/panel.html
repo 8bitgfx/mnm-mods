@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --fill: #6b6b70; --ok: #11804f; --warn: #a35f00; --bad: #c8321f; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --fill: #a1a1a8; --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p, ul { margin: 0; padding: 0; }
+  li { list-style: none; }
+  section[hidden], p[hidden] { display: none; }
+  #text, .dim { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .row b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .disk + .disk { margin-top: 14px; }
+  .disk .row { font-size: 17px; font-weight: 600; }
+  .bar { height: 8px; margin: 6px 0 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--fill); }
+  .warn .bar i { background: var(--warn); } .bad .bar i { background: var(--bad); }
+  .warn b { color: var(--warn); } .bad b { color: var(--bad); }
+  section { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  #caches li { margin-top: 10px; }
+  code { font: 12px ui-monospace, Consolas, monospace; }
+  .note { margin-top: 12px; }
+</style>
+<main>
+  <p id="text">Looking. The first time takes up to half a minute.</p>
+  <div id="disks"></div>
+  <section id="all" hidden>
+    <p class="row"><span>Caches</span><b id="sum"></b></p>
+    <ul id="caches"></ul>
+    <p class="dim note">Under each is the command its tool has to make room. Models are never removed from here.</p>
+  </section>
+</main>
+<script>
+  const say = (message) => parent.postMessage(message, "*");
+  const $ = (id) => document.getElementById(id);
+  const MB = 1024 ** 2, GB = 1024 ** 3;
+  const size = (b) => (b >= 1000 * GB ? `${(b / GB / 1024).toFixed(1)} TB` : b >= 10 * GB ? `${Math.floor(b / GB)} GB` : b >= GB ? `${(Math.floor(b / GB * 10) / 10).toFixed(1)} GB` : `${Math.floor(b / MB)} MB`);
+  const make = (tag, name, ...inside) => { const e = document.createElement(tag); e.className = name; e.append(...inside); return e; }; // append makes strings into text, never into HTML
+  const row = (left, right) => make("p", "row", make("span", "", left), make("b", "", right));
+  const most = (c) => `${c.done ? "" : "at least "}${size(c.bytes)}`;
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    const s = data.status, d = s?.data;
+    if (!s) return;
+    $("text").textContent = s.text;
+    $("text").hidden = !!d && s.level === "ok" && d.disks.every((x) => x.full === null); // the bars say it already
+    $("disks").replaceChildren(...(d?.disks ?? []).map((x) => {
+      const fill = make("i", "");
+      fill.style.width = `${Math.min(100, Math.max(0, 100 * (1 - x.free / x.total)))}%`;
+      return make("div", `disk ${x.level}`, row(x.name[0].toUpperCase() + x.name.slice(1), `${size(x.free)} free`), make("div", "bar", fill), make("p", "dim", `of ${size(x.total)}`));
+    }));
+    $("disks").style.marginTop = $("text").hidden ? "0" : "12px";
+    $("all").hidden = !d?.caches.length;
+    if (!d) return;
+    $("sum").textContent = most({ bytes: d.sum, done: d.done });
+    $("caches").replaceChildren(...d.caches.map((c) => make("li", "", row(c.name, most(c)), make("p", "dim", c.free ? make("code", "", c.free) : "No command for this one"))));
+  });
+  new ResizeObserver(() => say({ type: "mnm-height", px: document.querySelector("main").offsetHeight + 28 })).observe(document.querySelector("main"));
+  say({ type: "mnm-ready" });
+</script>

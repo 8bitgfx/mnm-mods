@@ -1,0 +1,13 @@
+{
+  "id": "disk-room",
+  "name": "Disk room",
+  "about": "Shows how much room your disks have left and what the caches of AI and coding tools take up. It deletes nothing itself: three buttons run npm's, uv's and pip's own clean-up.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 600 },
+  "panel": "panel.html",
+  "actions": [
+    { "id": "clean-npm", "label": "Empty npm's cache", "run": "node clean.mjs npm", "confirm": "Remove all packages npm has downloaded into its cache? Your projects keep theirs. npm downloads them again when needed, so next installs are slower and need the internet." },
+    { "id": "clean-uv", "label": "Tidy uv's cache", "run": "node clean.mjs uv", "confirm": "Remove what uv no longer uses from its cache, and the project environments kept in there? uv makes them again when needed, which can need the internet." },
+    { "id": "clean-pip", "label": "Empty pip's cache", "run": "node clean.mjs pip", "confirm": "Remove all packages pip has downloaded or built into its cache? Installed ones stay. pip gets or builds them again when needed: slower, and it needs the internet." }
+  ]
+}

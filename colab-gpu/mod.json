@@ -1,0 +1,9 @@
+{
+  "id": "colab-gpu",
+  "name": "Colab GPU",
+  "about": "Shows whether a Colab GPU is on, how long your units last, and warns when one burns them for nothing. It only looks.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 300 },
+  "panel": "panel.html",
+  "skill": "skill"
+}

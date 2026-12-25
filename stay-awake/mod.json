@@ -1,0 +1,11 @@
+{
+  "id": "stay-awake",
+  "name": "Stay awake",
+  "about": "Stops the computer from falling asleep by itself during an MnM run or for 2 hours when you ask, but not when you close the lid, press sleep, or run out of battery.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 30 },
+  "actions": [
+    { "id": "hold", "label": "Stay awake for 2 hours", "run": "node watch.mjs hold" },
+    { "id": "release", "label": "Stop that", "run": "node watch.mjs release" }
+  ]
+}

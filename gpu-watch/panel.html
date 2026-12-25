@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; --ink: #1d1d1f; --dim: #6b6b70; --line: rgb(0 0 0 / 0.1); --ok: #11804f; --warn: #a35f00; --bad: #c8321f; --mem: #2f6fde; --load: #c2571a; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #f5f5f7; --dim: #a1a1a8; --line: rgb(255 255 255 / 0.14); --ok: #46c98b; --warn: #f2b54a; --bad: #ff7f6e; --mem: #72a7ff; --load: #ff9f66; }
+  body { margin: 0; padding: 14px 16px; background: none; color: var(--ink); font: 15px/1.4 -apple-system, "Segoe UI Variable Text", system-ui, sans-serif; }
+  p { margin: 0; overflow-wrap: anywhere; }
+  section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .top { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; }
+  .top i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone, var(--dim)); }
+  .top span { flex: 1; min-width: 0; }
+  .top b { font-variant-numeric: tabular-nums; }
+  .note { margin-top: 4px; color: var(--tone, var(--dim)); }
+  .row { display: flex; justify-content: space-between; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .row span, .small { color: var(--dim); }
+  .bar { height: 6px; margin-top: 4px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+  .small { margin-top: 6px; font-size: 13px; }
+  svg { display: block; width: 100%; height: 44px; margin-top: 14px; border-bottom: 1px solid var(--line); }
+  path { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+</style>
+<main><p class="top"><i></i><span>Looking</span></p></main>
+<script>
+  const say = (message) => parent.postMessage(message, "*");
+  const main = document.querySelector("main");
+  const el = (tag, text = "", className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+  const box = (tag, className, ...kids) => { const e = el(tag, "", className); e.append(...kids); return e; };
+  const svg = (tag, set) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(set)) e.setAttribute(k, v); return e; };
+  const head = (level, name, temp) => { const p = box("p", "top", el("i"), el("span", name)); if (temp !== null) p.append(el("b", `${temp} °C`)); p.style.setProperty("--tone", `var(--${level})`); return p; };
+  const note = (level, text) => { const p = el("p", text, "note"); if (level !== "ok") p.style.setProperty("--tone", `var(--${level})`); return p; };
+
+  function bar(label, value, percent, color) {
+    const fill = el("i");
+    fill.style.width = `${Math.min(100, percent ?? 0)}%`;
+    const track = box("div", "bar", fill);
+    track.style.setProperty("--c", color);
+    return [box("p", "row", el("span", label), el("b", value)), track];
+  }
+  /** Points are [minutes ago, memory %, load %]. The line breaks where nothing was measured. */
+  function line(points, column, long, color) {
+    let d = "", last = null;
+    for (const p of points) {
+      if (p[column] === null) { last = null; continue; }
+      d += `${last === null || last - p[0] > 5 ? "M" : "L"}${(((long - p[0]) / long) * 100).toFixed(2)} ${(42 - p[column] * 0.4).toFixed(1)}`;
+      last = p[0];
+    }
+    const path = svg("path", { d });
+    path.style.setProperty("--c", color);
+    return path;
+  }
+  function card(g) {
+    const s = box("section", "", head(g.level, g.name, g.temp));
+    if (g.note) s.append(note(g.level, `${g.note}.`));
+    s.append(...bar("Memory", g.mem === null ? "not told" : `${g.used} of ${g.total} GB`, g.mem, "var(--mem)"));
+    if (g.programs.length) s.append(el("p", `Most of it: ${g.programs.map((p) => `${p.name} ${p.gb} GB`).join(", ")}`, "small"));
+    s.append(...bar("Busy", g.load === null ? "not told" : `${g.load}%`, g.load, "var(--load)"));
+    const long = g.history[0]?.[0] ?? 0;
+    if (long >= 2) {
+      const chart = svg("svg", { viewBox: "0 0 100 44", preserveAspectRatio: "none", role: "img", "aria-label": "Memory and load over time" });
+      chart.append(line(g.history, 1, long, "var(--mem)"), line(g.history, 2, long, "var(--load)"));
+      s.append(chart, el("p", `The last ${long < 90 ? `${long} minutes` : `${Math.round(long / 60)} hours`}`, "small"));
+    }
+    return s;
+  }
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent || data?.type !== "mnm-state") return;
+    document.documentElement.dataset.theme = data.theme;
+    const s = data.status;
+    if (!s) return;
+    main.replaceChildren(...(s.data?.gpus?.map(card) ?? [head(s.level, "Can't tell", null), note(s.level, s.text)]));
+  });
+  new ResizeObserver(() => say({ type: "mnm-height", px: main.offsetHeight + 28 })).observe(main);
+  say({ type: "mnm-ready" });
+</script>

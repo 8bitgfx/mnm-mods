@@ -1,0 +1,17 @@
+{
+  "id": "runpod",
+  "name": "RunPod",
+  "about": "Shows which pods are on, what they cost and how long your money lasts, and warns when one burns it for nothing. Only its Stop button changes anything.",
+  "version": "1.0.0",
+  "watch": { "run": "node watch.mjs", "every": 120 },
+  "panel": "panel.html",
+  "skill": "skill",
+  "actions": [
+    {
+      "id": "stop-all",
+      "label": "Stop all pods",
+      "run": "node stop.mjs",
+      "confirm": "Stop all pods? Work in progress ends. Only files on a mounted volume, usually /workspace, stay. A stopped volume disk still costs, at double the price."
+    }
+  ]
+}
