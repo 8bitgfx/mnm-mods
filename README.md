@@ -1,3 +1,5 @@
+<img alt="Mods for MnM: watchdogs, trackers, screens and skills" src=".github/social.png" width="820">
+
 # MnM mods
 
 The official library of mods for [MnM](https://github.com/8bitgfx/mnm), a team of AIs that tries to prove its own answer wrong. Here are watchdogs, trackers, screens, buttons and skills to add to it. Every mod here was read before it went in.
