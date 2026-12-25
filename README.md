@@ -1,6 +1,6 @@
 # MnM mods
 
-The official library of mods for MnM: watchdogs, trackers, screens, buttons and skills. Every mod here was read before it went in.
+The official library of mods for [MnM](https://github.com/8bitgfx/mnm), a team of AIs that tries to prove its own answer wrong. Here are watchdogs, trackers, screens, buttons and skills to add to it. Every mod here was read before it went in.
 
 | Mod | What it does |
 | :--- | :--- |
@@ -12,6 +12,8 @@ The official library of mods for MnM: watchdogs, trackers, screens, buttons and 
 | `stay-awake` | Keeps the computer from falling asleep while MnM works |
 
 ## Get one
+
+You need [MnM](https://github.com/8bitgfx/mnm#set-it-up) first. `mnm` below is short for `npx -y github:8bitgfx/mnm`.
 
 In the MnM panel under **⋯ > Mods**, or `mnm swarm mods get <id>`. Your agent can get one for you, or ask with a popup.
 
@@ -26,3 +28,5 @@ A mod is code that runs on your computer with your rights. Approved means that s
 3. Open a pull request. No keys, no personal data, nothing to install, and no code fetched from the internet.
 
 For whoever merges: what is on `main` can be installed by an agent without asking the user. Read every command and every line first.
+
+[MIT licence](LICENSE)
