@@ -1,4 +1,4 @@
-<img alt="Mods for MnM: watchdogs, trackers, screens and skills" src=".github/social.png" width="820">
+<img alt="Mods for MnM: watchdogs, trackers, screens and skills" src=".github/social.jpg" width="820">
 
 # MnM mods
 
